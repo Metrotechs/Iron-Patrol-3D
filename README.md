@@ -2,7 +2,9 @@
 
 Top-down armor combat — a 3D tank game built with **WebGL + three.js**.
 
-**▶ Play in your browser:** https://metrotechs.github.io/Iron-Patrol-3D/
+**[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 30-second trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
+
+[![Watch the Iron Patrol 3D gameplay trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
 
 ## Play on a phone
 
