@@ -1,0 +1,112 @@
+'use strict';
+/* IRON PATROL — config.js */
+// ---------------- world constants ----------------
+// A coarse primary pointer identifies phones and tablets without affecting
+// a desktop window resized to phone dimensions.
+const touchMode=matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints>0 && !matchMedia('(pointer: fine)').matches);
+document.body.classList.toggle('touch',touchMode);
+const ARENA = 55;              // half-size of playable area
+const TANK_R = 1.35;           // collision radius
+const mixChannels=['music','effects','engine','ambience'];
+const settings={music:75,effects:100,engine:70,ambience:60,reducedShake:false};
+const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field'};
+
+// ---------------- game state ----------------
+const state = {
+  mode: 'menu',                // menu | play | perk | dying | over
+  arena: 'depot',
+  perk: null,
+  reserve: false,
+  clean: true,
+  streak: 0,
+  split: 0,
+  lastHit:null,
+  rewardUntil:0,
+  paused: false,
+  wave: 0,
+  score: 0,
+  kills: 0,
+  spawnQueue: 0,
+  spawnTimer: 0,
+  waveClearTimer: 0,
+  shake: 0,
+  time: 0,
+  loadout: [],                 // weapon systems unlocked (level-up firepower)
+  apTier: 0,
+  seed: crypto.getRandomValues(new Uint32Array(1))[0],
+  dying: 0                     // countdown once the tank is destroyed -> game over
+};
+
+const obstacles = [];   // { kind, x, z, hw, hd, h, mesh, block, barrel, alive }
+const enemies = [];
+const bullets = [];
+const pickups = [];
+const particles = [];
+
+// Store only local preferences, the last deployed map and one record per arena.
+const saveKey='iron-patrol.v1.';
+function readSave(key){
+  try{
+    return JSON.parse(localStorage.getItem(saveKey+key)) || {};
+  }catch{
+    return {};
+  }
+}
+function writeSave(key,value){
+  try{
+    localStorage.setItem(saveKey+key,JSON.stringify(value));
+  }catch{
+    for(const note of document.querySelectorAll('.storageWarning')) note.hidden=false;
+  }
+}
+function seedCode(value){
+  return value.toString(16).toUpperCase().padStart(8,'0');
+}
+function validSeed(value){
+  return Number.isInteger(value) && value>=0 && value<=0xffffffff;
+}
+function restorePreferences(){
+  const saved=readSave('settings');
+  // Older profiles used one effects fader for all non-musical sound.
+  for(const name of mixChannels){
+    if((name==='engine'||name==='ambience') && saved[name]===undefined && saved.effects===0){
+      settings[name]=0;
+    }
+    const v=saved[name];
+    if(Number.isInteger(v) && v>=0 && v<=100 && v%5===0) settings[name]=v;
+  }
+  settings.reducedShake=saved.reducedShake===true;
+  AU.muted=saved.muted===true;
+  const map=readSave('map');
+  if(validSeed(map.seed) && typeof map.arena==='string' && Object.hasOwn(arenaNames,map.arena)){
+    state.seed=map.seed;
+    state.arena=map.arena;
+  }
+}
+function saveSettings(){
+  writeSave('settings',{...settings,muted:AU.muted});
+}
+function readBest(arena){
+  const record=readSave('best.'+arena);
+  if(!validSeed(record.seed) || !['score','wave','kills'].every(k=>
+    Number.isSafeInteger(record[k]) && record[k]>=0) || record.wave<1) return null;
+  return record;
+}
+const bests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id)]));
+function saveResult(){
+  const {arena,seed,score,wave,kills}=state;
+  const previous=bests[arena];
+  // Another tab may have finished a run since this one started.
+  const stored=readBest(arena);
+  const oldScore=Math.max(previous?.score || 0,stored?.score || 0);
+  const oldSeed=stored?.score===oldScore?stored.seed:previous?.seed;
+  const best=bests[arena]={
+    score:Math.max(score,oldScore),
+    wave:Math.max(wave,previous?.wave || 0,stored?.wave || 0),
+    kills:Math.max(kills,previous?.kills || 0,stored?.kills || 0),
+    seed:score>oldScore?seed:oldSeed ?? seed
+  };
+  writeSave('best.'+arena,best);
+  return score>oldScore;
+}

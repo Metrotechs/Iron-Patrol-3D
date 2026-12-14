@@ -1,0 +1,47 @@
+'use strict';
+/* IRON PATROL — pickups.js */
+// ================================================================
+// PICKUPS
+// ================================================================
+const pickGeo=new THREE.BoxGeometry(0.75,0.5,0.75);
+const pickMat=new THREE.MeshLambertMaterial({color:0x2f9e44,emissive:0x0c3a16});
+const crossGeo=new THREE.BoxGeometry(0.5,0.06,0.16);
+const crossMat=new THREE.MeshBasicMaterial({color:0xffffff});
+const MAX_PICKUPS=12;
+function dropPickup(x,z){
+  // Leave a recent supply on the field without retaining a whole run of drops.
+  if(pickups.length>=MAX_PICKUPS) scene.remove(pickups.shift().mesh);
+  const m=new THREE.Mesh(pickGeo,pickMat);
+  m.castShadow=true;
+  const cross=new THREE.Mesh(crossGeo,crossMat);
+  cross.position.y=0.28; m.add(cross);
+  const cross2=cross.clone(); cross2.rotation.y=Math.PI/2; m.add(cross2);
+  m.position.set(x,0.45,z);
+  scene.add(m);
+  pickups.push({mesh:m,x,z,t:rnd(0,TAU)});
+}
+function useReserve(){
+  if(!state.reserve || player.hp>=player.maxHp || !player.alive) return;
+  state.reserve=false;
+  player.hp=Math.min(player.hp+30,player.maxHp);
+  burst(player.pos.x,player.pos.z,10,0x60e07a,4,.5,'spark',.6);
+  sfxPickup();
+}
+function updatePickups(dt){
+  for(let i=pickups.length-1;i>=0;i--){
+    const p=pickups[i];
+    p.t+=dt;
+    p.mesh.rotation.y+=dt*2;
+    p.mesh.position.y=0.45+Math.sin(p.t*3)*0.12;
+    if(player.alive && Math.hypot(p.x-player.pos.x,p.z-player.pos.z)<TANK_R+0.6){
+      if(state.perk==='recovery' && !state.reserve && player.hp>70) state.reserve=true;
+      else player.hp=Math.min(player.hp+30,player.maxHp);
+      state.score+=25;
+      sfxPickup();
+      burst(p.x,p.z,10,0x60e07a,4,0.5,'spark',0.6);
+      scene.remove(p.mesh);
+      pickups.splice(i,1);
+    }
+  }
+}
+

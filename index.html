@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<!--
+Required Notice: Copyright (c) 2026 Metrotechs (https://github.com/Metrotechs/Iron-Patrol-3D)
+PolyForm Noncommercial License 1.0.0
+https://polyformproject.org/licenses/noncommercial/1.0.0
+See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
+-->
+<link rel="license" href="LICENSE" title="PolyForm Noncommercial License 1.0.0"/>
+<link rel="license" href="NOTICE.txt" type="text/plain" title="Iron Patrol and third-party notices"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0e1518"/>
+<link rel="manifest" data-href="manifest.webmanifest"/>
+<link rel="icon" href="icons/icon-192.png" type="image/png"/>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+<title>Iron Patrol 3D &mdash; top-down tank battle</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topleft" class="hud">
+  <div class="barlabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5zM12 6v12"/></svg>ARMOR <b id="healthText">100</b></div>
+  <div class="barwrap"><div id="hpfill"></div></div>
+  <div id="waveinfo">WAVE <b id="wavenum">1</b> &nbsp;·&nbsp; HOSTILES <b id="foesleft">0</b></div>
+  <div id="loadout">LOADOUT <span id="loadoutnames">MAIN GUN</span></div>
+  <div id="gear" hidden><span id="tier"></span><span id="gearIcons"></span></div>
+  <div id="perkStatus"></div>
+</div>
+<div id="elite" class="hud" hidden>
+  <div><strong>FOUNDRY KING</strong><span id="eliteState"></span></div>
+  <div class="meter"><div id="eliteHealth"></div></div>
+</div>
+<div id="entryCue" hidden></div>
+<div id="warnings" aria-hidden="true">
+  <div id="nearest" hidden></div>
+  <div id="hitArc" hidden></div>
+</div>
+<div id="topright" class="hud">
+  <div class="small">SCORE</div>
+  <div id="scorenum">0</div>
+  <div class="small">KILLS <span id="killnum">0</span></div>
+</div>
+<canvas id="minimap" width="150" height="150"></canvas>
+<div id="reload"><output id="frameStats" aria-live="off" hidden></output><span class="lbl" id="lblLoadout">MAIN GUN</span><div class="bar"><div id="reloadfill"></div></div></div>
+<div id="hint"><kbd>P</kbd> Pause &amp; settings <kbd>M</kbd> <span id="muteState">Mute</span></div>
+<div id="announce"><div id="anntitle"></div><div id="annsub"></div></div>
+<div id="vignette"></div>
+<div id="cross"></div>
+<div id="touchControls" hidden>
+  <div id="driveStick" class="stick" role="group" aria-label="Drag in the direction to drive">
+    <div class="knob">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m6 14 10-8 10 8m-20 5 10 8 10-8"/></svg>
+    </div>
+    <span>Drive</span>
+  </div>
+  <div id="aimStick" class="stick" role="group" aria-label="Drag to aim and hold to fire">
+    <div class="knob">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="M16 2v9m0 10v9M2 16h9m10 0h9"/></svg>
+    </div>
+    <span>Aim &amp; fire</span>
+  </div>
+  <button id="touchPause" type="button" aria-label="Pause and settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="5"/></svg>
+  </button>
+  <button id="touchFull" type="button" aria-label="Enter fullscreen" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+  </button>
+  <button id="touchRepair" type="button" aria-label="Use stored repair kit" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke-width="6"/></svg>Repair
+  </button>
+</div>
+<div id="rotatePrompt" hidden role="status">
+  <svg viewBox="0 0 96 76" aria-hidden="true">
+    <rect x="15" y="20" width="66" height="36" rx="6"/><path d="M74 34v8M10 25C12 13 22 6 37 6m-7-5 8 5-7 7M86 51C84 63 74 70 59 70m7 5-8-5 7-7"/>
+  </svg>
+  <h2>Turn your phone sideways</h2>
+  <p>Iron Patrol plays in landscape.</p>
+</div>
+<div id="pausedTag" class="ovl" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+  <div class="panel">
+    <div class="sub" id="pauseProgress"></div>
+    <h2 id="pauseHeading">Paused</h2>
+    <div class="pauseGrid">
+      <section><h3>Current loadout</h3><div id="fullGear"></div>
+        <p id="recentReward"></p><p id="pauseHit"></p>
+      </section>
+      <section><h3>Sound &amp; motion</h3>
+        <label>Music <output id="musicValue" for="musicLevel"></output>
+          <input id="musicLevel" type="range" min="0" max="100" step="5" value="75"></label>
+        <label>Combat &amp; cues <output id="effectsValue" for="effectsLevel"></output>
+          <input id="effectsLevel" type="range" min="0" max="100" step="5" value="100"></label>
+        <label>Engine &amp; tracks <output id="engineValue" for="engineLevel"></output>
+          <input id="engineLevel" type="range" min="0" max="100" step="5" value="70"></label>
+        <label>Ambience <output id="ambienceValue" for="ambienceLevel"></output>
+          <input id="ambienceLevel" type="range" min="0" max="100" step="5" value="60"></label>
+        <label><input type="checkbox" id="quietMode"> Mute all audio</label>
+        <label><input type="checkbox" id="lessShake"> Reduce camera shake</label>
+      </section>
+    </div>
+    <div class="graphicsControls">
+      <label>Graphics <select data-graphics="quality"></select></label>
+      <label>Conditions <select data-graphics="weather"></select></label>
+    </div>
+    <div class="performanceInfo">
+      <div class="performanceOptions">
+        <label title="Adjust resolution during sustained slowdowns"><input type="checkbox" id="adaptiveScale"> Adaptive resolution</label>
+        <label title="Show frame rate, frame time, buffer size and draw calls (F3)"><input type="checkbox" id="showStats"> Show performance</label>
+      </div>
+      <div class="legend">
+      <span><i class="headingKey"></i> Front of hull</span>
+      <span><i class="nearestKey"></i> Nearest in view</span>
+      <span><i class="edgeKey"></i> Offscreen threat</span>
+      <span><i class="hitKey"></i> Hit direction</span>
+      </div>
+    </div>
+    <button type="button" id="resume" class="btn">Resume &#9656;</button>
+  </div>
+</div>
+<div id="err"></div>
+
+<div id="menu" class="ovl show">
+  <div class="brief">
+    <div class="titleRow">
+    <div class="sub"><svg viewBox="0 0 38 34" aria-hidden="true"><path d="M2 1h34v20L19 33 2 21z"/><path d="m8 13 11-7 11 7v5l-11-7-11 7zm0 8 11-7 11 7-4 3-7-5-7 5z"/></svg>Endless survival</div>
+    <div class="appActions">
+      <span id="offlineStatus" role="status" hidden></span>
+      <button type="button" id="installGame" hidden>Install game</button>
+    </div>
+    </div>
+    <h1>IRON<span>PATROL</span></h1>
+    <p>Survive the waves. Pick a perk after wave three.<br>Face the Foundry King every fifth wave.</p>
+    <form id="deployment">
+    <fieldset id="arena">
+      <legend>Choose arena</legend>
+      <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
+      <label><input type="radio" name="arena" value="yard"><span>Switchyard 12</span></label>
+      <label><input type="radio" name="arena" value="random"><span>Random field</span></label>
+    </fieldset>
+    <div class="seedRow">
+      <label for="mapSeed">Map seed</label>
+      <input id="mapSeed" type="text" required maxlength="8" pattern="[0-9a-fA-F]{8}" autocomplete="off" spellcheck="false" title="Enter 8 characters using 0–9 and A–F">
+      <button type="button" id="shuffle">New map <span aria-hidden="true">⟳</span></button>
+    </div>
+    <div class="graphicsControls">
+      <label>Graphics <select data-graphics="quality"></select></label>
+      <label>Conditions <select data-graphics="weather"></select></label>
+    </div>
+    <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
+    </form>
+    <div class="ctl">
+      <div><kbd>WASD</kbd> Drive</div><div><kbd>Mouse</kbd> Aim</div>
+      <div><kbd>Click / Space</kbd> Fire</div><div><kbd>P</kbd> Pause &amp; settings</div>
+    </div>
+    <div class="touchGuide"><span>Left · Drive</span><span>Right · Aim &amp; fire</span></div>
+    <p class="storageWarning" hidden>Storage unavailable. Records and settings last only in this tab.</p>
+  </div>
+  <aside id="jukebox" aria-label="Soundtrack preview">
+    <div class="trackInfo">
+      <div id="deckStatus">Soundtrack · 01 / 04</div>
+      <strong id="trackName" aria-live="polite">Motor Pool</strong>
+    </div>
+    <button type="button" id="prevTrack" aria-label="Previous track" title="Previous track">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v14H4zM20 5 8 12l12 7z"/></svg>
+    </button>
+    <button type="button" id="playTrack" aria-label="Play track" title="Play track">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M6 3v18l15-9z"/></svg>
+    </button>
+    <button type="button" id="nextTrack" aria-label="Next track" title="Next track">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg>
+    </button>
+    <div class="deckMix">
+      <canvas id="spectrum" width="248" height="40" aria-hidden="true"></canvas>
+      <button type="button" id="menuMute" aria-label="Mute all audio" title="Mute all audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="speakerIcon" d="M2 9h4l6-5v16l-6-5H2z"/></svg>
+      </button>
+      <input id="menuVolume" aria-label="Music volume" type="range" min="0" max="100" step="5" value="75">
+    </div>
+  </aside>
+  <aside id="records" aria-label="Personal bests">
+    <h3 id="bestHeading"></h3>
+    <div class="bestStats">
+      <div>Score <b id="bestScore"></b></div>
+      <div>Wave <b id="bestWave"></b></div>
+      <div>Kills <b id="bestKills"></b></div>
+    </div>
+    <button type="button" id="bestMap"></button>
+    <p id="firstRun">Finish a run to set your first records.</p>
+  </aside>
+</div>
+
+<div id="perks" class="ovl" role="dialog" aria-modal="true" aria-labelledby="perkTitle">
+  <div class="panel">
+    <div class="sub" id="perkResult"></div>
+    <h2 id="perkTitle">Choose a perk</h2>
+    <p>Lasts for this run. Your wave upgrades continue automatically.</p>
+    <div class="options">
+      <button type="button" data-perk="recovery"><b>1</b><strong>Recovery</strong><span>Bank one repair kit when armor is above 70. <span class="keyHint">Press R</span><span class="tapHint">Tap Repair</span> to use it for up to 30 armor.</span></button>
+      <button type="button" data-perk="handling"><b>2</b><strong>Handling</strong>Turn up to 40% faster at low speed. Full-speed steering stays the same.</button>
+      <button type="button" data-perk="salvage"><b>3</b><strong>Salvage</strong>Earn 150 extra points for a damage-free wave. Each consecutive clean wave adds 150 more.</button>
+    </div>
+    <button type="button" data-perk="skip">Skip perk<span class="keyHint"> &nbsp; · &nbsp; Esc</span></button>
+  </div>
+</div>
+
+<div id="over" class="ovl">
+  <div class="panel">
+    <div class="sub">Run complete</div>
+    <h2>Tank destroyed</h2>
+    <p id="lossCause"></p>
+    <div class="stats">final score <b id="finalScore">0</b></div>
+    <div class="stats">wave reached <b id="finalWave">1</b> &nbsp;·&nbsp; kills <b id="finalKills">0</b></div>
+    <div id="lastSplit"></div>
+    <div id="recordResult"></div>
+    <div id="mapResult"></div>
+    <p class="storageWarning" hidden>Storage unavailable. Records and settings last only in this tab.</p>
+    <button type="button" class="btn" id="btnRestart">REDEPLOY &#9656;</button>
+    <button type="button" id="backMenu">Change arena or map</button>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script>
+window.__errors=[];
+window.addEventListener('error',function(e){
+  window.__errors.push(String(e.message));
+  var d=document.getElementById('err');d.style.display='block';d.textContent='ERROR: '+e.message;
+});
+if(!window.THREE){
+  var d=document.getElementById('err');
+  d.style.display='block';
+  d.textContent='Could not load the local three.js library. Check the game files or reconnect and reload.';
+}
+</script>
+<script src="js/utils.js"></script>
+<script src="js/config.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/graphics.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/world.js"></script>
+<script src="js/tanks.js"></script>
+<script src="js/player.js"></script>
+<script src="js/atmosphere.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/music.js"></script>
+<script src="js/soundscape.js"></script>
+<script src="js/jukebox.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/trails.js"></script>
+<script src="js/wreckage.js"></script>
+<script src="js/props.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/bullets.js"></script>
+<script src="js/pickups.js"></script>
+<script src="js/input.js"></script>
+<script src="js/waves.js"></script>
+<script src="js/armory.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/performance.js"></script>
+<script src="js/install.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

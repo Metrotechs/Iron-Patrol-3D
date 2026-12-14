@@ -1,0 +1,183 @@
+'use strict';
+/* IRON PATROL — bullets.js */
+// ================================================================
+// BULLETS
+// ================================================================
+const bulletGeo=new THREE.SphereGeometry(0.1,6,6);
+// opts: { size, color, pierce, ttl, mortar }
+function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
+  opts=opts||{};
+  const size=opts.size||1;
+  const tint=opts.color!==undefined?opts.color:(fromPlayer?0xffe084:0xff7046);
+  const mat=new THREE.MeshBasicMaterial({color:tint});
+  const mesh=new THREE.Mesh(bulletGeo,mat);
+  mesh.scale.setScalar(size);
+  mesh.position.set(x,1.0,z);
+  const glow=getSprite();
+  glow.material.map=glowTex;
+  glow.visible=true; glow.material.blending=THREE.AdditiveBlending;
+  glow.material.color.setHex(fromPlayer?0xffcf60:0xff5a30);
+  glow.material.opacity=0.9;
+  glow.scale.set(0.55*size,0.55*size,1);
+  scene.add(mesh);
+  bullets.push({x,z,px:x,pz:z,
+    source:{x,z,kind:opts.role || 'standard'},
+    vx:Math.sin(h)*speed, vz:Math.cos(h)*speed,
+    dmg, fromPlayer, mesh, glow, ttl:opts.ttl||2.4, y:1.0,
+    size, pierce:opts.pierce||0, mortar:!!opts.mortar,
+    exploded:false, lastE:null});
+}
+function removeBullet(b){
+  scene.remove(b.mesh);
+  b.mesh.material.dispose();
+  b.glow.visible=false;
+}
+function clearBullets(){
+  bullets.forEach(removeBullet);
+  bullets.length=0;
+}
+function updateBullets(dt){
+  for(let i=bullets.length-1;i>=0 && player.alive;i--){
+    const b=bullets[i];
+    b.ttl-=dt;
+    const steps=Math.ceil((Math.abs(b.vx)+Math.abs(b.vz))*dt/0.4)||1;
+    let dead = b.ttl<=0;
+    for(let s=0;s<steps && !dead;s++){
+      b.px=b.x; b.pz=b.z;
+      b.x+=b.vx*dt/steps; b.z+=b.vz*dt/steps;
+      // bounds
+      if(Math.abs(b.x)>ARENA||Math.abs(b.z)>ARENA){ dead=true; break; }
+      // obstacles
+      for(const o of obstacles){
+        if(!o.alive||!o.block) continue;
+        if(b.x>o.x-o.hw-0.05&&b.x<o.x+o.hw+0.05&&b.z>o.z-o.hd-0.05&&b.z<o.z+o.hd+0.05){
+          if(o.barrel){ damageBarrel(o); dead=true; }
+          else {
+            sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building');
+            burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
+            dead=true;
+          }
+          break;
+        }
+      }
+      if(dead) break;
+      // tanks
+      if(b.fromPlayer){
+        for(const e of enemies){
+          if(e.dead||e===b.lastE) continue;
+          const rr=TANK_R*e.scale*0.9+b.size*0.12;
+          if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
+            damageEnemy(e,b.dmg);
+            if(!e.dead)sfxImpact(b.x,b.z,true);
+            if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }
+            if(b.pierce>0){
+              b.pierce--; b.lastE=e;
+              burst(b.x,b.z,2,0xffe9a0,4,0.2,'spark',0.4);
+              continue; // pierce through to the next tank
+            }
+            dead=true; break;
+          }
+        }
+      }else{
+        if(player.alive && player.graceT<=0){
+          const rr=TANK_R;
+          if((b.x-player.pos.x)*(b.x-player.pos.x)+(b.z-player.pos.z)*(b.z-player.pos.z)<rr*rr){
+            damagePlayer(b.dmg,b.source); dead=true;
+          }
+        }
+      }
+    }
+    if(dead){
+      // mortar shells detonate wherever they stop (bounds / range / obstacle)
+      if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.0,'self'); }
+      removeBullet(b);
+      bullets.splice(i,1); continue;
+    }
+    b.mesh.position.set(b.x,b.y,b.z);
+    b.glow.position.set(b.x,b.y,b.z);
+  }
+}
+
+// ================================================================
+// DAMAGE / DEATH / EXPLOSIONS
+// ================================================================
+function explode(x,z,radius,dmg,scale=1,kind='blast'){
+  leaveScorch(x,z,scale);
+  scatterProps(x,z,radius);
+  debris(x,z,scale);
+  burst(x,z,Math.floor(22*scale),0xffa030,7*scale,0.5,'fire',1.3*scale);
+  burst(x,z,Math.floor(14*scale),0xffe9a0,9*scale,0.35,'spark',0.7*scale);
+  burst(x,z,Math.floor(12*scale),0x55585c,3*scale,1.1,'smoke',1.6*scale);
+  burstLightPass(x,z,scale);
+  sfxExplode(x,z,scale);
+  const d=Math.hypot(x-player.pos.x,z-player.pos.z);
+  state.shake=Math.min(state.shake+0.5*scale*Math.max(0,1-d/24),1.2);
+  // damage
+  if(dmg>0 && player.alive){
+    if(d<radius && player.graceT<=0){
+      damagePlayer(dmg*(1-d/radius*0.6),{x,z,kind});
+    }
+    if(!player.alive) return;
+    for(const e of enemies.slice()){
+      if(e.dead) continue;
+      const de=Math.hypot(x-e.x,z-e.z);
+      if(de<radius) damageEnemy(e,dmg*(1-de/radius*0.6));
+    }
+    for(const o of obstacles){
+      if(!player.alive) break;
+      if(o.alive&&o.barrel){
+        const db=Math.hypot(x-o.x,z-o.z);
+        if(db<radius) damageBarrel(o);
+      }
+    }
+  }
+}
+function burstLightPass(x,z,scale){ blastLight(x,z, 9*scale); }
+
+function damageBarrel(o){
+  if(!o.alive) return;
+  o.hp-=1;
+  if(o.hp<=0){
+    o.alive=false;
+    if(o.mesh){ worldGroup.remove(o.mesh); o.mesh=null; }
+    explode(o.x,o.z,7,60,1.15,'barrel');
+  }
+}
+
+function damageEnemy(e,dmg){
+  if(e.dead) return;
+  e.hp-=dmg;
+  burst(e.x,e.z,3,0xffcf80,5,0.3,'spark',0.6);
+  if(e.hp<=0){
+    e.dead=true;
+    if(e.warningVoice)fadeEffect(e.warningVoice);
+    leaveWreck(e);
+    explode(e.x,e.z, e.heavy?5:3.6, 0, e.heavy?1.3:1);
+    burst(e.x,e.z,10,0x33363a,4,0.9,'smoke',1.4);
+    recycleEnemyModel(e);
+    state.kills++;
+    state.score+= e.role==='elite'?1000:e.heavy?250:e.role==='rival'?150:100;
+    if(Math.random()<0.22) dropPickup(e.x,e.z);
+    const ix=enemies.indexOf(e);
+    if(ix>=0) enemies.splice(ix,1);
+  }
+}
+
+function damagePlayer(dmg,source){
+  if(!player.alive||player.graceT>0) return;
+  recordHit(source,dmg);
+  player.hp-=dmg;
+  state.clean=false;
+  player.graceT=0.35;
+  sfxHit(source);
+  state.shake=Math.min(state.shake+0.35,1.2);
+  hurtFlash();
+  if(player.hp<=0){
+    player.hp=0; player.alive=false;
+    beginDeath();
+    explode(player.pos.x,player.pos.z,6,0,1.5);
+    burst(player.pos.x,player.pos.z,16,0x3a3d42,5,1.4,'smoke',2);
+    player.mesh.visible=false;
+  }
+}
+

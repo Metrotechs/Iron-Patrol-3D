@@ -1,0 +1,47 @@
+'use strict';
+// Bump RELEASE on every deployment that changes the game or its assets.
+const RELEASE='v8-3';
+const scope=self.registration.scope;
+const prefix='iron-patrol:'+scope+':';
+const snapshot=prefix+RELEASE;
+const paths=[
+  'index.html','style.css','manifest.webmanifest','lib/three.min.js',
+  'LICENSE','NOTICE.txt',
+  'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
+  'js/utils.js','js/config.js','js/scene.js','js/textures.js','js/graphics.js',
+  'js/scenery.js','js/world.js','js/tanks.js','js/player.js','js/atmosphere.js',
+  'js/audio.js','js/music.js','js/soundscape.js','js/jukebox.js','js/enemies.js',
+  'js/physics.js','js/particles.js','js/trails.js','js/wreckage.js','js/props.js',
+  'js/environment.js','js/bullets.js','js/pickups.js','js/input.js',
+  'js/waves.js','js/armory.js','js/hud.js','js/flow.js','js/performance.js',
+  'js/install.js','js/main.js'
+];
+const assets=new Set(paths.map(path=>new URL(path,scope).href));
+
+self.addEventListener('install',event=>{
+  // addAll commits the entire snapshot atomically. A missing file leaves
+  // the previous release intact. No forced takeover during a live run.
+  const requests=Array.from(assets,url=>new Request(url,{cache:'reload',redirect:'error'}));
+  event.waitUntil(caches.open(snapshot).then(cache=>cache.addAll(requests)));
+});
+
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys
+    .filter(key=>key.startsWith(prefix) && key!==snapshot)
+    .map(key=>caches.delete(key))))
+    .then(()=>self.clients.claim()));
+});
+
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  if(request.mode==='navigate'){
+    url.search='';
+    url.hash='';
+    if(url.href===scope)url.pathname+='index.html';
+  }
+  if(!assets.has(url.href))return;
+  event.respondWith(caches.match(url.href,{cacheName:snapshot})
+    .then(hit=>hit || fetch(request)));
+});

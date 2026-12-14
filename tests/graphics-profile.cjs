@@ -1,0 +1,61 @@
+'use strict';
+// Sample the same fixed workload at native desktop sizes. No sound or network.
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio','--enable-unsafe-swiftshader']});
+  try{
+    const p=await browser.newPage();
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+    await p.goto(pathToFileURL(path.resolve('index.html')).href);
+    await p.evaluate(({quality,weather})=>{
+      if(!Object.hasOwn(qualityLevels,quality) || !Object.hasOwn(conditions,weather)){
+        throw new Error('Unsupported QUALITY or WEATHER');
+      }
+      // Compare identical pixel counts, even when testing a slow GPU.
+      adaptiveControl.checked=false;
+      applyGraphics(quality,weather);
+      state.seed=42;
+      startGame();waveDelayT=0;
+      for(let w=2;w<=30;w++) startWave(w);
+      state.spawnTimer=999;
+      let seed=99;
+      Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      for(const [i,[x,z]] of [[5,10],[-6,-9],[18,6],[-19,2],[11,-13],[-12,13],[-2,17],[4,-17]].entries()){
+        spawnEnemy(30,['elite','rival','heavy','standard','standard','rival','heavy','standard'][i],{x,z});
+      }
+      state.spawnQueue-=8;state.time=5;
+      // Preserve a reproducible workload without removing the update loop.
+      player.graceT=999;keys.KeyW=keys.KeyA=keys.Space=true;
+      enemies.forEach(e=>e.hp=e.maxHp=1e8);
+      el.ann.classList.remove('show');
+    },{quality:process.env.QUALITY||'high',weather:process.env.WEATHER||'clear'});
+    for(const width of (process.env.WIDTHS||'1280,1920,2560').split(',').map(Number)){
+      await p.setViewportSize({width,height:width*9/16});
+      const report=await p.evaluate(async()=>{
+        const next=()=>new Promise(requestAnimationFrame);
+        for(let f=0;f<50;f++)await next();
+        let last=performance.now();
+        const ms=[];
+        for(let f=0;f<180;f++){
+          if(f%45===0)explode(player.pos.x+4,player.pos.z+5,4,0,1.1);
+          await next();
+          const t=performance.now();ms.push(t-last);last=t;
+        }
+        const mean=ms.reduce((s,v)=>s+v)/ms.length;
+        const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+        return {quality:graphics.quality,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+          fps:Math.round(10000/mean)/10,mean:+mean.toFixed(2),p95:+ms.sort((a,b)=>a-b)[170].toFixed(2),max:+ms.at(-1).toFixed(2),enemies:enemies.length,
+          memory:renderer.info.memory,glError:gl.getError()};
+      });
+      console.log(JSON.stringify(report));
+      assert.equal(report.glError,0);
+      assert.equal(report.enemies,8);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

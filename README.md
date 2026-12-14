@@ -1,0 +1,237 @@
+# Iron Patrol 3D
+
+Top-down armor combat — a 3D tank game built with **WebGL + three.js**.
+
+**▶ Play in your browser:** https://metrotechs.github.io/Iron-Patrol-3D/
+
+## Play on a phone
+
+Open the game in your browser, turn your phone sideways and tap **Deploy**. Use both thumbs at once.
+
+- Drag **Drive** toward the direction you want to travel. A short drag moves slowly. The tank reverses for sharp changes of direction.
+- Drag **Aim & fire** toward a target. Hold to keep firing and release to stop.
+- Tap **Pause** to change settings. The button below it enters fullscreen when the browser supports it.
+- Tap a perk after wave three. With Recovery, tap **Repair** to use a stored kit.
+
+Turning upright or switching apps pauses a live run. Return to landscape and tap **Resume**. Touch devices start on Medium graphics unless you have saved another preset.
+
+## Install and play offline
+
+1. Visit [Iron Patrol 3D](https://metrotechs.github.io/Iron-Patrol-3D/) while connected. Wait for **Offline ready** on the title screen.
+2. Tap **Install game** when offered, or use your browser’s **Add to Home Screen** option. You can also bookmark the page.
+3. Launch the game from the same browser or home-screen icon. If your device opens the installed app with separate storage, let it reach **Offline ready** there before disconnecting.
+
+When the menu says **Update on next launch**, close every Iron Patrol tab and app window, then reopen the game. An update can wait for you to finish your run. If you clear site data or the browser removes cached files, reconnect to prepare offline play again. A new launch starts at the menu.
+
+## Desktop controls
+
+| Input | Action |
+|---|---|
+| `Enter` / `Space` | Activate focused Deploy or Redeploy button |
+| `W` / `S` | Drive forward / reverse |
+| `A` / `D` | Turn hull |
+| Mouse | Aim turret |
+| Click / `Space` | Fire main gun |
+| `P` / `Esc` | Pause or resume, review your loadout and change audio, camera or graphics settings |
+| `M` | Mute |
+| `F3` | Toggle performance stats during a run |
+| `1` / `2` / `3` | Choose a perk after wave three |
+| `Esc` in the perk menu | Continue without a perk |
+| `R` | Use a banked Recovery kit |
+
+Pause and focus loss clear held inputs. Press the controls again to resume moving or firing.
+An enemy must be in the camera view for 0.35 seconds before it can attack.
+
+## Reading the battlefield
+
+The lime chevron points in the direction you drive. Orange brackets mark the nearest enemy on screen. Up to four edge arrows show nearby offscreen threats. A red arc indicates where the last hit came from. The pause and results screens identify the source and armor lost.
+
+Each upgrade appears by name for three seconds, then folds into the loadout icons and current tier. Pause to see the complete list, your latest upgrade, the map seed and your perk. Reduce camera shake cuts displacement by 90%. Volume, mute and shake preferences are saved automatically.
+
+## Music and sound
+
+Select **Play** in the title screen's soundtrack player to audition the score. Previous and Next cycle through four arrangements. The music slider also controls the score during play. The menu stays silent until you press Play or deploy.
+
+| Track | When it plays |
+|---|---|
+| Motor Pool | Menu preview, with strings, brass and a pulsing arpeggio |
+| Iron Patrol | Regular waves, with distorted guitars and a 16-bar theme |
+| Overdrive | Four or more active enemies, or armor below 35 with an enemy present |
+| Foundry King | The boss is active, with a descending melody and half-time drums |
+
+During play the tempo rises from 136 to 166 BPM. The arrangement follows the action at bar boundaries. Wave clears, five-wave checkpoints and defeat have their own musical cues.
+
+Press **P** or **Esc** to adjust **Music**, **Combat & cues**, **Engine & tracks** and **Ambience** independently. Press **M** to mute or restore the entire mix. Levels and mute carry over between runs. The game can also run without an audio device.
+
+Use headphones to hear effects move left and right across the screen. More distant events sound quieter. The score dips briefly for important cues, and the output compressor and limiter control peaks during chain reactions. Engine pitch and tread sounds follow your speed, turns and terrain. Listen for depot machinery, passing rail sounds, wind and thunder as you switch arenas and conditions.
+
+## Graphics and conditions
+
+Choose **Graphics** and **Conditions** before deploying or while paused. Both settings are saved on this device. Daylight is the default. Changing conditions preserves the map, sight checks and wave progress.
+
+- **Day cycle** starts in daylight and passes through sunset, night and sunrise every three minutes of play. Shadows turn as the sun moves. Headlights and yard lamps fade in at dusk. Choose **Night** for a full run under the lights.
+- **Snowfall** covers roofs and open ground, leaving patches of asphalt exposed. Treads kick up powder and leave paired tracks. Switching into or out of snow replaces the surface and clears the old prints.
+- **Rain** adds ripples to puddles, water spray on pavement and darker tracks in mud. Choose **Dust storm** for a hazier view with stronger wind.
+
+Grass and pine branches move in the wind. Passing clouds shade the roads and rooftops on Medium and above. Fences and crates splinter on impact without blocking routes. Wrecks burn and give off smoke. Tracks fade faster on pavement than on soft ground, and starting a new run clears the debris and marks.
+
+| Preset | Maximum 16:9 rendering size | Shadows | Effects |
+|---|---|---|---|
+| Low | 1280 × 720 | Contact shading | Lightest weather and debris |
+| Medium (touch default) | 1920 × 1080 | 1024² | Soft shadows and denser weather |
+| High (desktop default) | 2560 × 1440 | 2048² | HDR lighting, bloom, color grading, ambient occlusion, edge smoothing and heat distortion |
+| Ultra | 3840 × 2160 | 4096² | High effects with stronger ambient occlusion and full particle density |
+
+On High and Ultra, the menu uses finer shadows and softens distant scenery. In rain, puddles in Depot 07 and Switchyard 12 reflect the parked vehicle and buildings. The game captures this reflection once per view and keeps the entire arena in focus during play.
+
+The game uses WebGL. High and Ultra use a half-float render target when WebGL 2 and `EXT_color_buffer_float` are available. Otherwise the game renders directly to the antialiased canvas and skips the post-processing passes. **Reduce camera shake** also turns off heat distortion. If busy waves slow down, try Medium.
+
+### Performance and battery
+
+Open **Pause** to change either setting. Both preferences are saved on this device.
+
+- **Adaptive resolution** starts on. After two sustained slow seconds below 50 FPS, the game lowers the rendering width and height in 10% steps, down to 70% of the preset size. Six smooth seconds near 60 FPS allow one step back up. Turning this off restores full resolution immediately. The controls, HUD, camera and selected graphics preset stay fixed.
+- **Show performance** displays FPS, average frame time, actual render resolution and draw calls above the reload bar. The display updates once a second.
+
+The minimap samples motion at 15 Hz and skips identical views between waves. The daylight menu, pause, perk and results screens stop continuous WebGL rendering. Hiding the tab pauses a live run. Return and press **Resume** to continue.
+
+## Maps and personal bests
+
+Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. Use **New map** to shuffle the layout or enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
+
+Each arena keeps its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
+
+Your records, settings and last deployed map live in browser storage on this device. Use the same browser profile and web address to see them again. If storage is unavailable the game keeps working in the current tab. Reloading starts at the menu.
+
+## Gameplay
+
+The opening waves introduce a marked contact, a pair of linked barrels, one heavy and a fast turquoise rival. Every fifth wave brings the **Foundry King**. Its red ring contracts for 1.2 seconds before a 2.4-second recovery marked in cyan. Clearing that wave shows points earned over the last five waves and your total. Play continues without a level cap.
+
+After wave five, opponents arrive in mixed groups with short breaks. Each wave has up to 16 opponents with at most eight active at once. Enemy health stops increasing at wave 30. Up to 12 repair kits stay on the field, with new kits replacing the oldest.
+
+After wave three, click a perk or use its number key. The choice lasts until the end of the run.
+
+1. **Recovery** stores one repair kit when you collect a pickup above 70 armor. Press R to restore up to 30 armor. Other pickups work normally.
+2. **Handling** increases low-speed turning by up to 40%.
+3. **Salvage** adds 150 points per consecutive damage-free wave. Taking damage resets the streak at the next clear.
+
+- Endless enemy waves with chase/strafe AI — survive as long as you can
+- Heavy enemy tanks join from wave 3
+- Shoot the **red barrels** — explosions chain-react (including yours)
+- Wrecks can drop a pickup that restores up to 30 armor and awards 25 points
+- Walls, buildings, freight cars and rocks provide permanent cover. Only the red barrels are destructible.
+- Waves 2–10 add nine automatic upgrades. Waves 11–15 strengthen a single AP module up to AP-5. Later waves keep the same loadout.
+- Original industrial metal and orchestral music, vehicle sounds, weather and combat effects synthesized in the browser with Web Audio
+
+## Project structure
+
+```
+index.html      page shell + script loading order
+style.css       HUD / menu styling
+icons/          home-screen and browser icons
+manifest.webmanifest  standalone app metadata
+sw.js           scoped offline asset cache and update lifecycle
+lib/
+  three.min.js  three.js r149 (bundled locally)
+js/
+  utils.js      math + cleanup helpers
+  config.js     world constants, game state, entity lists, local records and preferences
+  audio.js      effects synthesis, stereo placement and four-channel mixer
+  music.js      adaptive score, instruments and musical cues
+  jukebox.js    soundtrack preview controls and spectrum display
+  soundscape.js engine, drivetrain, terrain, weather and arena audio
+  scene.js      renderer, camera, lights
+  textures.js   procedural canvas textures
+  install.js    offline status and browser install prompt
+  performance.js  adaptive resolution and frame statistics
+  graphics.js   graphics presets, lighting, post-processing and saved preferences
+  scenery.js    ground and vehicle materials, weathering and industrial props
+  atmosphere.js rain, dust, night lights and debris
+  environment.js  snowfall, day cycle and lamp brightness
+  trails.js     terrain sampling, paired tracks and vehicle spray
+  wreckage.js   burning wrecks, embers and smoke
+  props.js      breakable crates, fences and timber debris
+  world.js      ground, walls, buildings, rocks, barrels
+  tanks.js      tank model factory (player/enemy/heavy)
+  player.js     player state, spawn, movement + firing
+  enemies.js    enemy spawning + chase/strafe AI
+  physics.js    collision + line-of-sight helpers
+  particles.js  sprite particles, flashes, blast lights
+  bullets.js    projectiles, explosions, damage handling
+  pickups.js    repair / score pickups
+  input.js      keyboard, mouse, dual thumbsticks and touch controls
+  waves.js      wave pacing + level-up flow
+  armory.js     level-up weaponry ladder + loadout visuals
+  hud.js        HUD, minimap, announcements
+  flow.js       menu, pause, game over
+  main.js       boot + main loop
+```
+
+## Run it locally
+
+```bash
+# serve the folder (opening index.html directly also works)
+python -m http.server 8000
+# → http://localhost:8000
+```
+
+The packaged files support direct play. To test installation or caching, use localhost or HTTPS. For each release that changes game files, bump `RELEASE` in `sw.js` and include new runtime assets in its `paths` list. This lets existing tabs finish with the same set of files while the next version downloads.
+
+## Browser regression tests
+
+The tests use Node.js 22+, Playwright and installed Google Chrome. Run these commands from the project folder. No installation is needed to play.
+
+```bash
+npm install --no-save --package-lock=false playwright@1.62.1
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs
+```
+
+Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The mobile suite uses Chromium touch emulation and simultaneous touch contacts. It covers steering, aiming, cancellation, rotation, pausing, repairs and redeployment.
+
+The performance tests check scaling under simulated frame rates, idle rendering, resume, control preferences, model reuse, and HUD update frequency. The offline test serves a temporary local copy under `/Iron-Patrol-3D/`, simulates the install prompt, checks a pending update during a run, and starts the game in a fresh tab without a network connection.
+
+### Graphics benchmark
+
+The [Phase 8 results](tests/phase8-results.md) cover the new weather, breakable scenery, graphics performance and the offline upgrade from Phase 7. See the [Phase 7 results](tests/phase7-results.md) for the fixed-resolution comparison, restart and offline checks. The [Phase 5 results](tests/phase5-results.md) cover the original graphics presets.
+
+Run `node tests/graphics-profile.cjs` separately from other tests. Adaptive resolution is disabled during this comparison. The benchmark drives through Depot 07 on wave 30 with eight active opponents, repeated explosions and player damage protection. It samples 180 animation frames after 50 warm-up frames at each width. The camera and action continue across samples. Results include the actual buffer width, FPS, mean, 95th percentile and longest frame time in milliseconds, and WebGL errors.
+
+Set `QUALITY` to `low`, `medium`, `high` or `ultra`, `WEATHER` to `clear`, `rain`, `dust`, `snow`, `cycle` or `night`, and `WIDTHS` to a comma-separated list such as `1280,1920,2560`. For a native 4K sample use Ultra and width 3840. Short headless samples vary with hardware and browser timing.
+
+### Long-run checks
+
+See the [Phase 4 results](tests/phase4-results.md) for checkpoint data, timing comparisons and restart results.
+
+Run these separately with the same Playwright installation. The profiler uses a temporary browser profile, a 1280 × 720 viewport and Depot 07 seed `0000002A`. It steers in a circle, aims at the nearest unobstructed opponent and replaces lost armor so each sample can finish. Damage counts include hits that would normally end a run.
+
+| Command | Coverage |
+|---|---|
+| `node tests/profile.cjs` | Isolated waves 1, 5, 10, 20 and 30. Advances simulation at 60 steps per game second and samples actual rendering in short bursts. |
+| `node tests/profile.cjs --paced` | Plays waves 1 and 30 in real time, pacing frames with browser animation callbacks. Set `HZ` to 30, 60 or 120. |
+| `node tests/profile.cjs --stress` | Runs continuous play for 20 wall-clock minutes at the browser's native rate, then forces a loss, redeploys and checks warmed renderer counts. |
+
+The profiler prints one JSON line per wave. `last` is seconds with a single opponent left and none queued, including combat. `peak` lists independent maxima for enemies, projectiles, repair kits and particles. `cpu` gives mean and 95th percentile milliseconds for updates without rendering, `frame` gives the same statistics for intervals between rendered frames. The real-time modes draw every frame. Renderer counts track loaded geometries and textures, not memory in bytes.
+
+## Tech
+
+- three.js r149 (vendored in `lib/`), WebGL
+- No build step or runtime downloads from third-party sites
+- Procedural tank models, particles, WebAudio synth SFX, canvas HUD + minimap
+
+## Built With
+
+This game was built using **Qwen4-35b-a3b** `Q4_K_XL` (Extra High reasoning)
+with a **Q8_0 Engram Table**, **128k context**, and **f16 KV Cache DType**.
+**Astra 6.3** helped develop and test Phases 1–4.
+
+## License
+
+Iron Patrol is free to play. Metrotechs publishes the game software under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can study, modify and share it for permitted purposes, including noncommercial community projects. Include the license or its URL and the required notice when sharing copies.
+
+- **Art and audio.** The [creative works and branding terms](NOTICE.txt) allow the artwork, music and sound effects to travel with the game and noncommercial forks. Standalone reuse requires separate permission unless you already have the right to use those works.
+- **Branding.** Clearly identify modified releases as unofficial. You may credit Iron Patrol and Metrotechs without implying endorsement.
+- **Commercial distribution.** To discuss a commercial release or other rights outside these grants, [contact Metrotechs](https://github.com/Metrotechs/Iron-Patrol-3D/issues). GitHub issues are public, so please omit confidential details.
+
+Material released under MIT in the original Iron Patrol project through Phase 8 retains its original MIT permissions. The bundled Three.js r149 library remains under its own MIT license. [NOTICE.txt](NOTICE.txt) includes both MIT notices.

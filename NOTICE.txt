@@ -1,0 +1,108 @@
+IRON PATROL 3D
+==============
+
+Required Notice: Copyright (c) 2026 Metrotechs (https://github.com/Metrotechs/Iron-Patrol-3D)
+
+Software
+--------
+
+Metrotechs offers the Iron Patrol software in this release under the
+PolyForm Noncommercial License 1.0.0 (SPDX: PolyForm-Noncommercial-1.0.0).
+See LICENSE or https://polyformproject.org/licenses/noncommercial/1.0.0
+
+This covers the game code, including code that generates graphics, music
+and sound effects. You may play for free, study the code, make changes and
+share copies and modifications for purposes allowed by the license. Pass
+along the license text or its URL and the Required Notice above. Keep the
+applicable MIT notices below with copies of the material they cover.
+
+Artwork, music and sound
+------------------------
+
+Metrotechs reserves its rights in the original artwork, icons, visual
+designs, musical compositions and sound effects separately from the code
+that generates or displays them.
+
+Metrotechs permits you to use, copy, adapt, display, perform and share
+these creative works as part of Iron Patrol and its community versions
+for purposes permitted by the software license. This includes offline play
+and sharing noncommercial gameplay screenshots and recordings. This grant
+does not cover extracting and redistributing the works as standalone assets
+or using them in unrelated products.
+
+Names and branding
+------------------
+
+Metrotechs reserves its rights in the Iron Patrol, Iron Patrol 3D and
+Metrotechs names, logos and other brand identifiers. You may keep the branding in unmodified
+copies and identify the original game when describing a fork. Label public
+modifications as unofficial. No permission is granted to use the branding
+as your own or to imply Metrotechs sponsorship or endorsement.
+
+Commercial licensing
+--------------------
+
+Metrotechs reserves commercial distribution rights in its work. For uses
+outside these grants, including commercial releases of the new software,
+request separate permission from Metrotechs. You can start a licensing
+inquiry at https://github.com/Metrotechs/Iron-Patrol-3D/issues
+Issues are public. Omit confidential details.
+
+These notices do not limit rights you already have under an earlier
+license, a third-party license or applicable law.
+
+Earlier Iron Patrol releases
+----------------------------
+
+The MIT license below continues to apply to the material released under
+it through Phase 8 of the original Iron Patrol project.
+
+MIT License
+
+Copyright (c) 2026 Metrotechs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party software
+--------------------
+
+Three.js r149 (lib/three.min.js)
+https://github.com/mrdoob/three.js/blob/r149/LICENSE
+
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

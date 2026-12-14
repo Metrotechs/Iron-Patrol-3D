@@ -1,0 +1,516 @@
+'use strict';
+/* IRON PATROL — world.js */
+let groundMesh=null;
+function buildGround(){
+  groundMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(300,300),
+    terrainMaterial(groundTex,300/26)
+  );
+  groundMesh.rotation.x=-Math.PI/2;
+  groundMesh.receiveShadow=true;
+  worldGroup.add(groundMesh);
+}
+
+function addBlocker(x,z,hw,hd,h,kind,mesh,opts={}){
+  const o = Object.assign({x,z,hw,hd,h,kind,mesh,block:true,alive:true},opts);
+  obstacles.push(o);
+  if(mesh) worldGroup.add(mesh);
+  return o;
+}
+
+// Streaks, oxide blooms and bare edges are baked once into the shared maps.
+function agePanel(g,s,seed){
+  const rand=seededVisuals(seed);
+  g.save();g.setTransform(s/512,0,0,s/512,0,0);
+  for(let i=0;i<135;i++){
+    const x=rand()*512,y=rand()*512,r=4+rand()*48;
+    const stain=g.createRadialGradient(x,y,0,x,y,r);
+    stain.addColorStop(0,i%4?'#140e0a47':'#b4602e6a');
+    stain.addColorStop(1,'#22171000');
+    g.fillStyle=stain;g.fillRect(x-r,y-r,r*2,r*2);
+    g.fillStyle='#431f1252';g.fillRect(x,y,.5+rand()*2,rand()*70);
+  }
+  for(let i=0;i<9000;i++){
+    g.fillStyle=i%2?'#13151249':'#fdedcd37';
+    g.fillRect(rand()*512,rand()*512,.3+rand()*1.6,.4+rand()*2.3);
+  }
+  const shadow=g.createLinearGradient(0,0,0,512);
+  shadow.addColorStop(0,'#0b0a0acd');shadow.addColorStop(.12,'#21191000');
+  shadow.addColorStop(.80,'#30272100');shadow.addColorStop(1,'#1b160fc9');
+  g.fillStyle=shadow;g.fillRect(0,0,512,512);
+  g.restore();
+}
+const concreteMap=canvasTexture(256,(g,s)=>{
+  g.fillStyle='#a9a59b';g.fillRect(0,0,s,s);
+  for(let x=0;x<s;x+=64){
+    g.fillStyle='#70695d';g.fillRect(x,0,2,s);
+    g.fillStyle='#c5c3b5';g.fillRect(x+2,0,2,s);
+    g.fillStyle='#56534c';
+    for(const y of [35,189])g.fillRect(x+9,y,4,6);
+  }
+  agePanel(g,s,83);
+},1);
+concreteMap.encoding=THREE.sRGBEncoding;
+concreteMap.repeat.x=10;
+function buildWalls(){
+  const mat=new THREE.MeshStandardMaterial({map:concreteMap,roughness:.91});
+  const dark=weatherRoof(enamel(0x595950,.18,.83));
+  const T=2.4, H=2.2, L=ARENA*2+T*2;
+  const mk=(w,d,x,z)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mat);
+    m.position.set(x,H/2,z); m.castShadow=m.receiveShadow=true; worldGroup.add(m);
+    // Precast cap
+    const m2=new THREE.Mesh(new THREE.BoxGeometry(w*0.99,0.35,d*0.98),dark);
+    m2.position.set(x,H+0.17,z); m2.receiveShadow=true; worldGroup.add(m2);
+  };
+  mk(L,T, 0,-(ARENA+T/2));
+  mk(L,T, 0, (ARENA+T/2));
+  mk(T,L, -(ARENA+T/2),0);
+  mk(T,L,  (ARENA+T/2),0);
+  const seg=ARENA*2+T*2;
+  addBlocker(0,-(ARENA+T/2),seg/2,T/2,H,'wall',null,{block:true});
+  addBlocker(0, (ARENA+T/2),seg/2,T/2,H,'wall',null,{block:true});
+  addBlocker(-(ARENA+T/2),0,T/2,seg/2,H,'wall',null,{block:true});
+  addBlocker( (ARENA+T/2),0,T/2,seg/2,H,'wall',null,{block:true});
+}
+
+const BUILD_COLS=[0x8d939c,0x9a8f78,0x7d8071,0x96776a,0x6f7683];
+const roofMat = weatherRoof(enamel(0x5f646c,.22,.79));
+
+function placeClear(x,z,r){
+  if(state.arena==='yard'){
+    // Keep the crossing, center road, tracks and outer spawn belt clear.
+    if(Math.min(Math.abs(x),Math.abs(z))<6+r || Math.max(Math.abs(x),Math.abs(z))>46-r) return false;
+    if(railLines.some(line=>Math.abs(x-line)<4+r)) return false;
+  }
+  if(state.arena==='depot'){
+    // Keep the court, loop, four approach lanes and outer spawn belt clear.
+    if(Math.min(Math.abs(x),Math.abs(z))<6+r || Math.max(Math.abs(x),Math.abs(z))>46-r) return false;
+    if(Math.abs(x)<26+r && Math.abs(z)<21+r) return false;
+  }
+  if(Math.abs(x)<7 && Math.abs(z)<7) return false;         // keep spawn clear
+  for(const o of obstacles){
+    if(Math.abs(x-o.x)<o.hw+r+2 && Math.abs(z-o.z)<o.hd+r+2) return false;
+  }
+  return true;
+}
+
+function buildBuildings(range){
+  let placed=0, guard=0;
+  while(placed<12 && guard++<400){
+    const w=range(3.2,6.5), d=range(3.2,6.5), h=range(2.6,4.8);
+    const x=range(-ARENA+8,ARENA-8), z=range(-ARENA+8,ARENA-8);
+    if(!placeClear(x,z,Math.max(w,d)/2)) continue;
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+      enamel(BUILD_COLS[Math.floor(range(0,BUILD_COLS.length))],.18,.77));
+    mesh.position.set(x,h/2,z); mesh.castShadow=mesh.receiveShadow=true;
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w*0.92,0.25,d*0.92),roofMat);
+    roof.position.set(x,h+0.12,z); roof.receiveShadow=true; worldGroup.add(roof);
+    addBlocker(x,z,w/2,d/2,h,'building',mesh);
+    placed++;
+  }
+}
+
+function buildRocks(range){
+  for(let i=0;i<10;i++){
+    const s=range(0.9,2.1);
+    const x=range(-ARENA+6,ARENA-6), z=range(-ARENA+6,ARENA-6);
+    if(!placeClear(x,z,s)) continue;
+    const mesh=new THREE.Mesh(
+      new THREE.DodecahedronGeometry(s,0),
+      new THREE.MeshLambertMaterial({color:0x777d84,flatShading:true}));
+    mesh.position.set(x,s*0.55,z);
+    mesh.rotation.set(range(0,TAU),range(0,TAU),0);
+    mesh.scale.y=0.65;
+    mesh.castShadow=mesh.receiveShadow=true;
+    addBlocker(x,z,s*0.85,s*0.85,s,'rock',mesh);
+  }
+}
+
+const barrelGeo = new THREE.CylinderGeometry(0.55,0.55,1.1,12);
+const bandGeo = new THREE.CylinderGeometry(0.57,0.57,0.16,12);
+const barrelMat = enamel(0xba4427);
+const barrelBand = enamel(0xe4dcbe,.55);
+function addBarrel(x,z){
+    const grp=new THREE.Group();
+    const body=new THREE.Mesh(barrelGeo,barrelMat);
+    body.position.y=0.55; body.castShadow=true;
+    const band=new THREE.Mesh(bandGeo,barrelBand);
+    band.position.y=0.72;
+    grp.add(body); grp.add(band);
+    grp.position.set(x,0,z);
+    return addBlocker(x,z,0.62,0.62,1.1,'barrel',grp,{block:true,barrel:true,hp:1});
+}
+function buildBarrels(range){
+  for(let i=0;i<14;i++){
+    const x=range(-ARENA+6,ARENA-6), z=range(-ARENA+6,ARENA-6);
+    if(placeClear(x,z,1)) addBarrel(x,z);
+  }
+}
+
+// The markings are painted once. Run-specific plane materials share these maps.
+const yardMap = canvasTexture(2048,(g,s)=>{
+  g.scale(s/110,s/110); g.translate(55,55);
+  g.fillStyle='#827b6b'; g.fillRect(-18,-13,36,26);
+  g.strokeStyle='#31322d52';g.lineWidth=.065;
+  for(let n=-12;n<=12;n+=4){
+    g.beginPath();g.moveTo(-18,n);g.lineTo(18,n);g.stroke();
+  }
+  function road(points,width,color,dashes=[]){
+    g.beginPath();
+    for(const [x,z] of points) g.lineTo(x,z);
+    g.lineWidth=width; g.strokeStyle=color; g.setLineDash(dashes); g.stroke();
+  }
+  const loop=[[-21,0],[-21,-11],[-16,-16],[16,-16],[21,-11],[21,11],
+    [16,16],[-16,16],[-21,11],[-21,0]];
+  const routes=[loop,[[0,-55],[0,55]],[[-55,0],[-21,0]],[[21,0],[55,0]]];
+  for(const [width,col] of [[8.8,'#99927b'],[8,'#515653']]){
+    for(const path of routes) road(path,width,col);
+  }
+  for(const path of routes) road(path,0.14,'#dec689',[1.65,1.4]);
+  g.setLineDash([]);
+  for(const x of [-12,12]){
+    g.shadowColor='#120f0cc9';g.shadowBlur=30;
+    g.fillStyle='#292d30';g.fillRect(x-4,-8.5,8,17);
+    g.shadowBlur=0;
+    for(const z of [-6.1,0,6.1]){
+      const edge=x-Math.sign(x)*4;
+      g.fillStyle='#383b37';g.fillRect(edge-.45,z-1.5,.9,3);
+      for(let n=0;n<7;n++){
+        g.fillStyle=n%2?'#202729':'#f5bc3c';
+        g.fillRect(edge-.42,z-1.4+n*.4,.84,.4);
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    for(const end of [-1,1]){
+      road([[side*4,end*12],[side*16,end*12]],.16,'#ebe3c8');
+      for(let i=0;i<12;i++) road([[side*(4+i),end*12],[side*(5+i),end*10.5]],.32,'#d6a33d');
+    }
+    for(let z=-8;z<=8;z+=4) road([[side*4.5,z],[side*7.8,z]],.11,'#d6d6bb');
+    g.save();g.translate(0,side*24);if(side===1)g.rotate(Math.PI);
+    g.fillStyle='#c9c6ad';g.font='bold 1.3px monospace';g.textAlign='center';g.fillText('DEPOT 07',0,0);
+    g.restore();
+  }
+  // Confine grit to paved areas so the procedural grass remains visible.
+  g.globalCompositeOperation='source-atop';
+  weatherPavement(g);
+  for(let i=0;i<48000;i++){
+    g.fillStyle=i%2?'#151b191e':'#ffffed16';
+    g.fillRect(rnd(-55,55),rnd(-55,55),.065,.08);
+  }
+});
+yardMap.encoding=THREE.sRGBEncoding;
+function depotRoof(label,accent){
+  const map=canvasTexture(512,(g,s)=>{
+    g.fillStyle='#475158';g.fillRect(0,0,s,s);
+    for(let i=0;i<s;i+=24){
+      g.fillStyle='#363d44';g.fillRect(i,0,4,s);
+      g.fillStyle='#677175';g.fillRect(i+4,0,3,s);
+    }
+    for(let y=52;y<s;y+=51){
+      g.fillStyle='#222f38';g.fillRect(0,y,s,2);
+      g.fillStyle='#899190';g.fillRect(0,y+2,s,1);
+      for(let x=5;x<s;x+=24)g.fillRect(x,y-3,3,2);
+    }
+    g.fillStyle=accent;g.fillRect(0,105,s,18);g.fillRect(0,389,s,18);
+    g.fillStyle='#e2e1ca';g.textAlign='center';g.font='bold 150px monospace';
+    g.fillText(label,s/2,300);
+    g.fillStyle='#1f2d34';g.fillRect(0,0,14,s);g.fillRect(s-14,0,14,s);
+    for(let y=10;y<s;y+=24){
+      g.fillStyle='#c4c6ab';g.fillRect(4,y,6,3);g.fillRect(s-10,y,6,3);
+    }
+    for(const y of [125,369]){
+      for(let x=55;x<460;x+=52){
+        g.fillStyle='#253238';g.fillRect(x,y,46,18);
+        g.fillStyle='#78939c';g.fillRect(x+3,y+4,40,12);
+      }
+    }
+    agePanel(g,s,label==='A7'?214:937);
+  });
+  map.encoding=THREE.sRGBEncoding;
+  return map;
+}
+const depotRoofs=[depotRoof('A7','#dfa04a'),depotRoof('B7','#70c1bd')];
+const dockWall=canvasTexture(1024,(g,s)=>{
+  // Three rolling bays, clerestory glass and cast concrete kick plates.
+  g.scale(s/1024,s/256);
+  function rect(color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h);}
+  const rand=seededVisuals(805);
+  rect('#738087',0,0,1024,256);
+  for(let x=0;x<1024;x+=10){
+    rect('#3d484c',x,0,3,256);rect('#a8b2ad',x+3,0,1,256);
+  }
+  rect('#353f42',0,0,1024,14);rect('#b7b1a1',0,15,1024,2);
+  rect('#2b3333',0,196,1024,60);rect('#8a8982',0,200,1024,56);
+  for(let x=0;x<1024;x+=24){
+    rect('#212c30',x,21,24,22);
+    rect(rand()<.13?'#8d8262':'#536970',x+2,24,20,15);
+    rect('#9fbbc3',x+2,25,20,2);rect('#292e2f',x+2,35,20,1);
+  }
+  for(const [i,x] of [146,512,878].entries()){
+    rect('#141b1e',x-95,60,190,196);
+    for(let y=81;y<254;y+=11){
+      rect('#535f62',x-87,y,174,10);rect('#849496',x-87,y,174,1.4);
+      rect('#343d40',x-87,y+7,174,2.8);
+    }
+    for(let j=-2;j<=2;j++){
+      rect('#172025',x+j*32-14,122,28,17);
+      rect('#70888e',x+j*32-12,124,24,11);
+      rect('#425459',x+j*32-12,128,24,7);
+    }
+    for(const d of [-1,1]){
+      rect('#1a1a19',x+d*93-5,82,10,174);
+      for(let y=170;y<256;y+=19)rect('#e3a234',x+d*93-5,y,10,9);
+    }
+    rect('#242322',x-27,43,54,23);rect('#f4c060',x-25,45,50,19);
+    g.fillStyle='#202725';g.font='900 17px monospace';g.textAlign='center';
+    g.fillText('0'+(i+1),x,60);
+    rect('#151e22aa',x-95,75,190,20);
+    rect('#151917',x+105,143,17,27);rect('#cb5336',x+109,147,9,6);
+    rect('#ffcf67',x+109,157,9,6);
+  }
+  for(const x of [322,688]){
+    rect('#1e282c',x-24,93,48,59);
+    for(let y=96;y<151;y+=7)rect('#8f9993',x-21,y,42,3);
+  }
+  agePanel(g,s,671);
+});
+dockWall.encoding=THREE.sRGBEncoding;dockWall.anisotropy=4;
+const fanMap=canvasTexture(256,(g,s)=>{
+  g.fillStyle='#242e32';g.fillRect(0,0,s,s);g.translate(128,128);
+  g.strokeStyle='#8a9898';g.lineWidth=8;
+  g.beginPath();g.arc(0,0,109,0,TAU);g.stroke();
+  for(let i=0;i<8;i++){
+    g.rotate(TAU/8);
+    g.fillStyle='#536268';g.beginPath();g.moveTo(0,0);g.lineTo(24,96);g.lineTo(-20,96);g.lineTo(-30,55);g.fill();
+  }
+  g.strokeStyle='#12191eda';g.lineWidth=3;
+  for(let r=34;r<108;r+=14){g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();}
+  g.fillStyle='#b7c0b8';g.beginPath();g.arc(0,0,24,0,TAU);g.fill();
+});
+fanMap.encoding=THREE.sRGBEncoding;
+
+function buildDepot(){
+  const pavement=new THREE.Mesh(new THREE.PlaneGeometry(110,110),
+    terrainMaterial(yardMap,110,.5));
+  pavement.rotation.x=-Math.PI/2; pavement.position.y=.035;
+  pavement.receiveShadow=true; worldGroup.add(pavement);
+  function block(x,y,z,w,h,d,material){
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    mesh.position.set(x,y,z);
+    mesh.castShadow=mesh.receiveShadow=true;
+    return mesh;
+  }
+  const frames=[],pipes=[],lines=[],guards=[];
+  const vent=enamel(0x303a40,.31,.71),rim=enamel(0x899191,.32,.54);
+  const dock=new THREE.MeshStandardMaterial({map:dockWall,metalness:.18,roughness:.64});
+  const fan=new THREE.MeshLambertMaterial({map:fanMap});
+  const duct=new THREE.CylinderGeometry(.4,.45,1.6,10);
+  const cap=new THREE.CylinderGeometry(.47,.47,.2,10);
+  const warning=new THREE.MeshBasicMaterial({color:0xff9833});
+  for(const side of [-1,1]){
+    const x=side*12;
+    const siding=enamel(side<0?0xc48f5e:0x50898c,.22,.67);
+    const hall=block(x,1.6,0,8,3.2,17,[dock,dock,siding,siding,siding,siding]);
+    addBlocker(x,0,4,8.5,3.2,'building',hall);
+    const roof=weatherRoof(new THREE.MeshStandardMaterial({map:depotRoofs[side<0?0:1],metalness:.2,roughness:.55}));
+    worldGroup.add(block(x,3.28,0,8.1,.16,17.1,[rim,rim,roof,rim,rim,rim]));
+    // Trussed rain canopies, downpipes, concrete pilasters and service lines.
+    // Keep fixtures flush with each warehouse's existing collision envelope.
+    for(const d of [-1,1]){
+      const edge=x+d*4;
+      for(const z of [-8.32,-3.05,3.05,8.32]){
+        frames.push([edge,1.58,z,.19,3.16,.17]);
+        pipes.push([edge+d*.103,1.57,z+.14,.086,3.08,.086]);
+        for(const y of [.4,1.4,2.45])frames.push([edge+d*.098,y,z+.14,.12,.06,.14]);
+      }
+      for(const z of [-6.1,0,6.1]){
+        for(const off of [-1.63,1.63]){
+          frames.push([edge+d*.09,1.24,z+off,.22,2.48,.105],
+            [edge+d*.24,2.36,z+off,.07,.61,.07,0,0,-d*.68]);
+          guards.push([edge+d*.18,.42,z+off,.17,.84,.17]);
+          for(const y of [.34,.62])frames.push([edge+d*.18,y,z+off,.18,.12,.18]);
+        }
+        frames.push([edge+d*.17,2.54,z,.62,.08,3.54],[edge+d*.42,2.56,z,.11,.16,3.54]);
+      }
+      // Two elevated steam pipes on the narrower service side of each roof.
+      const px=x-side*2.77+d*.17;
+      lines.push([px,3.63,0,.12,12.6,.12,Math.PI/2]);
+      for(let z=-6;z<=6;z+=2)frames.push([px,3.46,z,.25,.21,.11]);
+      for(const z of [-6.31,6.31])pipes.push([px,3.46,z,.22,.48,.24]);
+      for(let j=0;j<13;j++){
+        const z=-7.8+j*1.3;
+        frames.push([x+d*3.86,3.6,z,.044,.56,.044]);
+      }
+      for(const y of [3.59,3.85])pipes.push([x+d*3.86,y,0,.044,.043,15.7]);
+    }
+    for(const sign of [-1,1]){
+      worldGroup.add(block(x,3.6,sign*6.4,4.6,.5,2,rim),
+        block(x,1.2,sign*8.53,4.8,2.4,.08,vent),
+        block(x,2.52,sign*8.58,5,.2,.25,siding),
+        block(x+sign*3.7,3.52,0,.45,.26,17.1,vent));
+      for(const offset of [-1,1]){
+        worldGroup.add(block(x+offset*1.1,3.9,sign*6.4,1.82,.14,1.82,[vent,vent,fan,vent,vent,vent]));
+      }
+      const chimney=new THREE.Mesh(duct,vent),band=new THREE.Mesh(cap,warning);
+      chimney.position.set(x+side*3,4.1,sign*6.95);
+      band.position.set(chimney.position.x,4.72,chimney.position.z);
+      chimney.castShadow=true;
+      worldGroup.add(chimney,band);
+    }
+    for(const z of [-6.1,0,6.1]){
+      worldGroup.add(block(x-side*4.15,2.55,z,.42,.27,3.3,siding),
+        block(x-side*4.2,2.7,z,.23,.06,1.3,warning));
+    }
+  }
+  partsBatch(worldGroup,vent,frames);
+  partsBatch(worldGroup,rim,pipes);
+  partsBatch(worldGroup,enamel(0xa75f37,.31,.65),lines,true,new THREE.CylinderGeometry(1,1,1,10));
+  partsBatch(worldGroup,enamel(0xf0ad36,.21,.62),guards);
+}
+
+// Switchyard 12. Stagger the sidings across the crossing, leaving clear
+// north/south routes between trains. All car details share one box geometry.
+const railLines=[-28,-11,11,28];
+const freightCars=[
+  [-28,-22,1],[-28,12,0],[-11,-11,0],[-11,20,2],
+  [11,-20,1],[11,11,0],[28,-12,2],[28,22,1]
+];
+let railTextures;
+function paintRailYard(){
+  const floor=canvasTexture(2048,(g,s)=>{
+    g.scale(s/110,s/110);g.translate(55,55);
+    function rect(c,x,z,w,h){g.fillStyle=c;g.fillRect(x,z,w,h);}
+    rect('#5d7075',-55,-55,110,110);
+    for(let i=-55;i<55;i+=5.5){
+      rect('#394952',i,-55,.055,110);rect('#394952',-55,i,110,.055);
+    }
+    for(const x of railLines){
+      rect('#3d4a50',x-2.7,-55,5.4,110);
+      for(let z=-55;z<=55;z+=.95){
+        rect('#262d33',x-2,z,4,.48);rect('#685a4c',x-2,z,4,.34);
+      }
+      for(const sign of [-1,1]){
+        rect('#ffc458',x+sign*3.35,-55,.12,110);
+        rect('#22292f',x+sign*1.32-.18,-55,.36,110);
+        rect('#a8bdc1',x+sign*1.32-.08,-55,.16,110);
+      }
+    }
+    for(const sign of [-1,1]){
+      rect('#d4ded8',sign*4,-55,.13,110);
+      for(let z=-54;z<55;z+=4)rect('#aabdbd',sign*36,z,.22,2);
+    }
+    rect('#36434a',-55,-4.5,110,9);
+    for(const z of [-4.4,4.25])rect('#bacbc9',-55,z,110,.15);
+    for(let x=-54;x<55;x+=4)rect('#ffe19e',x,-.08,2,.16);
+    for(const x of railLines){
+      rect('#212d32',x-2.4,-4.5,4.8,9);
+      for(const sign of [-1,1]){
+        rect('#a8bdc1',x+sign*1.32-.08,-4.5,.16,9);
+        for(let i=0;i<9;i++){
+          g.save();g.translate(x+sign*3.05,i-4);g.rotate(.6);
+          rect('#ffd16a',-.59,-.22,1.18,.44);g.restore();
+        }
+      }
+    }
+    for(const sign of [-1,1]){
+      g.save();g.rotate(sign===1?0:Math.PI);
+      g.fillStyle='#c1d3d6';g.textAlign='center';g.font='bold 1.15px monospace';
+      g.fillText('YARD',0,-10.1);g.font='bold 4.3px monospace';g.fillText('12',0,-6.45);
+      for(let i=0;i<3;i++){
+        g.beginPath();g.moveTo(-1.75,-13-i*1.3);g.lineTo(0,-13.8-i*1.3);g.lineTo(1.75,-13-i*1.3);
+        g.strokeStyle='#91b5bb';g.lineWidth=.4;g.stroke();
+      }
+      g.restore();
+    }
+    for(const [x,z] of freightCars)rect('#192528ab',x-2.4,z-6,4.8,12);
+    weatherPavement(g);
+    for(let i=0;i<60000;i++)rect(i%2?'#10182029':'#e8f2ef20',rnd(-55,55),rnd(-55,55),.09,.09);
+  });
+  const roofs=['#c05131','#387989','#aa752c'].map((color,i)=>canvasTexture(512,(g,s)=>{
+    g.fillStyle=color;g.fillRect(0,0,s,s);
+    for(let y=12;y<s-8;y+=17){
+      g.fillStyle='#1d242952';g.fillRect(13,y,s-26,6);
+      g.fillStyle='#ffefe634';g.fillRect(13,y+6,s-26,2);
+    }
+    g.fillStyle='#172731';g.fillRect(32,174,448,164);
+    g.strokeStyle='#c9d3c9';g.lineWidth=4;g.strokeRect(40,178,432,156);
+    g.translate(256,256);g.scale(1,.4);g.fillStyle='#f5efdb';g.textAlign='center';
+    g.font='bold 154px monospace';g.fillText(['R4','C8','F2'][i],0,50);
+    agePanel(g,s,701+i);
+  }));
+  for(const map of [floor,...roofs])map.encoding=THREE.sRGBEncoding;
+  return {floor,roofs};
+}
+function buildRailYard(){
+  railTextures ??= paintRailYard();
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(110,110),
+    terrainMaterial(railTextures.floor,110));
+  floor.rotation.x=-Math.PI/2;floor.position.y=.035;floor.receiveShadow=true;
+  worldGroup.add(floor);
+  const rails=[],clamps=[];
+  for(const x of railLines){
+    for(const side of [-1,1]){
+      const rx=x+1.32*side;
+      for(const end of [-1,1])rails.push([rx,.088,end*29.75,.135,.09,50.5]);
+      for(let z=-54.8;z<55;z+=.95)if(Math.abs(z)>4.5)clamps.push([rx,.07,z,.39,.068,.16]);
+    }
+  }
+  partsBatch(worldGroup,enamel(0xadb5b5,.38,.44),rails,false);
+  partsBatch(worldGroup,enamel(0x6c4b36,.23,.69),clamps,false);
+  const box=new THREE.BoxGeometry(1,1,1);
+  const material=color=>enamel(color,.19,.69);
+  const base=material(0x232d36),steel=material(0x879597),yellow=material(0xffc14c);
+  const bodies=[0xb6442c,0x236673,0x986424].map(material);
+  const tops=railTextures.roofs.map(map=>weatherRoof(new THREE.MeshLambertMaterial({map})));
+  for(const [x,z,id] of freightCars){
+    const group=new THREE.Group();
+    group.position.set(x,0,z);
+    function part(px,y,pz,w,h,d,mat){
+      const m=new THREE.Mesh(box,mat);
+      m.position.set(px,y,pz);m.scale.set(w,h,d);
+      m.receiveShadow=m.castShadow=true;
+      group.add(m);
+    }
+    const body=bodies[id];
+    part(0,.52,0,4,.6,11.6,base);
+    part(0,1.98,0,3.8,2.4,10.4,[body,body,tops[id],body,body,body]);
+    for(const end of [-1,1]){
+      part(0,.91,end*5.48,3.75,.15,.36,yellow);
+      part(0,1.96,end*5.21,.09,2.32,.08,base);
+      for(const side of [-1,1]){
+        part(side*1.83,1.99,end*5.16,.2,2.52,.21,steel);
+        part(side*.79,1.95,end*5.23,.1,2.15,.08,steel);
+      }
+    }
+    addBlocker(x,z,2,5.8,3.2,'freight',group);
+  }
+}
+
+function resetWorld(){
+  // Barrels may already be detached. Both meshes use only shared assets.
+  disposeObj(worldGroup,[lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
+  worldGroup.clear();
+  obstacles.length=0;
+  buildWorld();
+}
+
+function buildWorld(){
+  // Only layout generation consumes this stream. Audio, particles and Three.js
+  // UUIDs can draw from Math.random without changing a replayed map.
+  let seed=state.seed;
+  function range(low,high){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return low+(high-low)*seed/4294967296;
+  }
+  buildGround();
+  buildWalls();
+  if(state.arena==='depot') buildDepot();
+  else if(state.arena==='yard') buildRailYard();
+  else buildBuildings(range);
+  buildRocks(range);
+  buildBarrels(range);
+  industrialDetail();
+  rebuildProps();
+}

@@ -1,0 +1,137 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const mount='/Iron-Patrol-3D/';
+
+test('a nested installation updates between runs and can launch offline',async t=>{
+  const files=new Set(['index.html','style.css','sw.js','manifest.webmanifest','lib/three.min.js',
+    'LICENSE','NOTICE.txt',
+    'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
+    ...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]);
+  const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html',
+    '.png':'image/png','.webmanifest':'application/manifest+json',
+    '.txt':'text/plain','':'application/octet-stream'};
+  let release=1;
+  const server=http.createServer((req,res)=>{
+    const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/'){
+      res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>Other app</title>');
+      return;
+    }
+    const file=url.pathname.slice(mount.length) || 'index.html';
+    if(!url.pathname.startsWith(mount) || !files.has(file)){
+      res.writeHead(url.pathname==='/favicon.ico'?204:404).end();
+      return;
+    }
+    let data=fs.readFileSync(path.join(root,file));
+    // The two versions must never appear together on the same page.
+    if(file==='sw.js')data=data.toString().replace(/const RELEASE='[^']+';/,"const RELEASE='test-"+release+"';");
+    if(file==='index.html')data=data.toString().replace('<body>','<body data-build="'+release+'">');
+    if(file==='js/config.js')data=data.toString()+'\nwindow.testBuild='+release+';';
+    res.writeHead(200,{'Content-Type':mime[path.extname(file)],'Cache-Control':'no-store'}).end(data);
+  });
+  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();server.closeAllConnections();});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const url=origin+mount;
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',
+    args:['--mute-audio','--enable-unsafe-swiftshader']});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  context.setDefaultTimeout(20000);
+  const errors=[];
+  context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
+  const other=await context.newPage();
+  await other.goto(origin);
+  const sibling='iron-patrol:'+origin+'/another-game/:v1';
+  await other.evaluate(key=>caches.open(key).then(()=>{}),sibling);
+
+  const first=await context.newPage();
+  await first.goto(url);
+  await first.getByText('Offline ready',{exact:true}).waitFor({state:'attached'});
+  const initial=await first.evaluate(async()=>{
+    const registration=await navigator.serviceWorker.ready;
+    const manifest=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+    const names=await caches.keys();
+    const key=names.find(name=>name.includes(registration.scope));
+    const cache=await caches.open(key);
+    const paths=(await cache.keys()).map(request=>new URL(request.url).pathname);
+    return {scope:registration.scope,start:new URL(manifest.start_url,location.href).href,
+      display:manifest.display,orientation:manifest.orientation,paths};
+  });
+  assert.equal(initial.scope,url);
+  assert.equal(initial.start,url);
+  assert.equal(initial.display,'standalone');
+  assert.equal(initial.orientation,'landscape');
+  assert.deepEqual(initial.paths.sort(),[...files].filter(file=>file!=='sw.js').map(file=>mount+file).sort());
+  // A real native prompt depends on browser engagement. Exercise the handoff
+  // without installing software on the test machine.
+  await first.evaluate(()=>{
+    const event=new Event('beforeinstallprompt',{cancelable:true});
+    event.prompt=async()=>{window.prompted=true;};
+    dispatchEvent(event);
+  });
+  await first.tap('#installGame');
+  assert.equal(await first.evaluate(()=>window.prompted),true);
+  assert.equal(await first.isVisible('#installGame'),false);
+  await first.tap('#btnStart');
+  await first.waitForFunction(()=>state.mode==='play');
+  await first.evaluate(()=>{waveDelayT=999;});
+  release=2;
+  // Changing the worker URL triggers an immediate update without waiting for
+  // the browser's periodic check. The registration scope stays the same.
+  await first.evaluate(()=>navigator.serviceWorker.register('./sw.js?build=2').then(()=>{}));
+  await first.getByText('Update on next launch',{exact:true}).waitFor({state:'attached'});
+  assert.deepEqual(await first.evaluate(()=>[state.mode,document.body.dataset.build,window.testBuild]),['play','1',1]);
+  const activeScript=await first.evaluate(async()=>{const r=await fetch('js/config.js');return r.text();});
+  assert.match(activeScript,/window.testBuild=1/);
+  await first.close();
+  await other.evaluate(async url=>{
+    const r=await navigator.serviceWorker.getRegistration(url);
+    const next=r.waiting || r.active;
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('Worker failed to activate')),15000);
+      function check(){
+        if(next.state==='activated' && next.scriptURL.endsWith('?build=2')){
+          clearTimeout(timer);resolve();
+        }
+      }
+      next.addEventListener('statechange',check);
+      check();
+    });
+  },url);
+  const remaining=await other.evaluate(async()=>[await caches.keys(),!!navigator.serviceWorker.controller]);
+  assert.equal(remaining[0].includes(sibling),true);
+  assert.equal(remaining[0].filter(key=>key.includes(url)).length,1);
+  assert.equal(remaining[1],false);
+
+  await context.setOffline(true);
+  const offline=await context.newPage();
+  await offline.goto(url+'?launch=offline');
+  await offline.waitForFunction(()=>window.__api);
+  await offline.getByText('Offline ready',{exact:true}).waitFor({state:'attached'});
+  assert.deepEqual(await offline.evaluate(()=>[
+    document.body.dataset.build,window.testBuild,!!navigator.serviceWorker.controller,window.__errors
+  ]),['2',2,true,[]]);
+  const notices=await offline.evaluate(async()=>{
+    const files={};
+    for(const link of document.querySelectorAll('link[rel="license"]')){
+      const response=await fetch(link.href);
+      files[link.getAttribute('href')]=await response.text();
+    }
+    return files;
+  });
+  for(const file of ['LICENSE','NOTICE.txt']){
+    assert.equal(notices[file],fs.readFileSync(path.join(root,file),'utf8'));
+  }
+  await offline.tap('#btnStart');
+  await offline.waitForFunction(()=>state.mode==='play' && enemies.length>0);
+  await offline.tap('#touchPause');
+  assert.equal(await offline.isVisible('#resume'),true);
+  assert.deepEqual(errors,[]);
+});

@@ -1,0 +1,196 @@
+'use strict';
+const roleColors={
+  standard:ENEMY_COLS, heavy:HEAVY_COLS,
+  rival:{hull:0x0aa9bd,dark:0x183b53},
+  elite:{hull:0xdf831f,dark:0x452633}
+};
+// Only cache the render objects. Projectiles and cues can still reference a
+// defeated actor, so each spawn needs its own game state and identity.
+const enemyModels=[];
+const enemyModelLimit=8; // The largest active group in the wave schedule.
+function takeEnemyModel(role){
+  const i=enemyModels.findIndex(m=>m.role===role);
+  if(i>=0){
+    const [m]=enemyModels.splice(i,1);
+    resetTreads(m.mesh);
+    m.turret.rotation.y=0;
+    if(m.ring){
+      m.ring.material.color.setHex(0xffbd54);
+      m.ring.scale.setScalar(1);
+    }
+    return m;
+  }
+  // On a role change, evict the oldest spare before allocating a new model.
+  if(enemyModels.length && enemies.length+enemyModels.length>=enemyModelLimit){
+    disposeObj(enemyModels.shift().mesh);
+  }
+  const elite=role==='elite',rival=role==='rival';
+  const m=makeTank(roleColors[role]);
+  roleProfile(m,role);
+  if(role!=='standard'){
+    const stripe=new THREE.MeshBasicMaterial({color:elite?0xffbf41:rival?0xa2ffff:0xff5030});
+    for(const side of [-1,1]){
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(.23,.08,rival?1.9:2.6),stripe);
+      rail.position.set(side*1.04,.84,0);
+      m.group.add(rail);
+    }
+  }
+  let ring;
+  if(elite){
+    ring=new THREE.Mesh(new THREE.RingGeometry(1.65,1.78,48),
+      new THREE.MeshBasicMaterial({color:0xffbd54,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;
+    ring.position.y=.08;
+    m.group.add(ring);
+  }
+  return {role,mesh:m.group,turret:m.turret,ring};
+}
+function recycleEnemyModel(e){
+  const {role,mesh,turret,ring}=e;
+  scene.remove(mesh);
+  if(enemyModels.length<enemyModelLimit)enemyModels.push({role,mesh,turret,ring});
+  else disposeObj(mesh);
+  e.dead=true;
+  e.mesh=e.turret=e.ring=null;
+}
+function clearEnemyModels(){
+  for(const e of enemies)recycleEnemyModel(e);
+  while(enemyModels.length)disposeObj(enemyModels.pop().mesh);
+}
+
+function spawnEnemy(wave,role,position){
+  role=role || (wave>=3 && Math.random()<.25?'heavy':'standard');
+  const elite=role==='elite', rival=role==='rival', heavy=elite||role==='heavy';
+  const scale=elite?1.55:heavy?1.3:rival?0.85:1;
+  if(!position){
+    for(let tries=0;tries<40;tries++){
+      const side=rndi(0,3), a=rnd(-ARENA+5,ARENA-5), edge=(side%2?1:-1)*(ARENA-4);
+      const x=side<2?a:edge, z=side<2?edge:a;
+      if(Math.hypot(x-player.pos.x,z-player.pos.z)<22 || !openPoint(x,z,TANK_R*scale)) continue;
+      if(enemies.some(e=>Math.hypot(x-e.x,z-e.z)<TANK_R*(scale+e.scale))) continue;
+      position={x,z}; break;
+    }
+    if(!position) return null; // retry the queued entry on a later frame
+  }
+  const {x,z}=position;
+  const {mesh,turret,ring}=takeEnemyModel(role);
+  // Keep late encounters finite once the player's upgrades have topped out.
+  const baseHp=26+Math.min(wave,30)*5;
+  const heading=Math.atan2(player.pos.x-x,player.pos.z-z);
+  const e={
+    x,z,role,scale,heavy,h:heading,aimH:heading,vel:new THREE.Vector3(),
+    hp: elite?baseHp*16 : heavy?baseHp*2.6:rival?baseHp*.85:baseHp,
+    speed: rival?7.3:heavy?rnd(2.6,3.2):rnd(3.4,4.4)+Math.min(wave*.08,1),
+    turn:rival?5.8:heavy?1.4:2.1,
+    cd:rnd(.8,2), cdMax:heavy?1.9:rnd(1.3,2.1),
+    dmg:elite?24:heavy?20:rival?8:11,
+    strafe:Math.random()<.5?-1:1, strafeT:rival?0.7:rnd(1,3),
+    waypoint:null, routeT:0, wait:0, visibleTime:0, dustT:0,
+    phase:'pursuit', phaseT:0,
+    mesh,turret,ring,dead:false
+  };
+  e.maxHp=e.hp;
+  if(elite)e.cd=.5;
+  mesh.scale.setScalar(scale);
+  mesh.rotation.y=heading;
+  mesh.position.set(x,0,z);
+  scene.add(mesh);
+  enemies.push(e);
+  burst(x,z,8,0x9aa27a,3,.5,'smoke');
+  return e;
+}
+
+function eliteCycle(e,dt,ready){
+  e.phaseT-=dt;
+  let pulse=false;
+  if(e.phase==='charge' && e.phaseT<=0){
+    pulse=ready;
+    e.phase='recover';
+    e.phaseT=2.4;
+  }else if(e.phase==='recover' && e.phaseT<=0){
+    e.phase='pursuit';
+    e.cd=.8;
+  }else if(e.phase==='pursuit' && ready && e.cd<=0){
+    e.phase='charge';
+    e.phaseT=1.2;
+    sfxWarning(e);
+  }
+  const charging=e.phase==='charge';
+  e.ring.material.color.setHex(charging?0xff4433:e.phase==='recover'?0x49ffee:0xffbd54);
+  e.ring.scale.setScalar(charging?1+e.phaseT*.65:1);
+  return pulse;
+}
+
+// Use the last rendered view to give the player a moment to see each rival.
+const screenPos=new THREE.Vector3();
+function updateEnemies(dt){
+  for(const e of enemies){
+    if(e.dead) continue;
+    const dx=player.pos.x-e.x, dz=player.pos.z-e.z;
+    const dist=Math.hypot(dx,dz);
+    const nx=dx/(dist||1), nz=dz/(dist||1);
+    const rival=e.role==='rival', elite=e.role==='elite';
+    const blocked=losBlocked(e.x,e.z,player.pos.x,player.pos.z);
+    e.routeT-=dt;
+    if(!blocked) e.waypoint=null;
+    else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
+      e.waypoint=detour(e,player.pos);
+      e.routeT=.65;
+    }
+    e.strafeT-=dt;
+    if(e.strafeT<=0){
+      e.strafeT=rival?rnd(.7,1.1):rnd(1.5,3.5);
+      if(rival || Math.random()<.5) e.strafe*=-1;
+    }
+    let dirX=nx,dirZ=nz;
+    if(e.waypoint){
+      const wx=e.waypoint.x-e.x,wz=e.waypoint.z-e.z;
+      const d=Math.hypot(wx,wz)||1;
+      dirX=wx/d; dirZ=wz/d;
+    }else if(!blocked && dist<9){
+      dirX=-nx; dirZ=-nz;
+    }else if(!blocked && dist<=16){
+      dirX=-nz*e.strafe; dirZ=nx*e.strafe;
+    }
+    for(const o of enemies){
+      if(o===e || o.dead) continue;
+      const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz);
+      if(od<TANK_R*(e.scale+o.scale) && od>.01){ dirX+=ox/od*1.2; dirZ+=oz/od*1.2; }
+    }
+    e.wait=Math.max(0,e.wait-dt);
+    const holding=e.wait>0 || e.phase!=='pursuit';
+    const turn=angDiff(e.h,Math.atan2(dirX,dirZ));
+    if(!holding) e.h+=clamp(turn,-e.turn*dt,e.turn*dt);
+    const speed=holding?0:e.speed*(e.waypoint?Math.max(0,Math.cos(turn)):1);
+    const response=dt*(e.waypoint || rival || holding?7:3);
+    e.vel.x=lerp(e.vel.x,Math.sin(e.h)*speed,response);
+    e.vel.z=lerp(e.vel.z,Math.cos(e.h)*speed,response);
+    e.x+=e.vel.x*dt; e.z+=e.vel.z*dt;
+    collideCircle(e,TANK_R*e.scale,true);
+
+    const wantAim=Math.atan2(dx,dz)+rnd(-.05,.05);
+    if(e.phase!=='charge') e.aimH=angLerp(e.aimH,wantAim,dt*5);
+    e.cd-=dt;
+    screenPos.set(e.mesh.position.x,1,e.mesh.position.z).project(camera);
+    const inView=Math.abs(screenPos.x)<.96 && Math.abs(screenPos.y)<.96 && Math.abs(screenPos.z)<1;
+    e.visibleTime=inView && !blocked?e.visibleTime+dt:0;
+    const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
+      !losBlocked(e.x,e.z,player.pos.x,player.pos.z);
+    const attack=elite?eliteCycle(e,dt,ready):ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5;
+    if(attack){
+      e.cd=e.cdMax*rnd(.85,1.25);
+      const h=e.aimH+rnd(-.045,.045);
+      const mx=e.x+Math.sin(h)*2.4*e.scale, mz=e.z+Math.cos(h)*2.4*e.scale;
+      fireBullet(mx,mz,h,24,e.dmg,false,{role:e.role});
+      muzzleFlash(mx,mz,h);
+      sfxEShoot(e);
+    }
+    stampTracks(e,e,e.h,e.scale);
+    animateTreads(e.mesh,e.vel,e.h,dt);
+    emitTrail(e,e,dt,e.scale);
+    e.mesh.position.set(e.x,0,e.z);
+    e.mesh.rotation.y=e.h;
+    e.turret.rotation.y=e.aimH-e.h;
+  }
+}
+
