@@ -162,8 +162,11 @@ function makePipeline(){
       screen.material=threshold;
       renderer.render(screen,quadCamera);
       renderer.setRenderTarget(null);
-      point.set(heat.x,1,heat.z).project(view);
-      uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,settings.reducedShake?0:heat.t*2);
+      point.set(heat.x,1,heat.z).applyMatrix4(view.matrixWorldInverse);
+      if(heat.t>0 && !settings.reducedShake && point.z < -view.near){
+        point.applyMatrix4(view.projectionMatrix);
+        uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,heat.t*2);
+      }else uniforms.haze.value.z=0;
       uniforms.focus.value=close?view.position.length():0;
       uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.54;
       screen.material=finish;

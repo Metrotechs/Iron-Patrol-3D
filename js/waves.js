@@ -55,8 +55,8 @@ function findEntry(pair){
       const spots=pair?[slot(1,-3.4),slot(1,3.4)]:[slot(0,0)];
       const drums=pair?[slot(-2,-2.1),slot(-2,2.1)]:[];
       if(!spots.every(q=>openPoint(q.x,q.z,2.4)) || !drums.every(q=>openPoint(q.x,q.z,1))) continue;
-      const projected=new THREE.Vector3(x,1,z).project(camera);
-      const visible=Math.abs(projected.x)<.78 && projected.y>-.65 && projected.y<.68;
+      const visible=projectContact(x,1,z)>0 &&
+        Math.abs(screenPos.x)<.78 && screenPos.y>-.65 && screenPos.y<.68;
       const clear=!losBlocked(x,z,p.x,p.z);
       const score=(visible?10:0)+(clear?6:0)-Math.abs(distance-11.5)*.1;
       if(score>bestScore){ bestScore=score;best={spots,drums}; }

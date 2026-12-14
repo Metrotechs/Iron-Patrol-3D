@@ -1,6 +1,6 @@
 # Iron Patrol 3D
 
-Top-down armor combat — a 3D tank game built with **WebGL + three.js**.
+Arcade tank combat with four camera views, built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 30-second trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
 
@@ -12,10 +12,22 @@ Open the game in your browser, turn your phone sideways and tap **Deploy**. Use 
 
 - Drag **Drive** toward the direction you want to travel. A short drag moves slowly. The tank reverses for sharp changes of direction.
 - Drag **Aim & fire** toward a target. Hold to keep firing and release to stop.
+- Tap the **camera** beside the right stick to switch views.
 - Tap **Pause** to change settings. The button below it enters fullscreen when the browser supports it.
 - Tap a perk after wave three. With Recovery, tap **Repair** to use a stored kit.
 
 Turning upright or switching apps pauses a live run. Return to landscape and tap **Resume**. Touch devices start on Medium graphics unless you have saved another preset.
+
+## Camera views
+
+Choose **Camera** before deploying or while paused. During play, press **C** or tap the camera button to cycle through the views. Your choice is saved on this device.
+
+- **Overhead** is the original wide view. It gives you the most room to spot incoming enemies.
+- **Action** brings the camera closer while keeping the lanes and nearby cover in view.
+- **Chase** follows behind the hull as you turn. Push the left stick up to drive forward, down to reverse and sideways to steer. Aim independently with the right stick or mouse.
+- **Trackside** follows from a low three-quarter angle that shifts as you pick up speed. Try it in the rain for a shot like the trailer.
+
+The camera rises to clear obstacles. The minimap stays north-up, with a blue wedge showing where the closer cameras are looking. **Reduce camera shake** also skips the transition between views.
 
 ## Install and play offline
 
@@ -35,6 +47,7 @@ When the menu says **Update on next launch**, close every Iron Patrol tab and ap
 | Mouse | Aim turret |
 | Click / `Space` | Fire main gun |
 | `P` / `Esc` | Pause or resume, review your loadout and change audio, camera or graphics settings |
+| `C` | Cycle camera views |
 | `M` | Mute |
 | `F3` | Toggle performance stats during a run |
 | `1` / `2` / `3` | Choose a perk after wave three |
@@ -46,7 +59,7 @@ An enemy must be in the camera view for 0.35 seconds before it can attack.
 
 ## Reading the battlefield
 
-The lime chevron points in the direction you drive. Orange brackets mark the nearest enemy on screen. Up to four edge arrows show nearby offscreen threats. A red arc indicates where the last hit came from. The pause and results screens identify the source and armor lost.
+In Overhead and Action, the lime chevron points in the direction you drive. Orange brackets mark the nearest enemy on screen. Up to four edge arrows show nearby offscreen threats. A red arc indicates where the last hit came from. The pause and results screens identify the source and armor lost.
 
 Each upgrade appears by name for three seconds, then folds into the loadout icons and current tier. Pause to see the complete list, your latest upgrade, the map seed and your perk. Reduce camera shake cuts displacement by 90%. Volume, mute and shake preferences are saved automatically.
 
@@ -142,7 +155,8 @@ js/
   music.js      adaptive score, instruments and musical cues
   jukebox.js    soundtrack preview controls and spectrum display
   soundscape.js engine, drivetrain, terrain, weather and arena audio
-  scene.js      renderer, camera, lights
+  scene.js      renderer, menu preview, lights
+  camera.js     gameplay views, transitions and obstacle clearance
   textures.js   procedural canvas textures
   install.js    offline status and browser install prompt
   performance.js  adaptive resolution and frame statistics
@@ -185,12 +199,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
 
-The mobile suite uses Chromium touch emulation and simultaneous touch contacts. It covers steering, aiming, cancellation, rotation, pausing, repairs and redeployment.
+Camera tests cover view switching, saved choices, steering and aim, obstacle clearance and offscreen warnings. The mobile suite uses Chromium touch emulation and simultaneous touch contacts. It covers steering, aiming, cancellation, rotation, pausing, repairs and redeployment.
 
 The performance tests check scaling under simulated frame rates, idle rendering, resume, control preferences, model reuse, and HUD update frequency. The offline test serves a temporary local copy under `/Iron-Patrol-3D/`, simulates the install prompt, checks a pending update during a run, and starts the game in a fresh tab without a network connection.
 

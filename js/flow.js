@@ -11,7 +11,7 @@ function togglePause(){
   el.cross.style.display=state.paused?'none':'block';
   document.body.classList.toggle('paused',state.paused);
   syncTouchControls();
-  if(state.paused) showPauseDetails();
+  if(state.paused){ cameraToast.hidden=true;showPauseDetails(); }
   else unlockAudio();
   if(state.paused)clearSounds();
   musicPause(state.paused);
@@ -59,17 +59,13 @@ function resetRun(){
   resetTreads(player.mesh);
   player.mesh.position.set(0,0,0);player.mesh.rotation.y=player.turretMesh.rotation.y=0;
   player.pos.set(0,0,0); player.vel.set(0,0,0);
-  camTarget.copy(player.pos);
-  camera.position.copy(CAM_OFF);
-  camera.lookAt(camTarget);
-  camera.updateMatrixWorld();
   player.h=0; player.aimH=0; player.hp=player.maxHp;
   player.alive=true; player.cd=0; player.dustT=0; player.graceT=1;
   // reset armory: back to the stock main gun
   state.loadout.length=0; state.apTier=0;
   player.dmgMul=1; player.cdMul=1; player.mgT=0; player.mortarT=0;
   clearExtras();
-  player.mesh.children.forEach(m=>{if(m.userData.isMarker)m.visible=true;});
+  resetCamera();
   state.mode='play'; state.paused=false;
   syncTouchControls();
   document.body.classList.remove('paused');

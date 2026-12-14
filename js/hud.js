@@ -59,7 +59,8 @@ const mapSample={ground:-1,tick:-1,enemies:0,pickups:0};
 function updateMinimap(){
   const tick=Math.floor(state.time*15);
   const sameItems=mapSample.ground===groundMesh.id && mapSample.enemies===enemies.length &&
-    mapSample.pickups===pickups.length && mapSample.lastPickup===pickups.at(-1);
+    mapSample.pickups===pickups.length && mapSample.lastPickup===pickups.at(-1) &&
+    mapSample.mode===cameraRig.mode;
   if(sameItems && mapSample.tick===tick)return;
   mapSample.tick=tick;
   // A quiet intermission may only change when a barrel disappears.
@@ -67,8 +68,9 @@ function updateMinimap(){
   if(!enemies.length){
     for(const o of obstacles)if(o.barrel && o.alive)liveBarrels++;
     if(sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
-       mapSample.h===player.h && mapSample.barrels===liveBarrels)return;
+       mapSample.h===player.h && mapSample.barrels===liveBarrels && mapSample.yaw===cameraRig.yaw)return;
   }
+  mapSample.mode=cameraRig.mode;mapSample.yaw=cameraRig.yaw;
   mapSample.ground=groundMesh.id;
   mapSample.enemies=enemies.length;
   mapSample.pickups=pickups.length;
@@ -95,9 +97,18 @@ function drawMinimap(){
     mm.fillStyle=e.role==='elite'?'#ffc552':e.role==='rival'?'#51ecff':e.heavy?'#ff4030':'#e07050';
     mm.beginPath(); mm.arc(X(e.x),Z(e.z),e.heavy?3.4:2.6,0,TAU); mm.fill();
   }
-  // player arrow
+  // Keep the map north-up and show the camera bearing separately from the hull.
   mm.save();
   mm.translate(X(player.pos.x),Z(player.pos.z));
+  if(cameraRig.mode!=='overhead'){
+    mm.save();
+    mm.rotate(-cameraRig.yaw);
+    mm.beginPath();
+    mm.moveTo(0,0);mm.arc(0,0,16,-Math.PI/2-.62,-Math.PI/2+.62);mm.closePath();
+    mm.fillStyle='rgba(164,232,255,.24)';mm.fill();
+    mm.strokeStyle='rgba(164,232,255,.7)';mm.stroke();
+    mm.restore();
+  }
   mm.rotate(Math.PI-player.h);
   mm.fillStyle='#eef5d8';
   mm.beginPath(); mm.moveTo(0,-5); mm.lineTo(3.4,4); mm.lineTo(-3.4,4); mm.closePath(); mm.fill();
@@ -109,6 +120,10 @@ const eliteState=document.getElementById('eliteState');
 const eliteHealth=document.getElementById('eliteHealth');
 const perkStatus=document.getElementById('perkStatus');
 let cue=null;
+// Size a world-space marker at the contact's depth in CSS pixels.
+function contactPixels(units,depth){
+  return units*camera.projectionMatrix.elements[5]*innerHeight/(2*depth);
+}
 function showCue(label,target,duration){
   cue={target,until:state.time+duration};
   entryCue.textContent=label;
@@ -122,10 +137,14 @@ function updateEncounter(){
     const q=cue.target;
     if(q.dead || q.alive===false || state.time>=cue.until) hideCue();
     else{
-      screenPos.set(q.x,1,q.z-1.85*(q.scale || .55)).project(camera);
-      hudHidden(entryCue,Math.abs(screenPos.x)>1 || Math.abs(screenPos.y)>1);
-      if(!entryCue.hidden)hudPosition(entryCue,clamp((1+screenPos.x)*innerWidth/2,85,innerWidth-85),
-        clamp((1-screenPos.y)*innerHeight/2-12,38,innerHeight-10));
+      const overhead=cameraRig.mode==='overhead',scale=q.scale || .55;
+      const depth=projectContact(q.x,1,overhead?q.z-1.85*scale:q.z);
+      hudHidden(entryCue,!depth || Math.abs(screenPos.x)>1 || Math.abs(screenPos.y)>1);
+      if(!entryCue.hidden){
+        const lift=overhead?0:contactPixels(1.85*scale,depth);
+        hudPosition(entryCue,clamp((1+screenPos.x)*innerWidth/2,85,innerWidth-85),
+          clamp((1-screenPos.y)*innerHeight/2-12-lift,38,innerHeight-10));
+      }
     }
   }
   const boss=enemies.find(e=>e.role==='elite');
@@ -221,33 +240,45 @@ const edges=Array.from({length:4},()=>{
   document.getElementById('warnings').append(mark);
   return mark;
 });
-const viewPoint=new THREE.Vector3();
 function updateWarnings(){
   const w=innerWidth,h=innerHeight;
+  const {mode,yaw}=cameraRig;
   const hit=state.lastHit;
   hudHidden(hitArc,!hit || state.time-hit.time>.8);
   if(!hitArc.hidden){
     hitArc.classList.toggle('centered',hit.angle===null);
-    hudAngle(hitArc,hit.angle||0);
+    hudAngle(hitArc,hit.angle===null?0:hit.angle+yaw);
+    if(mode!=='overhead' && projectContact(player.pos.x,1,player.pos.z)){
+      hudPosition(hitArc,(1+screenPos.x)*w/2,(1-screenPos.y)*h/2);
+    }else if(hitArc.style.left){
+      hitArc.style.left=hitArc.style.top='';
+    }
     const opacity=String(Math.round(clamp((.8-state.time+hit.time)*2,0,1)*100)/100);
     if(hitArc.style.opacity!==opacity)hitArc.style.opacity=opacity;
   }
   let closest=null,best=Infinity;
   const outside=[];
   if(player.alive) for(const e of enemies){
-    const d=Math.hypot(e.x-player.pos.x,e.z-player.pos.z);
-    viewPoint.set(e.x,1,e.z).project(camera);
-    const x=viewPoint.x*w/2, y=-viewPoint.y*h/2;
+    const dx=e.x-player.pos.x,dz=e.z-player.pos.z,d=Math.hypot(dx,dz);
+    const depth=projectContact(e.x,1,e.z);
+    if(!depth){
+      // Behind the lens, use a ground bearing to avoid a mirrored arrow.
+      if(d<42 && d>0)outside.push({x:dx*Math.cos(yaw)-dz*Math.sin(yaw),
+        y:dx*Math.sin(yaw)+dz*Math.cos(yaw),d,role:e.role});
+      continue;
+    }
+    const x=screenPos.x*w/2, y=-screenPos.y*h/2;
     if(Math.abs(x)>w/2-14 || Math.abs(y)>h/2-14){
       if(d<42) outside.push({x,y,d,role:e.role});
     }else if(d<best){
-      closest={x,y,scale:e.scale};best=d;
+      closest={x,y,scale:e.scale,depth};best=d;
     }
   }
   hudHidden(nearest,!closest);
   if(closest){
     hudPosition(nearest,w/2+closest.x,h/2+closest.y);
-    const size=Math.round(clamp(h*.102*closest.scale,touchMode?30:44,180))+'px';
+    const width=mode==='overhead'?h*.102*closest.scale:contactPixels(4*closest.scale,closest.depth);
+    const size=Math.round(clamp(width,touchMode?30:44,180))+'px';
     if(nearest.style.width!==size)nearest.style.width=size;
   }
   outside.sort((a,b)=>a.d-b.d);

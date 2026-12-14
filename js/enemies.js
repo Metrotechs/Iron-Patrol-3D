@@ -121,8 +121,16 @@ function eliteCycle(e,dt,ready){
   return pulse;
 }
 
-// Use the last rendered view to give the player a moment to see each rival.
+// Shared by encounters, warnings and visibility checks. Clip in camera space
+// before perspective division so contacts behind us cannot project in front.
 const screenPos=new THREE.Vector3();
+function projectContact(x,y,z){
+  screenPos.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
+  const depth=-screenPos.z;
+  if(depth<=camera.near || depth>=camera.far)return 0;
+  screenPos.applyMatrix4(camera.projectionMatrix);
+  return depth;
+}
 function updateEnemies(dt){
   for(const e of enemies){
     if(e.dead) continue;
@@ -171,8 +179,9 @@ function updateEnemies(dt){
     const wantAim=Math.atan2(dx,dz)+rnd(-.05,.05);
     if(e.phase!=='charge') e.aimH=angLerp(e.aimH,wantAim,dt*5);
     e.cd-=dt;
-    screenPos.set(e.mesh.position.x,1,e.mesh.position.z).project(camera);
-    const inView=Math.abs(screenPos.x)<.96 && Math.abs(screenPos.y)<.96 && Math.abs(screenPos.z)<1;
+    // Use the last rendered view to give the player a moment to see each rival.
+    const inView=projectContact(e.mesh.position.x,1,e.mesh.position.z)>0 &&
+      Math.abs(screenPos.x)<.96 && Math.abs(screenPos.y)<.96;
     e.visibleTime=inView && !blocked?e.visibleTime+dt:0;
     const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
       !losBlocked(e.x,e.z,player.pos.x,player.pos.z);

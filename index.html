@@ -45,7 +45,8 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 </div>
 <canvas id="minimap" width="150" height="150"></canvas>
 <div id="reload"><output id="frameStats" aria-live="off" hidden></output><span class="lbl" id="lblLoadout">MAIN GUN</span><div class="bar"><div id="reloadfill"></div></div></div>
-<div id="hint"><kbd>P</kbd> Pause &amp; settings <kbd>M</kbd> <span id="muteState">Mute</span></div>
+<div id="hint"><kbd>P</kbd> <span>Pause<span class="hintExtra"> &amp; settings</span></span> <kbd>M</kbd> <span id="muteState">Mute</span> <kbd>C</kbd> Camera</div>
+<div id="cameraToast" role="status" hidden></div>
 <div id="announce"><div id="anntitle"></div><div id="annsub"></div></div>
 <div id="vignette"></div>
 <div id="cross"></div>
@@ -67,6 +68,9 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   </button>
   <button id="touchFull" type="button" aria-label="Enter fullscreen" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+  </button>
+  <button id="touchCamera" type="button" aria-label="Switch camera view">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg>
   </button>
   <button id="touchRepair" type="button" aria-label="Use stored repair kit" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke-width="6"/></svg>Repair
@@ -103,6 +107,12 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <div class="graphicsControls">
       <label>Graphics <select data-graphics="quality"></select></label>
       <label>Conditions <select data-graphics="weather"></select></label>
+      <label>Camera <select data-camera aria-label="Camera view">
+        <option value="overhead">Overhead</option>
+        <option value="action">Action</option>
+        <option value="chase">Chase</option>
+        <option value="trackside">Trackside</option>
+      </select></label>
     </div>
     <div class="performanceInfo">
       <div class="performanceOptions">
@@ -147,6 +157,12 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <div class="graphicsControls">
       <label>Graphics <select data-graphics="quality"></select></label>
       <label>Conditions <select data-graphics="weather"></select></label>
+      <label>Camera <select data-camera aria-label="Camera view">
+        <option value="overhead">Overhead</option>
+        <option value="action">Action</option>
+        <option value="chase">Chase</option>
+        <option value="trackside">Trackside</option>
+      </select></label>
     </div>
     <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
     </form>
@@ -258,6 +274,7 @@ if(!window.THREE){
 <script src="js/bullets.js"></script>
 <script src="js/pickups.js"></script>
 <script src="js/input.js"></script>
+<script src="js/camera.js"></script>
 <script src="js/waves.js"></script>
 <script src="js/armory.js"></script>
 <script src="js/hud.js"></script>

@@ -114,9 +114,9 @@ legend{color:var(--dim);margin-bottom:10px;padding:0}
 .legend .hitKey{background:none;border-radius:50%;border:3px solid transparent;border-top-color:#ff573d}
 
 /* Native selects keep the same keyboard controls on the menu and in pause. */
-.graphicsControls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.graphicsControls label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 9px;background:#101b1fe8;border:1px solid var(--line);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.035em;color:var(--dim)}
-.graphicsControls select{font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--accent);background:#152125;border:1px solid #506263;border-radius:2px;padding:4px 2px;cursor:pointer;min-width:85px}
+.graphicsControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;text-align:left}
+.graphicsControls label{display:flex;flex-direction:column;gap:5px;padding:7px 9px;background:#101b1fe8;border:1px solid var(--line);font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.035em;color:var(--dim)}
+.graphicsControls select{font:600 14px "Segoe UI",system-ui,sans-serif;color:var(--accent);background:#152125;border:1px solid #506263;border-radius:2px;padding:4px 2px;cursor:pointer;min-width:0}
 .graphicsControls select:focus-visible{outline:2px solid var(--accent)}
 #pausedTag .graphicsControls{margin:14px 0}
 @media(max-height:760px){
@@ -125,8 +125,8 @@ legend{color:var(--dim);margin-bottom:10px;padding:0}
   #pausedTag h2{font-size:36px}
   #pausedTag .btn{margin-top:16px}
 }
-@media(max-width:1000px){
-  .graphicsControls label{flex-direction:column;align-items:stretch;gap:5px}
+@media(max-width:450px) and (orientation:portrait){
+  .graphicsControls{grid-template-columns:1fr}
 }
 
 /* Instrument panels */
@@ -163,7 +163,16 @@ body:not(.playing) :is(.hud,#hint,#reload,#minimap,#warnings),.paused #cross{dis
 #elite .meter{height:6px}
 #hint{left:18px;bottom:18px;display:flex;align-items:center;padding:7px 10px;gap:7px;font:13px system-ui;letter-spacing:0}
 #hint kbd+span{min-width:34px}
-#hint kbd:nth-child(2){margin-left:6px}
+#hint kbd~kbd{margin-left:6px}
+@media(max-width:930px){
+  #hint .hintExtra{display:none}
+}
+#cameraToast{
+  position:fixed;left:18px;bottom:68px;pointer-events:none;z-index:11;
+  padding:6px 10px;background:#0a151bee;border:1px solid var(--line);color:var(--accent);
+  font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em
+}
+body:not(.playing) #cameraToast,.paused #cameraToast{display:none}
 #minimap{right:18px;bottom:18px;background:#0c181cee}
 #reload{left:50%;bottom:18px;transform:translateX(-50%);width:156px;text-align:center;padding:7px 12px;letter-spacing:.14em;font-size:11px}
 #reload .bar{height:4px;margin:5px 0 0}
@@ -281,6 +290,14 @@ body.touch{
 #touchPause{top:var(--inset-t)}
 #touchFull{top:calc(var(--inset-t) + 49px)}
 #touchFull[aria-label="Exit fullscreen"]{color:var(--accent)}
+#touchControls #touchCamera{
+  right:calc(var(--safe-r) + var(--pad-side) + var(--pad-size) + 12px);
+  bottom:calc(var(--inset-b) + 12px);width:48px;height:48px
+}
+.touch #cameraToast{
+  inset:calc(var(--inset-t) + var(--map-size) + 6px) calc(var(--inset-r) + 50px) auto auto;
+  font-size:11px
+}
 #touchControls #touchRepair{
   left:calc(var(--safe-l) + var(--pad-side) + var(--pad-size) + 12px);right:auto;
   bottom:calc(var(--inset-b) + 12px);width:58px;height:54px;padding:4px;
@@ -376,7 +393,7 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
   body.touch #mapSeed{width:10.5ch;padding:5px;letter-spacing:.04em}
   body.touch #shuffle{min-height:38px;gap:4px}
   body.touch .graphicsControls{margin-top:5px;gap:5px}
-  body.touch .graphicsControls label{flex-flow:column;align-items:stretch;padding:4px 6px 1px;gap:0;font-size:10px}
+  body.touch .graphicsControls label{padding:4px 6px 1px;gap:0;font-size:10px}
   body.touch .graphicsControls select{
     width:100%;background:transparent;border:none;padding:0;min-height:28px;font-size:14px
   }
@@ -449,7 +466,10 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
   body.touch #arena span:before{display:none}
   body.touch .seedRow{font-size:11px;gap:4px;padding:0 6px}
   body.touch #jukebox{column-gap:1px}
+  body.touch #pausedTag .panel{padding-inline:10px;grid-template-columns:49% minmax(0,1fr);column-gap:12px}
+  body.touch .graphicsControls{grid-template-columns:.92fr 1.08fr 1fr}
   body.touch .graphicsControls label{padding-inline:4px}
+  body.touch .graphicsControls select{font-size:12px}
 }
 @media (orientation:landscape) and (max-height:365px){
   body.touch #menu .sub,body.touch #arena legend{display:none}
@@ -474,6 +494,8 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
   body.touch #jukebox button,body.touch #jukebox #playTrack{height:34px}
   body.touch #firstRun{font-size:10px;letter-spacing:-.025em}
   body.touch #bestMap{font-size:11px}
+  body.touch .graphicsControls label{padding-inline:2px}
+  body.touch .graphicsControls select{font-size:11.5px}
 }
 @media (orientation:landscape) and (max-height:300px){
   body.touch .brief > p:not(.storageWarning){display:none}

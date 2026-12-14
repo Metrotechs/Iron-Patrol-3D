@@ -164,8 +164,8 @@ function buildEffects(ctx){
 
 function spatialMix(x,z){
   const dx=x-player.pos.x,dz=z-player.pos.z;
-  // The camera follows the player with world +X always on the right.
-  return {pan:clamp(dx/19,-.93,.93),level:1/(1+(dx*dx+dz*dz)/430)};
+  const right=dx*Math.cos(cameraRig.yaw)-dz*Math.sin(cameraRig.yaw);
+  return {pan:clamp(right/19,-.93,.93),level:1/(1+(dx*dx+dz*dz)/430)};
 }
 function playEffect(name,{x,z,rate=1,volume=1,pan=0,delay=0,cooldown=0,priority=false}={}){
   if(!AU.ctx||AU.muted||!settings.effects||state.paused)return;

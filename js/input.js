@@ -62,10 +62,7 @@ const driveStick=createStick('driveStick'),aimStick=createStick('aimStick');
 function syncTouchControls(){
   if(!touchMode)return;
   touchControls.hidden=state.mode!=='play' || state.paused;
-  if(!touchControls.hidden){
-    mouseAiming=false;
-    aimStick.angle=Math.atan2(Math.sin(player.aimH),Math.cos(player.aimH)*CAM_OFF.y/CAM_OFF.length());
-  }
+  if(!touchControls.hidden)mouseAiming=false;
 }
 function pauseOnLeave(){
   if(touchMode && state.mode==='play' && !state.paused)togglePause();
@@ -125,6 +122,7 @@ addEventListener('keydown',e=>{
   if(state.mode!=='play') return; // preserve native menu button activation
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;
+  if(e.code==='KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey)return cycleCamera();
   if(e.code==='KeyR') return useReserve();
   if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
   keys[e.code]=true;
@@ -148,27 +146,32 @@ addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')firing=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',pauseOnLeave);
 
-const aimOrigin=new THREE.Vector3();
+const aimOrigin=new THREE.Vector3(),mouseHit=new THREE.Vector3();
 function computeAim(){
   if(!mouseAiming || aimStick.power){
-    // Screen down is world +Z. Correct for the foreshortening of the tilted camera.
-    const dx=Math.sin(aimStick.angle),dy=Math.cos(aimStick.angle);
-    const dz=dy*CAM_OFF.length()/CAM_OFF.y;
-    aimPoint.set(player.pos.x+dx*10,0,player.pos.z+dz*10);
+    // Project the thumb direction onto a horizontal plane at turret height.
+    // Keep the last world heading on release even when the camera turns.
+    let heading=player.aimH;
     el.cross.style.visibility=aimStick.power?'visible':'hidden';
     if(aimStick.power){
-      aimOrigin.set(player.pos.x,1,player.pos.z).project(camera);
+      const dx=Math.sin(aimStick.angle),dy=Math.cos(aimStick.angle);
+      aimOrigin.set(player.pos.x,1,player.pos.z).applyMatrix4(camera.matrixWorldInverse);
+      const tilt=(camera.position.y-1)/-aimOrigin.z;
+      heading=cameraRig.yaw+Math.atan2(dx*tilt,dy);
+      aimOrigin.applyMatrix4(camera.projectionMatrix);
       setAimCursor((1+aimOrigin.x)*innerWidth/2+dx*innerHeight*.22,
         (1-aimOrigin.y)*innerHeight/2+dy*innerHeight*.22);
     }
+    aimPoint.set(player.pos.x+10*Math.sin(heading),0,player.pos.z+10*Math.cos(heading));
     return;
   }
   if(touchMode)el.cross.style.visibility='visible';
   raycaster.setFromCamera(mouseNDC,camera);
-  const hit=new THREE.Vector3();
-  if(raycaster.ray.intersectPlane(groundPlane,hit)){
-    aimPoint.x=clamp(hit.x,-ARENA,ARENA);
-    aimPoint.z=clamp(hit.z,-ARENA,ARENA);
-  }
+  const overhead=cameraRig.mode==='overhead' && cameraRig.blend===1;
+  groundPlane.constant=overhead?0:-1;
+  // High cursor positions can be above the horizon in a low view.
+  if(!raycaster.ray.intersectPlane(groundPlane,mouseHit))raycaster.ray.at(camera.far,mouseHit);
+  aimPoint.x=overhead?clamp(mouseHit.x,-ARENA,ARENA):mouseHit.x;
+  aimPoint.z=overhead?clamp(mouseHit.z,-ARENA,ARENA):mouseHit.z;
 }
 

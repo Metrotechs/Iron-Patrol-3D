@@ -81,17 +81,7 @@ function frame(timestamp){
     updateParticles(dt);
   }
 
-  // camera follow + shake
-  const look=player.pos;
-  camTarget.lerp(tmpV.set(look.x,0,look.z), 1-Math.pow(0.001,dt));
-  state.shake=state.paused?0:Math.max(0,state.shake-dt*1.8);
-  const sh=state.shake*state.shake*(settings.reducedShake ? .1 : 1);
-  camera.position.set(
-    camTarget.x+CAM_OFF.x+(sh?rnd(-1,1)*sh:0),
-    CAM_OFF.y+(sh?rnd(-1,1)*sh*.6:0),
-    camTarget.z+CAM_OFF.z+(sh?rnd(-1,1)*sh:0));
-  camera.lookAt(camTarget.x,0,camTarget.z);
-  camera.updateMatrixWorld();
+  updateCamera(dt);
 
   // keep tank synced even outside 'play' (menu idle / post-death)
   if(player.mesh&&player.mesh.visible){
@@ -117,6 +107,7 @@ layoutTouch();
 camera.aspect=innerWidth/innerHeight;
 camera.updateProjectionMatrix();
 initGraphics();
+initCamera();
 buildWorld();
 spawnPlayer();
 frame();

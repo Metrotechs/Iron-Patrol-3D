@@ -29,7 +29,6 @@ function spawnPlayer(){
 // ================================================================
 // PLAYER UPDATE
 // ================================================================
-const tmpV=new THREE.Vector3();
 function updatePlayer(dt){
   if(!player.alive) return;
   // driving
@@ -39,9 +38,12 @@ function updatePlayer(dt){
   if(driveStick.power){
     // Steer toward the thumb at the normal turn rate. Reverse for a sharp
     // change of direction instead of waiting for a complete turn.
-    let delta=angDiff(player.h,driveStick.angle);
+    // Chase tracks the hull, so up means forward even while the view catches up.
+    const heading=cameraRig.mode==='chase' ? player.h+Math.PI+driveStick.angle :
+      cameraRig.yaw+driveStick.angle;
+    let delta=angDiff(player.h,heading);
     const reverse=Math.abs(delta)>Math.PI*.58;
-    if(reverse)delta=angDiff(player.h,driveStick.angle+Math.PI);
+    if(reverse)delta=angDiff(player.h,heading+Math.PI);
     const step=2.4*handling*dt;
     turn=step?clamp(delta/step,-1,1):0;
     thr=driveStick.power*Math.max(0,Math.cos(delta))*(reverse?-1:1);

@@ -1,6 +1,6 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v8-3';
+const RELEASE='v8-4';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;
@@ -12,7 +12,7 @@ const paths=[
   'js/scenery.js','js/world.js','js/tanks.js','js/player.js','js/atmosphere.js',
   'js/audio.js','js/music.js','js/soundscape.js','js/jukebox.js','js/enemies.js',
   'js/physics.js','js/particles.js','js/trails.js','js/wreckage.js','js/props.js',
-  'js/environment.js','js/bullets.js','js/pickups.js','js/input.js',
+  'js/environment.js','js/bullets.js','js/pickups.js','js/input.js','js/camera.js',
   'js/waves.js','js/armory.js','js/hud.js','js/flow.js','js/performance.js',
   'js/install.js','js/main.js'
 ];
