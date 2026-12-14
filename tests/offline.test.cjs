@@ -131,6 +131,13 @@ test('a nested installation updates between runs and can launch offline',async t
   }
   await offline.tap('#btnStart');
   await offline.waitForFunction(()=>state.mode==='play' && enemies.length>0);
+  await offline.evaluate(()=>{
+    startGame();waveDelayT=0;startWave(9);
+    state.spawnQueue=0;state.waveClearTimer=.01;updateWaves(.02);
+  });
+  await offline.tap('[data-perk="guard"]');
+  await offline.waitForFunction(()=>state.wave===10 && enemies.some(e=>e.boss?.id==='switchback'));
+  assert.deepEqual(await offline.evaluate(()=>[perkLevels.guard,eliteName.textContent,window.__errors]),[1,'SWITCHBACK',[]]);
   await offline.tap('#touchPause');
   assert.equal(await offline.isVisible('#resume'),true);
   assert.deepEqual(errors,[]);

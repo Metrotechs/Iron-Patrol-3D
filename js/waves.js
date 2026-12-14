@@ -4,11 +4,12 @@ const openings=[
   {roles:['standard'], cue:'CONTACT', hint:touchMode?'Left to drive · right to aim & fire':'Move with WASD · aim with the mouse'},
   {roles:['standard','standard'], cue:'CHAIN REACTION', hint:'Red barrels chain together'},
   {roles:['heavy'], cue:'HEAVY', hint:'Heavy incoming'},
-  {roles:['rival'], cue:'RIVAL', hint:'Watch the fast rival'},
-  {roles:['elite'], cue:'FOUNDRY KING', hint:'Watch for the red wind-up'}
+  {roles:['rival'], cue:'RIVAL', hint:'Watch the fast rival'}
 ];
 function openingFor(n){
-  return n%5===0 ? openings[4] : openings[n-1];
+  if(n%5!==0)return openings[n-1];
+  const boss=bossFor(n);
+  return {roles:['elite'],cue:boss.name.toUpperCase(),hint:boss.hint};
 }
 
 // After wave five, stagger arrivals in groups of three. Cycle the lead role
@@ -29,6 +30,7 @@ function formationRole(n,index){
 
 function startWave(n){
   state.wave=n;
+  if(activeBoost?.id==='patch')player.hp=Math.min(player.hp+12,player.maxHp);
   state.clean=true;
   state.spawnQueue=waveSize(n);
   state.spawnTimer=0.5;
@@ -131,7 +133,11 @@ function updateWaves(dt){
     }else{
       const role=next?next.roles[0]:late?formationRole(state.wave,index):
         state.wave<=4?'standard':(Math.random()<.18?'rival':undefined);
-      if(spawnEnemy(state.wave,role,nextArrival())) state.spawnQueue--;
+      const arrival=spawnEnemy(state.wave,role,nextArrival());
+      if(arrival){
+        state.spawnQueue--;
+        if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();}
+      }
       state.spawnTimer=late?(index%3===2?2.1:.48):state.wave===1?1.05:rnd(.55,1);
     }
   }else if(!enemies.length){
@@ -139,7 +145,7 @@ function updateWaves(dt){
     else {
       state.waveClearTimer-=dt;
       if(state.waveClearTimer<=0){
-        if(state.wave===3) offerPerk();
+        if(state.wave%3===0) offerPerk();
         else startWave(state.wave+1);
       }
     }

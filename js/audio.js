@@ -225,7 +225,7 @@ function sfxHit(source){
   if(playEffect('strike',{pan,priority:true}))duckScore(.52,.24);
 }
 function sfxWarning(e){
-  e.warningVoice=playEffect('warning',{x:e.x,z:e.z,volume:1.5,priority:true});
+  e.warningVoice=playEffect('warning',{x:e.x,z:e.z,rate:e.boss?.tone || 1,volume:1.5,priority:true});
   if(e.warningVoice)duckScore(.52,.68);
 }
 function sfxPickup(){playEffect('pickup',{priority:true});}

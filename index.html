@@ -141,7 +141,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </div>
     </div>
     <h1>IRON<span>PATROL</span></h1>
-    <p>Survive the waves. Pick a perk after wave three.<br>Face the Foundry King every fifth wave.</p>
+    <p>Choose an upgrade every three waves.<br>Face a boss every five waves.</p>
     <form id="deployment">
     <fieldset id="arena">
       <legend>Choose arena</legend>
@@ -211,13 +211,13 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <div class="panel">
     <div class="sub" id="perkResult"></div>
     <h2 id="perkTitle">Choose a perk</h2>
-    <p>Lasts for this run. Your wave upgrades continue automatically.</p>
+    <p id="perkNote"></p>
     <div class="options">
-      <button type="button" data-perk="recovery"><b>1</b><strong>Recovery</strong><span>Bank one repair kit when armor is above 70. <span class="keyHint">Press R</span><span class="tapHint">Tap Repair</span> to use it for up to 30 armor.</span></button>
-      <button type="button" data-perk="handling"><b>2</b><strong>Handling</strong>Turn up to 40% faster at low speed. Full-speed steering stays the same.</button>
-      <button type="button" data-perk="salvage"><b>3</b><strong>Salvage</strong>Earn 150 extra points for a damage-free wave. Each consecutive clean wave adds 150 more.</button>
+      <button type="button" data-perk=""><b>1</b><small></small><strong></strong><span class="detail"></span></button>
+      <button type="button" data-perk=""><b>2</b><small></small><strong></strong><span class="detail"></span></button>
+      <button type="button" data-perk=""><b>3</b><small></small><strong></strong><span class="detail"></span></button>
     </div>
-    <button type="button" data-perk="skip">Skip perk<span class="keyHint"> &nbsp; · &nbsp; Esc</span></button>
+    <button type="button" data-perk="skip">Skip choice<span class="keyHint"> &nbsp; · &nbsp; Esc</span></button>
   </div>
 </div>
 
@@ -264,6 +264,7 @@ if(!window.THREE){
 <script src="js/music.js"></script>
 <script src="js/soundscape.js"></script>
 <script src="js/jukebox.js"></script>
+<script src="js/bosses.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/particles.js"></script>
@@ -278,6 +279,7 @@ if(!window.THREE){
 <script src="js/waves.js"></script>
 <script src="js/armory.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/upgrades.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>

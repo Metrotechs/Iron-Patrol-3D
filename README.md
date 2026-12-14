@@ -14,7 +14,7 @@ Open the game in your browser, turn your phone sideways and tap **Deploy**. Use 
 - Drag **Aim & fire** toward a target. Hold to keep firing and release to stop.
 - Tap the **camera** beside the right stick to switch views.
 - Tap **Pause** to change settings. The button below it enters fullscreen when the browser supports it.
-- Tap a perk after wave three. With Recovery, tap **Repair** to use a stored kit.
+- Tap a perk after wave 3, then choose an upgrade every three waves. With Recovery, tap **Repair** to use a stored kit.
 
 Turning upright or switching apps pauses a live run. Return to landscape and tap **Resume**. Touch devices start on Medium graphics unless you have saved another preset.
 
@@ -50,18 +50,18 @@ When the menu says **Update on next launch**, close every Iron Patrol tab and ap
 | `C` | Cycle camera views |
 | `M` | Mute |
 | `F3` | Toggle performance stats during a run |
-| `1` / `2` / `3` | Choose a perk after wave three |
-| `Esc` in the perk menu | Continue without a perk |
+| `1` / `2` / `3` | Choose a perk after wave 3 or an upgrade every three waves after that |
+| `Esc` during a choice | Skip this choice and keep your existing upgrades |
 | `R` | Use a banked Recovery kit |
 
 Pause and focus loss clear held inputs. Press the controls again to resume moving or firing.
-An enemy must be in the camera view for 0.35 seconds before it can attack.
+An enemy needs 0.35 seconds in clear view to start an attack. Once a boss gives its warning, switching cameras won’t cancel the attack. Watch the edge arrow for an incoming attack if the boss goes offscreen.
 
 ## Reading the battlefield
 
 In Overhead and Action, the lime chevron points in the direction you drive. Orange brackets mark the nearest enemy on screen. Up to four edge arrows show nearby offscreen threats. A red arc indicates where the last hit came from. The pause and results screens identify the source and armor lost.
 
-Each upgrade appears by name for three seconds, then folds into the loadout icons and current tier. Pause to see the complete list, your latest upgrade, the map seed and your perk. Reduce camera shake cuts displacement by 90%. Volume, mute and shake preferences are saved automatically.
+Each automatic upgrade appears by name for three seconds, then folds into the loadout icons and current tier. Pause to review your loadout, chosen upgrades, map seed and perk. Reduce camera shake cuts displacement by 90%. Volume, mute and shake preferences are saved automatically.
 
 ## Music and sound
 
@@ -72,7 +72,7 @@ Select **Play** in the title screen's soundtrack player to audition the score. P
 | Motor Pool | Menu preview, with strings, brass and a pulsing arpeggio |
 | Iron Patrol | Regular waves, with distorted guitars and a 16-bar theme |
 | Overdrive | Four or more active enemies, or armor below 35 with an enemy present |
-| Foundry King | The boss is active, with a descending melody and half-time drums |
+| Foundry King | Any boss is active, with a descending melody and half-time drums |
 
 During play the tempo rises from 136 to 166 BPM. The arrangement follows the action at bar boundaries. Wave clears, five-wave checkpoints and defeat have their own musical cues.
 
@@ -120,22 +120,41 @@ Your records, settings and last deployed map live in browser storage on this dev
 
 ## Gameplay
 
-The opening waves introduce a marked contact, a pair of linked barrels, one heavy and a fast turquoise rival. Every fifth wave brings the **Foundry King**. Its red ring contracts for 1.2 seconds before a 2.4-second recovery marked in cyan. Clearing that wave shows points earned over the last five waves and your total. Play continues without a level cap.
+The opening waves introduce a marked contact, a pair of linked barrels, one heavy and a fast turquoise rival. Every fifth wave opens with a boss. The roster repeats after wave 20. Each boss has its own warning sound and pattern. A cyan ring signals recovery. Clearing a boss wave shows the points you earned over the last five waves and your total.
+
+| First wave | Boss | What to watch for |
+|---|---|---|
+| 5 | **Foundry King** | The red ring closes over 1.2 seconds. Move away from the spot where the warning began. |
+| 10 | **Switchback** | Three pink pulses sweep across your path in quick succession. |
+| 15 | **Frost Warden** | Drive out of the blue circle before the shrinking ring reaches the center. |
+| 20 | **Tempest** | Look for gaps between two rings of violet sparks. The gaps shift on the second ring. |
 
 After wave five, opponents arrive in mixed groups with short breaks. Each wave has up to 16 opponents with at most eight active at once. Enemy health stops increasing at wave 30. Up to 12 repair kits stay on the field, with new kits replacing the oldest.
 
-After wave three, click a perk or use its number key. The choice lasts until the end of the run.
+### Build your loadout
+
+After wave 3, choose one perk for the rest of the run.
 
 1. **Recovery** stores one repair kit when you collect a pickup above 70 armor. Press R to restore up to 30 armor. Other pickups work normally.
 2. **Handling** increases low-speed turning by up to 40%.
 3. **Salvage** adds 150 points per consecutive damage-free wave. Taking damage resets the streak at the next clear.
+
+Every three waves after that, choose one upgrade. The offers alternate between the first two columns below. Each upgrade can reach rank II. When you max out one, its partner stays available. Max out both in a row to unlock a three-wave boost in their place. Skipping a choice keeps your ranks and original perk. Redeploying resets them.
+
+| Waves 6, 12, 18… | Waves 9, 15, 21… | Three-wave boost |
+|---|---|---|
+| **Plating** adds 15 current and maximum armor | **Guard** adds 0.2 seconds of protection after a hit | **Pit crew** restores 12 armor at each wave start |
+| **Turbo** adds 10% acceleration and speed | **Magnet** collects repairs from 2 meters farther across open ground | **Sprint** adds 15% speed |
+| **Bounty** adds 25 points per enemy defeated | **Momentum** adds 12% direct damage at 4 m/s or faster | **Jackpot** adds 50 points per enemy defeated |
+
+### Other gameplay features
 
 - Endless enemy waves with chase/strafe AI — survive as long as you can
 - Heavy enemy tanks join from wave 3
 - Shoot the **red barrels** — explosions chain-react (including yours)
 - Wrecks can drop a pickup that restores up to 30 armor and awards 25 points
 - Walls, buildings, freight cars and rocks provide permanent cover. Only the red barrels are destructible.
-- Waves 2–10 add nine automatic upgrades. Waves 11–15 strengthen a single AP module up to AP-5. Later waves keep the same loadout.
+- Waves 2–10 add nine automatic upgrades. Waves 11–15 strengthen a single AP module up to AP-5. Your three-wave choices continue after that.
 - Original industrial metal and orchestral music, vehicle sounds, weather and combat effects synthesized in the browser with Web Audio
 
 ## Project structure
@@ -170,6 +189,7 @@ js/
   world.js      ground, walls, buildings, rocks, barrels
   tanks.js      tank model factory (player/enemy/heavy)
   player.js     player state, spawn, movement + firing
+  bosses.js     rotating boss roster, warnings and attack patterns
   enemies.js    enemy spawning + chase/strafe AI
   physics.js    collision + line-of-sight helpers
   particles.js  sprite particles, flashes, blast lights
@@ -177,6 +197,7 @@ js/
   pickups.js    repair / score pickups
   input.js      keyboard, mouse, dual thumbsticks and touch controls
   waves.js      wave pacing + level-up flow
+  upgrades.js   run perks, ranked upgrades and temporary boosts
   armory.js     level-up weaponry ladder + loadout visuals
   hud.js        HUD, minimap, announcements
   flow.js       menu, pause, game over
@@ -199,10 +220,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 9 results](tests/phase9-results.md) cover the boss rotation, camera changes during warnings, upgrade choices and a continuous 30-wave run.
 
 Camera tests cover view switching, saved choices, steering and aim, obstacle clearance and offscreen warnings. The mobile suite uses Chromium touch emulation and simultaneous touch contacts. It covers steering, aiming, cancellation, rotation, pausing, repairs and redeployment.
 
@@ -224,7 +247,7 @@ Run these separately with the same Playwright installation. The profiler uses a 
 
 | Command | Coverage |
 |---|---|
-| `node tests/profile.cjs` | Isolated waves 1, 5, 10, 20 and 30. Advances simulation at 60 steps per game second and samples actual rendering in short bursts. |
+| `node tests/profile.cjs` | Isolated waves 1, 5, 10, 15, 20, 25 and 30. Advances simulation at 60 steps per game second and samples actual rendering in short bursts. |
 | `node tests/profile.cjs --paced` | Plays waves 1 and 30 in real time, pacing frames with browser animation callbacks. Set `HZ` to 30, 60 or 120. |
 | `node tests/profile.cjs --stress` | Runs continuous play for 20 wall-clock minutes at the browser's native rate, then forces a loss, redeploys and checks warmed renderer counts. |
 

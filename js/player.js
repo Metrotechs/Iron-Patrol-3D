@@ -4,6 +4,7 @@
 const player = {
   pos:new THREE.Vector3(0,0,0),
   vel:new THREE.Vector3(),
+  groundSpeed:0,
   h:0, aimH:0,
   hp:100, maxHp:100,
   cd:0, cdMax:0.26,
@@ -50,7 +51,8 @@ function updatePlayer(dt){
   }
   player.h+=turn*2.4*handling*dt;
   const fx=Math.sin(player.h), fz=Math.cos(player.h);
-  const accel= thr>0?14:(thr<0?8:0);
+  const boost=1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0);
+  const accel=(thr>0?14:(thr<0?8:0))*boost;
   player.vel.x+=fx*accel*thr*dt;
   player.vel.z+=fz*accel*thr*dt;
   // friction
@@ -58,8 +60,9 @@ function updatePlayer(dt){
   player.vel.x*=fr; player.vel.z*=fr;
   // clamp speed
   const sp=Math.hypot(player.vel.x,player.vel.z);
-  const maxS=8.2;
+  const maxS=8.2*boost;
   if(sp>maxS){ player.vel.x*=maxS/sp; player.vel.z*=maxS/sp; }
+  const fromX=player.pos.x,fromZ=player.pos.z;
   player.pos.x+=player.vel.x*dt;
   player.pos.z+=player.vel.z*dt;
   collideCircle(player.pos,TANK_R,false);
@@ -69,6 +72,8 @@ function updatePlayer(dt){
     const d=Math.hypot(dx,dz), min=TANK_R+TANK_R*e.scale;
     if(d<min&&d>0.001){ player.pos.x+=dx/d*(min-d)*0.6; player.pos.z+=dz/d*(min-d)*0.6; collideCircle(player.pos,TANK_R,false); }
   }
+  // Only real movement counts for Momentum, including when sliding along cover.
+  player.groundSpeed=dt>0?Math.hypot(player.pos.x-fromX,player.pos.z-fromZ)/dt:0;
   player.graceT=Math.max(0,player.graceT-dt);
 
   // turret aim

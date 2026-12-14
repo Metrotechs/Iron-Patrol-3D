@@ -16,7 +16,7 @@ function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
   const glow=getSprite();
   glow.material.map=glowTex;
   glow.visible=true; glow.material.blending=THREE.AdditiveBlending;
-  glow.material.color.setHex(fromPlayer?0xffcf60:0xff5a30);
+  glow.material.color.setHex(fromPlayer?0xffcf60:(opts.color ?? 0xff5a30));
   glow.material.opacity=0.9;
   glow.scale.set(0.55*size,0.55*size,1);
   scene.add(mesh);
@@ -67,7 +67,8 @@ function updateBullets(dt){
           if(e.dead||e===b.lastE) continue;
           const rr=TANK_R*e.scale*0.9+b.size*0.12;
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
-            damageEnemy(e,b.dmg);
+            const bonus=player.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
+            damageEnemy(e,b.dmg*(1+bonus));
             if(!e.dead)sfxImpact(b.x,b.z,true);
             if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }
             if(b.pierce>0){
@@ -156,6 +157,7 @@ function damageEnemy(e,dmg){
     burst(e.x,e.z,10,0x33363a,4,0.9,'smoke',1.4);
     recycleEnemyModel(e);
     state.kills++;
+    state.score+=25*perkLevels.bounty+(activeBoost?.id==='bonus'?50:0);
     state.score+= e.role==='elite'?1000:e.heavy?250:e.role==='rival'?150:100;
     if(Math.random()<0.22) dropPickup(e.x,e.z);
     const ix=enemies.indexOf(e);
@@ -168,7 +170,7 @@ function damagePlayer(dmg,source){
   recordHit(source,dmg);
   player.hp-=dmg;
   state.clean=false;
-  player.graceT=0.35;
+  player.graceT=.35+.2*perkLevels.guard;
   sfxHit(source);
   state.shake=Math.min(state.shake+0.35,1.2);
   hurtFlash();

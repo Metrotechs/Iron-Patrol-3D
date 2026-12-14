@@ -33,7 +33,9 @@ function updatePickups(dt){
     p.t+=dt;
     p.mesh.rotation.y+=dt*2;
     p.mesh.position.y=0.45+Math.sin(p.t*3)*0.12;
-    if(player.alive && Math.hypot(p.x-player.pos.x,p.z-player.pos.z)<TANK_R+0.6){
+    const distance=Math.hypot(p.x-player.pos.x,p.z-player.pos.z);
+    if(player.alive && (distance<TANK_R+.6 || (distance<TANK_R+.6+2*perkLevels.magnet &&
+       !losBlocked(player.pos.x,player.pos.z,p.x,p.z)))){
       if(state.perk==='recovery' && !state.reserve && player.hp>70) state.reserve=true;
       else player.hp=Math.min(player.hp+30,player.maxHp);
       state.score+=25;

@@ -87,7 +87,13 @@ test('full wave progression, actual upgrade ladder, group interaction and checkp
     clearRoster();
     const split=state.split;
     result.push(state.wave,split>0,split===state.score,state.loadout.length);
-    for(let wave=6;wave<10;wave++) clearRoster();
+    for(let wave=6;wave<10;wave++){
+      clearRoster();
+      if(wave%3===0){
+        if(state.mode!=='perk')throw Error('Missing choice on wave '+wave);
+        choosePerk('skip');
+      }
+    }
     updateWaves(.51);
     result.push(state.wave,enemies[0].role);
     clearRoster();

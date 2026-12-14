@@ -1,6 +1,6 @@
 'use strict';
 // Chamfered profiles use hard edges and per-face UVs for chipped paint.
-function plating(levels,material){
+function plateGeometry(levels){
   const points=[],uv=[];
   const rings=levels.map(([y,w,d,c,z=0])=>[
     [-w+c,y,z+d],[w-c,y,z+d],[w,y,z+d-c],[w,y,z-d+c],
@@ -27,7 +27,10 @@ function plating(levels,material){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geometry.computeVertexNormals();
-  const model=new THREE.Mesh(geometry,material);
+  return geometry;
+}
+function plating(levels,material){
+  const model=new THREE.Mesh(plateGeometry(levels),material);
   model.castShadow=model.receiveShadow=true;
   return model;
 }
@@ -378,7 +381,157 @@ function identifyPlayer(m){
   }
 }
 
-function roleProfile(m,role){
+// Merge the static fittings for each moving parent into a painted mesh and
+// a luminous mesh. A model owns both, so normal pool eviction disposes them.
+function bossFittings(parent){
+  const p=new THREE.Vector3(),pose=new THREE.Object3D(),tint=new THREE.Color();
+  function batch(lit){
+    const points=[],uv=[],colors=[];
+    function add(color,shape,x=0,y=0,z=0,rx=0,ry=0,rz=0){
+      const {position,uv:tex}=shape.attributes;
+      pose.position.set(x,y,z);pose.rotation.set(rx,ry,rz);pose.updateMatrix();
+      tint.setHex(color);
+      for(let i=0;i<(shape.index || position).count;i++){
+        const j=shape.index?shape.index.getX(i):i;
+        p.fromBufferAttribute(position,j).applyMatrix4(pose.matrix);
+        points.push(p.x,p.y,p.z);
+        if(!lit)uv.push(tex.getX(j),tex.getY(j));
+        colors.push(tint.r,tint.g,tint.b);
+      }
+    }
+    function build(){
+      if(!points.length)return;
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      const finish=lit?new THREE.MeshBasicMaterial():vehicleFinish(0xffffff);
+      finish.vertexColors=true;
+      if(!lit){
+        g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        g.computeVertexNormals();
+      }
+      const mesh=new THREE.Mesh(g,finish);
+      mesh.castShadow=mesh.receiveShadow=!lit;
+      parent.add(mesh);
+    }
+    return {add,build};
+  }
+  const paint=batch(false),lights=batch(true);
+  return {
+    part:paint.add,glow:lights.add,
+    build(){paint.build();lights.build();}
+  };
+}
+
+function bossProfile(m,boss){
+  const body=bossFittings(m.group.userData.chassis),top=bossFittings(m.turret);
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const shape=points=>new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
+  const symbol=points=>new THREE.ShapeGeometry(shape(points));
+  const white=0xfff4d9,accent=boss.accent;
+  const flat=-Math.PI/2;
+  if(boss.id==='switchback'){
+    // Swept stabilizers, chevron pinstripes and checked racing stripes.
+    const pink=0xf03378,carbon=0x352037;
+    const outline=[[0,0],[.73,.34],[1.42,.99],[1.88,1.04],[1.58,.19],[1.12,0]];
+    const fin=new THREE.ExtrudeGeometry(shape(outline),
+      {depth:.13,bevelThickness:.024,bevelSize:.025,bevelSegments:1});
+    fin.translate(0,0,-.065);
+    const square=box(.104,.015,.104);
+    const deck=plateGeometry([[-.145,.273,1.5,.14],[.075,.295,1.39,.13],[.148,.231,1.3,.09]]);
+    for(const s of [-1,1]){
+      const yaw=-s*.175;
+      body.part(carbon,box(.59,.28,1.98),s*1.184,.86,-.46,0,yaw);
+      body.part(pink,deck,s*1.168,1.001,-.13,0,yaw);
+      const wingYaw=-s*.275;
+      body.part(pink,fin,s*1.136,1.094,-.27,0,Math.PI/2+wingYaw);
+      body.glow(accent,box(.046,.09,1.41),s*1.44,.86,-.2,0,yaw);
+      body.glow(accent,box(.305,.073,.048),s*1.41,1.05,-1.51,0,yaw);
+      for(let k=0;k<2;k++){
+        body.part(white,box(.42,.025,.12),s*(1.047+.046*k),1.151,.58-.26*k,0,-s*.43);
+        const slash=box(.193,.506,.093).rotateX(-.42).translate(0,.527,-1.292-.216*k);
+        body.part(white,slash,s*1.136,1.094,-.27,0,wingYaw);
+      }
+      for(let j=0;j<4;j++)for(let k=0;k<2;k++){
+        const x=(j-1.5)*.104,z=(k-1)*.104;
+        body.part((j+k)%2?carbon:white,square,s*1.145+x*Math.cos(yaw)+z*Math.sin(yaw),1.151,z*Math.cos(yaw)-x*Math.sin(yaw),0,yaw);
+      }
+      for(let i=0;i<2;i++)top.glow(i?accent:white,box(.536,.044,.154),s*.218,.455,.204-i*.32,0,s*.59);
+    }
+    top.part(carbon,plateGeometry([[.32,.534,.443,.15],[.442,.512,.42,.135]]));
+  }else if(boss.id==='warden'){
+    // Overlapping glacier plates and an enamel shield on the rotating crown.
+    const ice=0xa9dae9,navy=0x163446;
+    const guard=plateGeometry([[.71,.396,.47,.12],[1.034,.404,.478,.1],[1.216,.307,.394,.118]]);
+    const vent=box(.265,.031,.11);
+    for(const s of [-1,1]){
+      body.part(navy,plateGeometry([[.43,.315,1.37,.18],[.955,.394,1.465,.17]]),s*1.24,0,-.06);
+      for(let i=-1;i<=1;i++){
+        const z=i*.976-.06;
+        body.part(ice,guard,s*1.26,0,z);
+        body.part(navy,box(.37,.04,.64),s*1.26,1.218,z);
+        for(let k=-1;k<=1;k++){
+          body.glow(accent,vent,s*1.26,1.243,z+.176*k);
+        }
+        body.part(navy,box(.025,.192,.57),s*1.669,.893,z);
+        body.glow(accent,box(.026,.08,.44),s*1.688,.893,z);
+      }
+      body.part(ice,box(.97,.44,.205),s*.44,.578,1.65,0,s*.235);
+      for(const end of [-1,1]){
+        body.part(navy,box(.372,.151,.047),s*1.26,.906,end*1.451-.06);
+        body.glow(accent,box(.272,.069,.049),s*1.26,.906,end*1.463-.06);
+      }
+      body.glow(accent,box(.81,.1,.032),s*.453,.62,1.757,0,s*.235);
+    }
+    top.part(navy,plateGeometry([[.282,.61,.538,.25],[.478,.58,.504,.209]]));
+    const shield=[[0,.46],[.447,.318],[.393,-.176],[0,-.465],[-.393,-.176],[-.447,.318]];
+    for(const [scale,y,color] of [[1,.486,accent],[.81,.496,navy]]){
+      top.glow(color,symbol(shield).scale(scale,scale,1),0,y,0,flat);
+    }
+    top.glow(white,symbol([[0,.283],[.174,.016],[0,-.246],[-.174,.016]]),0,.505,0,flat);
+    const badge=new THREE.ExtrudeGeometry(shape(shield),
+      {depth:.19,bevelThickness:.02,bevelSize:.032,bevelSegments:1});
+    body.part(navy,badge.scale(.748,.748,1),0,.647,1.733);
+    body.glow(accent,symbol(shield).scale(.591,.591,1),0,.647,1.954);
+    body.glow(navy,symbol(shield).scale(.457,.457,1),0,.647,1.968);
+  }else if(boss.id==='tempest'){
+    // Arc pylons flank a tilted luminous halo and its split lightning insignia.
+    const violet=0x8143cb,ink=0x2d1b48;
+    const base=plateGeometry([[.63,.173,.324,.112],[.919,.337,.471,.21],[1.117,.287,.36,.18]]);
+    const coil=new THREE.CylinderGeometry(.215,.245,.225,8);
+    const band=new THREE.CylinderGeometry(.186,.195,.104,8);
+    const cap=new THREE.CylinderGeometry(.125,.16,.086,8);
+    const dot=new THREE.CylinderGeometry(.073,.081,.022,8);
+    for(const s of [-1,1]){
+      body.part(ink,box(.38,.324,2.26),s*1.33,.754,-.13);
+      for(const sign of [-1,1]){
+        const z=.978*sign-.07;
+        body.part(violet,base,s*1.367,0,z);
+        body.part(ink,coil,s*1.367,1.185,z);
+        body.glow(accent,band,s*1.367,1.314,z);
+        body.part(violet,cap,s*1.367,1.395,z);
+        body.glow(white,dot,s*1.367,1.441,z);
+      }
+      for(let i=-2;i<=2;i++){
+        body.part(violet,box(.49,.259,.126),s*1.35,.975,-.07+.195*i);
+        if(i<2)body.glow(accent,box(.5,.126,.054),s*1.35,1.009,.027+.195*i);
+      }
+      top.part(ink,box(.135,.439,.195),s*.74,.414,-.076,0,0,-s*.15);
+    }
+    top.part(ink,new THREE.CylinderGeometry(.514,.58,.125,12),0,.414,-.08);
+    top.part(ink,new THREE.TorusGeometry(.76,.103,6,32),0,.67,-.08,flat+.26);
+    top.glow(accent,new THREE.TorusGeometry(.795,.067,6,32),0,.728,-.068,flat+.26);
+    const clasp=box(.106,.193,.189).translate(0,.773,0);
+    for(let i=0;i<8;i++){
+      top.part(violet,clasp,0,.717,-.071,flat+.26,0,(i+.5)*TAU/8);
+    }
+    top.glow(white,symbol([[-.026,.412],[.281,.412],[.055,.074],[.32,.074],[-.226,-.422],[-.043,-.061],[-.28,-.061]]),0,.492,-.08,flat);
+  }
+  body.build();top.build();
+}
+
+function roleProfile(m,role,boss){
+  if(role==='elite' && boss && boss.id!=='foundry')return bossProfile(m,boss);
   if(role==='standard') return;
   const accent=new THREE.MeshLambertMaterial({color:role==='elite'?0xffaa26:role==='rival'?0x24d9f7:0x758298});
   for(const side of [-1,1]){

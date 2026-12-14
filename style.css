@@ -88,7 +88,21 @@ legend{color:var(--dim);margin-bottom:10px;padding:0}
 #perks p{margin:10px auto 24px}
 .options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .options button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.55;font-size:14px;padding:18px;background:#ffffff08;border:1px solid var(--line);color:var(--dim)}
-.options button:hover{background:#bfff401a;border-color:var(--accent)}
+.options button{position:relative;border-top:3px solid var(--choice);background:linear-gradient(145deg,#ffffff0d,transparent)}
+.options button:first-child{--choice:#8debf3}
+.options button:nth-child(2){--choice:#bfff41}
+.options button:nth-child(3){--choice:#ffbf52}
+.options small{color:var(--choice);font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.09em}
+.options b+small{margin-top:10px}
+body:not(.touch) .options small{position:absolute;right:16px;top:16px}
+body.touch .options b+small{margin:0 0 4px}
+.options button:hover,.options button:focus-visible{background:#bfff4014;border-color:var(--choice)}
+@media(orientation:landscape) and (max-height:365px){
+  body.touch #perks .sub{margin-bottom:4px}
+  body.touch #perks h2{font-size:25px}
+  body.touch #perks p{font-size:12px;line-height:1.25;margin:5px auto 8px}
+  body.touch #perks [data-perk=skip]{margin-top:4px}
+}
 .options strong{font-size:21px;margin:9px 0 4px;color:white}
 .options b{color:var(--accent);border:1px solid var(--accent);padding:2px 8px;font:700 15px var(--mono)}
 .pauseGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px;text-align:left;margin:22px 0 0;border-block:1px solid var(--line);padding:22px 0;font-size:14px}
@@ -553,4 +567,42 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
   body.touch .titleRow:has(#installGame:not([hidden])) ~ form #btnStart{margin:4px 0 0}
   body.touch .pauseGrid section:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
   body.touch .pauseGrid section:last-child :is(h3,label:has(input[type=range])){grid-column:1/-1}
+}
+
+/* Boss identity stays visible while the action and health bar change color. */
+#elite{border-left:3px solid var(--boss-accent)}
+#elite>div:first-child{display:flex;justify-content:space-between;gap:0 4px;white-space:nowrap}
+#elite strong,#elite[data-phase=pursuit],.edge[data-role=elite]{color:var(--boss-accent)}
+#elite[data-phase=salvo]{color:#ff795e}
+#elite:is([data-phase=charge],[data-phase=salvo]){
+  background:#2c1616f5;border-block-color:#ff795e
+}
+#elite:is([data-phase=charge],[data-phase=salvo],[data-phase=recover]) #eliteState{color:inherit}
+.edge.urgent{
+  color:#fff;background:#af3020;border:2px solid #fff;
+  box-shadow:0 0 0 2px #240d09,0 0 0 4px var(--boss-accent)
+}
+body:has(#perks.show) :is(#elite,#warnings,#entryCue){display:none}
+/* Let the active wave announcement fade in without sliding over the timer. */
+#elite:not([hidden]) ~ #announce{translate:none!important}
+@media(max-height:335px),(max-width:760px){
+  .touch #elite>div:first-child{flex-direction:column;align-items:center}
+  .touch #elite:not([hidden]) ~ #topright #scorenum{font-size:14px}
+  .touch #elite,.touch #elite:not([hidden]) ~ #announce{
+    max-width:calc(100vw - 2 * (max(var(--inset-l),var(--inset-r)) + 144px + var(--map-size)))
+  }
+  .touch #elite:not([hidden]) ~ #announce{top:calc(var(--inset-t) + 47px)}
+}
+/* Share the title row so a full run of upgrades fits above Resume. */
+@media (orientation:landscape) and (max-height:380px){
+  body.touch #pausedTag .panel{
+    grid-template-columns:auto 1fr 48%;
+    grid-template-areas:"heading progress mix" "info info mix" "graphics graphics mix" "resume resume legend";
+    column-gap:12px;padding:6px 10px
+  }
+  body.touch #pausedTag #pauseHeading{font-size:22px;align-self:center}
+  body.touch #pauseProgress{margin:0;align-self:center;letter-spacing:0}
+  body.touch #pausedTag #fullGear{letter-spacing:-.02em;text-wrap:balance}
+  body.touch #pausedTag #fullGear,body.touch #pausedTag .pauseGrid p{line-height:1.2}
+  body.touch #pausedTag .graphicsControls{margin:4px 0}
 }

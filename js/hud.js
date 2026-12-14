@@ -94,8 +94,12 @@ function drawMinimap(){
     mm.fillRect(X(p.x)-2,Z(p.z)-2,4,4);
   }
   for(const e of enemies){
-    mm.fillStyle=e.role==='elite'?'#ffc552':e.role==='rival'?'#51ecff':e.heavy?'#ff4030':'#e07050';
+    mm.fillStyle=e.role==='elite'?bossAccent(e):e.role==='rival'?'#51ecff':e.heavy?'#ff4030':'#e07050';
     mm.beginPath(); mm.arc(X(e.x),Z(e.z),e.heavy?3.4:2.6,0,TAU); mm.fill();
+    if(bossAttacking(e)){
+      mm.strokeStyle='#fff5cb';
+      mm.beginPath();mm.arc(X(e.x),Z(e.z),5.3,0,TAU);mm.stroke();
+    }
   }
   // Keep the map north-up and show the camera bearing separately from the hull.
   mm.save();
@@ -116,9 +120,31 @@ function drawMinimap(){
 }
 const entryCue=document.getElementById('entryCue');
 const elitePanel=document.getElementById('elite');
+const eliteName=elitePanel.querySelector('strong');
 const eliteState=document.getElementById('eliteState');
 const eliteHealth=document.getElementById('eliteHealth');
 const perkStatus=document.getElementById('perkStatus');
+const warningLayer=document.getElementById('warnings');
+function bossAccent(e){
+  return '#'+e.boss.accent.toString(16).padStart(6,'0');
+}
+function bossAttacking(e){
+  return e.role==='elite' && (e.phase==='charge' || e.phase==='salvo');
+}
+function updateBossPanel(e){
+  if(elitePanel.dataset.boss!==e.boss.id){
+    elitePanel.dataset.boss=e.boss.id;
+    hudText(eliteName,e.boss.name.toUpperCase());
+    const accent=bossAccent(e);
+    elitePanel.style.setProperty('--boss-accent',accent);
+    warningLayer.style.setProperty('--boss-accent',accent);
+  }
+  if(elitePanel.dataset.phase!==e.phase)elitePanel.dataset.phase=e.phase;
+  const action=e.phase==='charge'?e.boss.cue.toUpperCase():
+    e.phase==='salvo'?'SALVO':e.phase==='recover'?'RECOVERY':'';
+  hudText(eliteState,action?action+' '+Math.max(0,e.phaseT).toFixed(1):'PURSUIT');
+  hudMeter(eliteHealth,e.hp/e.maxHp);
+}
 let cue=null;
 // Size a world-space marker at the contact's depth in CSS pixels.
 function contactPixels(units,depth){
@@ -147,14 +173,9 @@ function updateEncounter(){
       }
     }
   }
-  const boss=enemies.find(e=>e.role==='elite');
+  const boss=state.mode!=='perk' && enemies.find(e=>e.role==='elite' && !e.dead);
   hudHidden(elitePanel,!boss);
-  if(boss){
-    if(elitePanel.dataset.phase!==boss.phase) elitePanel.dataset.phase=boss.phase;
-    hudText(eliteState,boss.phase==='charge'?'WIND-UP '+boss.phaseT.toFixed(1):
-      boss.phase==='recover'?'RECOVERY '+boss.phaseT.toFixed(1):'PURSUIT');
-    hudMeter(eliteHealth,boss.hp/boss.maxHp);
-  }
+  if(boss)updateBossPanel(boss);
   if(touchMode)hudHidden(touchRepair,!state.reserve);
   let status='';
   if(state.perk==='recovery')status=state.reserve?(touchMode?'RECOVERY · KIT READY':'RECOVERY · R TO REPAIR'):'RECOVERY · KIT EMPTY';
@@ -210,8 +231,10 @@ function updateLoadout(){
 function showPauseDetails(){
   document.getElementById('pauseProgress').textContent=arenaName()+' · '+seedCode(state.seed)+' / Wave '+state.wave+' / '+state.score+' pts';
   document.getElementById('fullGear').textContent=state.loadout.length?'MAIN GUN · '+loadoutLabel():'MAIN GUN';
-  document.getElementById('recentReward').textContent=(state.loadout.length?'Latest · '+latestUpgrade():'Stock loadout')+
-    (state.perk?' / '+state.perk.toUpperCase():'');
+  document.getElementById('recentReward').textContent=[
+    state.loadout.length?'Latest · '+latestUpgrade():'Stock loadout',
+    state.perk?.toUpperCase(),upgradeSummary()
+  ].filter(Boolean).join(' / ');
   document.getElementById('pauseHit').textContent=hitSummary() || 'No damage taken';
   document.getElementById('resume').focus();
 }
@@ -229,7 +252,8 @@ function hitSummary(){
   const hit=state.lastHit;
   if(!hit) return '';
   const from=hit.angle===null?'':(' · '+compass[(Math.round(hit.angle*4/Math.PI)+8)%8]);
-  return 'Last hit · '+sources[hit.kind]+from+' · −'+hit.loss+' armor';
+  const name=sources[hit.kind] || bosses.find(b=>b.id===hit.kind)?.name || sources.blast;
+  return 'Last hit · '+name+from+' · −'+hit.loss+' armor';
 }
 
 const nearest=document.getElementById('nearest');
@@ -237,7 +261,7 @@ const hitArc=document.getElementById('hitArc');
 const edges=Array.from({length:4},()=>{
   const mark=document.createElement('div');
   mark.className='edge';mark.hidden=true;
-  document.getElementById('warnings').append(mark);
+  warningLayer.append(mark);
   return mark;
 });
 function updateWarnings(){
@@ -258,18 +282,20 @@ function updateWarnings(){
   }
   let closest=null,best=Infinity;
   const outside=[];
-  if(player.alive) for(const e of enemies){
+  if(player.alive && state.mode!=='perk') for(const e of enemies){
+    if(e.dead)continue;
     const dx=e.x-player.pos.x,dz=e.z-player.pos.z,d=Math.hypot(dx,dz);
+    const urgent=bossAttacking(e);
     const depth=projectContact(e.x,1,e.z);
     if(!depth){
       // Behind the lens, use a ground bearing to avoid a mirrored arrow.
-      if(d<42 && d>0)outside.push({x:dx*Math.cos(yaw)-dz*Math.sin(yaw),
-        y:dx*Math.sin(yaw)+dz*Math.cos(yaw),d,role:e.role});
+      if((urgent || d<42) && d>0)outside.push({x:dx*Math.cos(yaw)-dz*Math.sin(yaw),
+        y:dx*Math.sin(yaw)+dz*Math.cos(yaw),d,role:e.role,urgent});
       continue;
     }
     const x=screenPos.x*w/2, y=-screenPos.y*h/2;
     if(Math.abs(x)>w/2-14 || Math.abs(y)>h/2-14){
-      if(d<42) outside.push({x,y,d,role:e.role});
+      if(urgent || d<42) outside.push({x,y,d,role:e.role,urgent});
     }else if(d<best){
       closest={x,y,scale:e.scale,depth};best=d;
     }
@@ -281,7 +307,8 @@ function updateWarnings(){
     const size=Math.round(clamp(width,touchMode?30:44,180))+'px';
     if(nearest.style.width!==size)nearest.style.width=size;
   }
-  outside.sort((a,b)=>a.d-b.d);
+  // Reserve a bearing for an imminent attack before clustering nearby contacts.
+  outside.sort((a,b)=>b.urgent-a.urgent || a.d-b.d);
   // Share a marker for nearby bearings. Leave room for the corner HUD.
   const shown=[];
   for(const q of outside){
@@ -295,22 +322,26 @@ function updateWarnings(){
       const gutter=Math.min(w*.32,195);
       if(y>h*.55)x=clamp(x,gutter,w-gutter);
       const inCorner=Math.abs(x-w/2)>w*.2;
-      y=Math.max(y,inCorner?Math.min(111,h*.38):elitePanel.hidden?76:114);
+      y=Math.max(y,inCorner?Math.min(125,h*.38):elitePanel.hidden?76:Math.min(146,h*.45));
+      // Keep the wider attack ring clear of the touch buttons.
+      if(q.urgent)y=Math.min(y,h-95);
       if(Math.abs(x-w/2)<76)y=Math.min(y,h-65);
     }else{
       const k=Math.min((w/2-25)/Math.abs(q.x),(h/2-26)/Math.abs(q.y));
       x=w/2+q.x*k; y=h/2+q.y*k;
-      if(x<315 && y<164) y=164;
-      if(x>w-170 && y<118) y=118;
-      if(x>w-184 && y>h-182) y=h-182;
-      if(x<280 && y>h-70) y=h-70;
-      const topLimit=elitePanel.hidden?112:178;
-      if(Math.abs(x-w/2)<226 && y<topLimit) y=topLimit;
+      if(x<315 && y<190) y=190;
+      if(x>w-210 && y<145) y=145;
+      if(x>w-210 && y>h-200) y=h-200;
+      if(x<355 && y>h-88) y=h-88;
+      // The narrow desktop layout offsets the wave banner toward the score.
+      const bannerX=w<=1070?w*.56:w/2;
+      if(Math.abs(x-bannerX)<246)y=Math.max(y,elitePanel.hidden?112:192);
       if(Math.abs(x-w/2)<112 && y>h-82) y=h-82;
     }
     if(shown.some(p=>Math.hypot(p.x-x,p.y-y)<44)) continue;
     const mark=edges[shown.length];
     hudHidden(mark,false);
+    mark.classList.toggle('urgent',q.urgent);
     if(mark.dataset.role!==q.role)mark.dataset.role=q.role;
     hudPosition(mark,x,y);
     hudAngle(mark,Math.atan2(q.x,-q.y));

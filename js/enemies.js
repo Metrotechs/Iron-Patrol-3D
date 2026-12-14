@@ -1,21 +1,21 @@
 'use strict';
 const roleColors={
   standard:ENEMY_COLS, heavy:HEAVY_COLS,
-  rival:{hull:0x0aa9bd,dark:0x183b53},
-  elite:{hull:0xdf831f,dark:0x452633}
+  rival:{hull:0x0aa9bd,dark:0x183b53}
 };
 // Only cache the render objects. Projectiles and cues can still reference a
 // defeated actor, so each spawn needs its own game state and identity.
 const enemyModels=[];
 const enemyModelLimit=8; // The largest active group in the wave schedule.
-function takeEnemyModel(role){
-  const i=enemyModels.findIndex(m=>m.role===role);
+function takeEnemyModel(role,boss){
+  const i=enemyModels.findIndex(m=>m.role===role && m.boss===boss);
   if(i>=0){
     const [m]=enemyModels.splice(i,1);
     resetTreads(m.mesh);
     m.turret.rotation.y=0;
     if(m.ring){
-      m.ring.material.color.setHex(0xffbd54);
+      m.ring.material.color.setHex(boss.accent);
+      if(m.mesh.userData.frost)m.mesh.userData.frost.visible=false;
       m.ring.scale.setScalar(1);
     }
     return m;
@@ -25,10 +25,10 @@ function takeEnemyModel(role){
     disposeObj(enemyModels.shift().mesh);
   }
   const elite=role==='elite',rival=role==='rival';
-  const m=makeTank(roleColors[role]);
-  roleProfile(m,role);
+  const m=makeTank(boss || roleColors[role]);
+  roleProfile(m,role,boss);
   if(role!=='standard'){
-    const stripe=new THREE.MeshBasicMaterial({color:elite?0xffbf41:rival?0xa2ffff:0xff5030});
+    const stripe=new THREE.MeshBasicMaterial({color:elite?boss.accent:rival?0xa2ffff:0xff5030});
     for(const side of [-1,1]){
       const rail=new THREE.Mesh(new THREE.BoxGeometry(.23,.08,rival?1.9:2.6),stripe);
       rail.position.set(side*1.04,.84,0);
@@ -38,17 +38,18 @@ function takeEnemyModel(role){
   let ring;
   if(elite){
     ring=new THREE.Mesh(new THREE.RingGeometry(1.65,1.78,48),
-      new THREE.MeshBasicMaterial({color:0xffbd54,side:THREE.DoubleSide}));
+      new THREE.MeshBasicMaterial({color:boss.accent,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;
     ring.position.y=.08;
     m.group.add(ring);
+    if(boss.id==='warden')buildFrostZone(m.group);
   }
-  return {role,mesh:m.group,turret:m.turret,ring};
+  return {role,boss,mesh:m.group,turret:m.turret,ring};
 }
 function recycleEnemyModel(e){
-  const {role,mesh,turret,ring}=e;
+  const {role,boss,mesh,turret,ring}=e;
   scene.remove(mesh);
-  if(enemyModels.length<enemyModelLimit)enemyModels.push({role,mesh,turret,ring});
+  if(enemyModels.length<enemyModelLimit)enemyModels.push({role,boss,mesh,turret,ring});
   else disposeObj(mesh);
   e.dead=true;
   e.mesh=e.turret=e.ring=null;
@@ -73,24 +74,29 @@ function spawnEnemy(wave,role,position){
     if(!position) return null; // retry the queued entry on a later frame
   }
   const {x,z}=position;
-  const {mesh,turret,ring}=takeEnemyModel(role);
+  const boss=elite?bossFor(wave):null;
+  const {mesh,turret,ring}=takeEnemyModel(role,boss);
   // Keep late encounters finite once the player's upgrades have topped out.
   const baseHp=26+Math.min(wave,30)*5;
   const heading=Math.atan2(player.pos.x-x,player.pos.z-z);
   const e={
-    x,z,role,scale,heavy,h:heading,aimH:heading,vel:new THREE.Vector3(),
-    hp: elite?baseHp*16 : heavy?baseHp*2.6:rival?baseHp*.85:baseHp,
+    x,z,role,boss,scale,heavy,h:heading,aimH:heading,vel:new THREE.Vector3(),
+    hp: elite?baseHp*(wave<=5?16:boss.hp) : heavy?baseHp*2.6:rival?baseHp*.85:baseHp,
     speed: rival?7.3:heavy?rnd(2.6,3.2):rnd(3.4,4.4)+Math.min(wave*.08,1),
     turn:rival?5.8:heavy?1.4:2.1,
     cd:rnd(.8,2), cdMax:heavy?1.9:rnd(1.3,2.1),
-    dmg:elite?24:heavy?20:rival?8:11,
+    dmg:elite?boss.damage:heavy?20:rival?8:11,
     strafe:Math.random()<.5?-1:1, strafeT:rival?0.7:rnd(1,3),
     waypoint:null, routeT:0, wait:0, visibleTime:0, dustT:0,
     phase:'pursuit', phaseT:0,
     mesh,turret,ring,dead:false
   };
   e.maxHp=e.hp;
-  if(elite)e.cd=.5;
+  if(elite){
+    e.cd=.5;
+    if(boss.id==='switchback'){e.speed=6.1;e.turn=4.5;}
+    if(boss.id==='warden')e.speed=2.45;
+  }
   mesh.scale.setScalar(scale);
   mesh.rotation.y=heading;
   mesh.position.set(x,0,z);
@@ -98,27 +104,6 @@ function spawnEnemy(wave,role,position){
   enemies.push(e);
   burst(x,z,8,0x9aa27a,3,.5,'smoke');
   return e;
-}
-
-function eliteCycle(e,dt,ready){
-  e.phaseT-=dt;
-  let pulse=false;
-  if(e.phase==='charge' && e.phaseT<=0){
-    pulse=ready;
-    e.phase='recover';
-    e.phaseT=2.4;
-  }else if(e.phase==='recover' && e.phaseT<=0){
-    e.phase='pursuit';
-    e.cd=.8;
-  }else if(e.phase==='pursuit' && ready && e.cd<=0){
-    e.phase='charge';
-    e.phaseT=1.2;
-    sfxWarning(e);
-  }
-  const charging=e.phase==='charge';
-  e.ring.material.color.setHex(charging?0xff4433:e.phase==='recover'?0x49ffee:0xffbd54);
-  e.ring.scale.setScalar(charging?1+e.phaseT*.65:1);
-  return pulse;
 }
 
 // Shared by encounters, warnings and visibility checks. Clip in camera space
@@ -177,7 +162,7 @@ function updateEnemies(dt){
     collideCircle(e,TANK_R*e.scale,true);
 
     const wantAim=Math.atan2(dx,dz)+rnd(-.05,.05);
-    if(e.phase!=='charge') e.aimH=angLerp(e.aimH,wantAim,dt*5);
+    if(e.phase!=='charge' && e.phase!=='salvo') e.aimH=angLerp(e.aimH,wantAim,dt*5);
     e.cd-=dt;
     // Use the last rendered view to give the player a moment to see each rival.
     const inView=projectContact(e.mesh.position.x,1,e.mesh.position.z)>0 &&
@@ -185,8 +170,8 @@ function updateEnemies(dt){
     e.visibleTime=inView && !blocked?e.visibleTime+dt:0;
     const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
       !losBlocked(e.x,e.z,player.pos.x,player.pos.z);
-    const attack=elite?eliteCycle(e,dt,ready):ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5;
-    if(attack){
+    if(elite)eliteCycle(e,dt,ready);
+    else if(ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5){
       e.cd=e.cdMax*rnd(.85,1.25);
       const h=e.aimH+rnd(-.045,.045);
       const mx=e.x+Math.sin(h)*2.4*e.scale, mz=e.z+Math.cos(h)*2.4*e.scale;

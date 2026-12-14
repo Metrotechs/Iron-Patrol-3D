@@ -36,6 +36,7 @@ function resetRun(){
   musicStop();
   syncDeck();
   state.arena=document.querySelector('input[name="arena"]:checked').value;
+  resetUpgrades();
   state.perk=null; state.reserve=false; state.streak=0; state.clean=true; state.split=0;
   document.getElementById('perks').classList.remove('show');
   hideCue();
@@ -58,7 +59,7 @@ function resetRun(){
   player.mesh.visible=true;
   resetTreads(player.mesh);
   player.mesh.position.set(0,0,0);player.mesh.rotation.y=player.turretMesh.rotation.y=0;
-  player.pos.set(0,0,0); player.vel.set(0,0,0);
+  player.pos.set(0,0,0); player.vel.set(0,0,0); player.groundSpeed=0;
   player.h=0; player.aimH=0; player.hp=player.maxHp;
   player.alive=true; player.cd=0; player.dustT=0; player.graceT=1;
   // reset armory: back to the stock main gun
@@ -216,38 +217,3 @@ document.getElementById('backMenu').addEventListener('click',()=>{
   document.getElementById('menu').classList.add('show');
   document.getElementById('btnStart').focus();
 });
-
-const perkPanel=document.getElementById('perks');
-const perkButtons=Array.from(perkPanel.querySelectorAll('button'));
-function offerPerk(){
-  state.mode='perk';
-  syncTouchControls();
-  clearInput();
-  clearBullets();
-  clearSounds();
-  musicPause(true);
-  el.cross.style.display='none';
-  el.ann.classList.remove('show');
-  document.getElementById('perkResult').textContent='Wave 3 cleared · '+state.score+' pts';
-  perkPanel.classList.add('show');
-  perkButtons[0].focus();
-}
-function choosePerk(id){
-  if(state.mode!=='perk') return;
-  state.perk=id==='skip'?null:id;
-  perkPanel.classList.remove('show');
-  clearInput();
-  setAimCursor(innerWidth/2,innerHeight/2);
-  el.cross.style.display='block';
-  state.mode='play';
-  syncTouchControls();
-  unlockAudio();
-  musicPause(false);
-  startWave(4);
-  wakeGame();
-  updateHUD();
-}
-for(const button of perkButtons){
-  button.addEventListener('click',()=>choosePerk(button.dataset.perk));
-}
-

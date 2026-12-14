@@ -55,7 +55,7 @@ assert.ok([30,60,120].includes(hz));
       const layout=()=>obstacles.map(o=>[o.kind,o.x,o.z,o.hw,o.hd]);
       const initial=JSON.stringify(layout());
       console.log(JSON.stringify({seed:state.seed,baseline,objects:obstacles.length}));
-      const rounds=[1,5,10,20,30], rows=[];
+      const rounds=[1,5,10,15,20,25,30], rows=[];
       const stats=values=>{
         const a=values.slice().sort((x,y)=>x-y);
         return a.length?[a.reduce((s,v)=>s+v,0)/a.length,a[Math.floor(.95*a.length)]].map(v=>+v.toFixed(3)):null;
@@ -143,7 +143,7 @@ assert.ok([30,60,120].includes(hz));
             frame();
             n++;sim+=state.time-before;
           }
-          if(state.mode==='perk')choosePerk('handling');
+          if(state.mode==='perk')choosePerk(w===3?'handling':'skip');
           if(state.wave!==w+1)throw new Error('Wave transition failed');
           last=performance.now();
         }
