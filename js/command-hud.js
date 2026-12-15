@@ -82,7 +82,10 @@ commandSwitch.addEventListener('click',toggleCommand);
 commandDock.addEventListener('click',()=>document.activeElement?.blur());
 exitPatrol.addEventListener('click',()=>{
   if(!state.paused || !squad.active)return;
-  if(exitPatrol.dataset.confirm)returnToMenu();
+  if(exitPatrol.dataset.confirm){
+    if(state.duel)online.resign();
+    else returnToMenu();
+  }
   else{
     exitPatrol.dataset.confirm='yes';
     hudText(exitPatrol,'Confirm exit');
@@ -122,7 +125,7 @@ function syncCommandControls(){
   if(squad.active)hudText(armorOwner,'· UNIT '+player.id);
   if(!state.paused){
     delete exitPatrol.dataset.confirm;
-    hudText(exitPatrol,'Leave patrol');
+    hudText(exitPatrol,state.duel?'Resign':'Leave patrol');
   }
   hudHidden(commandOverlay,!shown);
   hudHidden(commandDock,!shown);
@@ -253,6 +256,7 @@ function updateCommandHUD(){
   }
   markers.clearRect(0,0,innerWidth,innerHeight);
   if(strategy.active)baseUI.draw(markers);
+  if(state.duel)duelView.draw(markers);
   if(squad.command && !baseUI.open)for(const unit of squad.selected)if(unit.order)paintRoute(unit);
   for(const unit of squad.units){
     const {button,hp,meter}=unitCards[unit.id-1];

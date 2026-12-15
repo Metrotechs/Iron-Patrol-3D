@@ -120,13 +120,16 @@ const strategy=(()=>{
     if(squad.units.some(u=>u.alive && (overlaps(u.pos,TANK_R) || (u.order && overlaps(u.order,TANK_R)))) ||
        enemies.some(e=>!e.dead && overlaps(e,TANK_R*e.scale)) || pickups.some(p=>overlaps(p,.6)))return bad('Keep site clear');
     if(api.credits<spec.cost)return bad('Need '+(spec.cost-Math.floor(api.credits))+' more ore');
-    if(!builders.canPlace({x,z,hw,hd:hw}))return bad('Keep a route for rigs');
+    if(state.duel){
+      if([...buildings,...rival.buildings].some(b=>overlaps(b,b.hw)))return bad('Ground blocked');
+    }else if(!builders.canPlace({x,z,hw,hd:hw}))return bad('Keep a route for rigs');
     return {x,z,deposit,reason:''};
   }
   function place(type,x,z){
     if(!squad.command || state.mode!=='play'||state.paused)return null;
     const site=check(type,x,z);
     if(site.reason){notify(site.reason);return null;}
+    if(state.duel)return online.order({op:'place',type,x:site.x,z:site.z});
     const b=create(type,site.x,site.z,site.deposit);
     api.credits-=plans[type].cost;
     notify(plans[type].name+' queued');
@@ -182,6 +185,7 @@ const strategy=(()=>{
   function recycle(b){
     if(!api.active || !squad.command || state.mode!=='play' || state.paused ||
        !b?.alive || b===api.hq || !buildings.includes(b))return;
+    if(state.duel)return online.order({op:'recycle',site:b.id});
     const recovered=refund(b);
     remove(b);
     api.credits+=recovered;

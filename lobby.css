@@ -1,0 +1,104 @@
+/* Private match. A native dialog keeps keyboard and touch focus in the lobby. */
+#onlinePlay{-webkit-tap-highlight-color:transparent}
+#lobby{
+  --gap:20px;--pad:30px;
+  width:min(636px,100vw - 2 * max(12px,var(--safe-l,0px),var(--safe-r,0px)));
+  max-width:none;max-height:calc(100dvh - 2 * max(12px,var(--safe-t,0px),var(--safe-b,0px)));
+  margin:auto;padding:var(--pad);border:1px solid #8cabac69;border-top:3px solid var(--accent);
+  color:var(--hud);background:linear-gradient(130deg,#213136,#0c181b 76%);box-shadow:0 20px 80px #000b;
+  text-align:left;overscroll-behavior:contain
+}
+#lobby::backdrop{background:#040d12b8;backdrop-filter:blur(5px)}
+#lobby header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--gap)}
+#netKicker{font:700 13px var(--mono);color:var(--accent);letter-spacing:.14em;text-transform:uppercase}
+#lobby h2{font-size:42px;line-height:1.23;font-style:italic;margin-top:1px}
+#lobby button,#lobby label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#lobby button{
+  min-height:46px;background:#1b2b30;border:1px solid #819b9d7d;
+  font:700 15px var(--mono);text-transform:uppercase
+}
+#lobby button:disabled{opacity:.67;cursor:default}
+#lobby button:hover:enabled,#netChoose label:hover{border-color:white;filter:brightness(1.12)}
+#lobby :focus-visible,#netChoose input:focus-visible+label{outline:2px solid white;outline-offset:3px}
+#lobby button.btn{margin:0;padding:10px 18px;background:var(--accent);color:var(--ink);font:900 16px 'Segoe UI',sans-serif;letter-spacing:.075em}
+#lobby button#netCancel{width:46px;display:grid;place-items:center;flex:none}
+#lobby svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4}
+#netCancel svg{width:20px;height:20px}
+#netChoose,#netExchange,#netMatch{display:grid;gap:var(--gap);min-width:0}
+#netChoose fieldset{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;margin:0;
+  border:none;padding:0;gap:8px
+}
+#netChoose legend{font-size:12px;letter-spacing:.075em}
+#netChoose input{position:absolute;opacity:0;width:1px;height:1px}
+#netChoose input:focus-visible{outline:0}
+#netChoose label{
+  display:flex;align-items:center;justify-content:center;cursor:pointer;gap:8px;
+  background:#0a1519ce;border:1px solid #829c9d70;min-height:46px;font-weight:600;font-size:15px
+}
+#netChoose label:before{content:'';width:10px;height:10px;border:1px solid currentColor;border-radius:50%}
+#netChoose :checked+label{color:var(--accent);border-color:var(--accent);background:#243323}
+#netChoose :checked+label:before{background:var(--accent);box-shadow:inset 0 0 0 2px #243323}
+#netChoose label small{font:12px var(--mono);color:var(--dim)}
+#lobby .netPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#lobby .netPair button{
+  padding:16px 12px;min-height:96px;display:flex;align-items:center;justify-content:center;gap:14px;
+  font:900 19px 'Segoe UI',sans-serif;letter-spacing:.03em;text-align:left
+}
+#lobby .netPair #netHost{color:#111b10;background:var(--accent);border-color:transparent}
+#lobby .netPair #netJoin{background:#18363e;border-color:#69d9eb94;color:#8aedfb}
+#netJoin small{color:var(--hud)}
+#lobby .netPair button small{display:block;font:700 12px var(--mono);text-transform:none;letter-spacing:0;margin-top:4px}
+#netChoose p{font-size:14px;line-height:1.44;color:#bdcccb}
+#netExchange>p,#netMatch>p{font-size:16px;color:#e4efe9}
+#netExchange label{display:block;font:700 13px var(--mono);text-transform:uppercase;color:var(--accent);letter-spacing:.06em;margin-bottom:8px}
+#netExchange .netField{display:grid;grid-template-columns:minmax(0,1fr) 166px;gap:10px}
+#netExchange textarea{
+  width:100%;background:#081216;color:#ebf1ed;border:1px solid #6c8588;
+  padding:10px 12px;min-height:48px;font:16px/24px var(--mono);-webkit-user-select:text;user-select:text;
+  resize:none;overflow:hidden;white-space:pre
+}
+#netExchange textarea::placeholder{color:#9bb0b2}
+#netExchange textarea:read-only{color:#90e8f5}
+#netMessage:empty{display:none}
+#netMessage{
+  margin-top:var(--gap);font:700 14px/1.4 var(--mono);color:#91e4ef;overflow-wrap:anywhere
+}
+#netMessage.problem{color:#ffb698}
+#lobby #netReturn{margin-top:var(--gap)}
+#netMatch .netPair>div{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;
+  padding:18px 14px;color:var(--accent);background:#223720;border:1px solid #aed35985;
+  font:700 14px var(--mono)
+}
+#netMatch .netPair #netOther{color:#ffab92;background:#392429;border-color:#d46e5b88}
+#netMatch svg{grid-row:span 2;fill:currentColor;stroke:none;width:36px;height:36px}
+#netMatch strong{color:var(--hud);font:900 18px 'Segoe UI',sans-serif;text-transform:uppercase}
+#netMatch p{text-align:center}
+@media(max-height:500px),(max-width:635px){
+  #lobby{--gap:12px;--pad:18px}
+  #lobby h2{font-size:32px;margin-top:1px}
+  #netKicker{font-size:11px}
+  #netChoose label,#netChoose p,#netMessage{font-size:13px}
+  #netChoose legend,#netExchange label{font-size:11px;margin-bottom:6px}
+  #netExchange>p,#netMatch>p{font-size:14px;line-height:1.35}
+  #lobby .netPair button{min-height:74px;gap:9px;font-size:17px;padding:9px}
+  #netMatch .netPair>div{font-size:12px;gap:3px 8px;padding:11px 10px}
+  #netMatch strong{font-size:16px}
+  #lobby button,#lobby button.btn{font-size:14px;min-height:44px}
+  #netExchange textarea{min-height:44px;padding:8px}
+  #netExchange .netField{grid-template-columns:minmax(0,1fr) 148px}
+}
+@media(max-height:356px){
+  #lobby{--gap:8px;--pad:12px}
+  #lobby h2{font-size:27px}
+  #netChoose p,#netMessage{font-size:12px;line-height:1.25}
+  #netChoose label{min-height:44px}
+  #netExchange>p{font-size:13px}
+  #netExchange label{margin-bottom:4px}
+}
+@media(max-width:500px){
+  #lobby .netPair,#netChoose fieldset,#netExchange .netField{grid-template-columns:1fr}
+  #lobby h2{font-size:28px}
+  #netChoose legend{line-height:1.45}
+}

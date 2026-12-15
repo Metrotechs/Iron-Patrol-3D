@@ -187,12 +187,12 @@ const baseUI=(()=>{
   function home(){
     if(!active())return;
     close();
-    centerCommand(strategy.hq.x,strategy.hq.z-5);
+    centerCommand(strategy.hq.x,strategy.hq.z-Math.sign(strategy.hq.z)*5);
   }
   function findRival(){
     if(!active() || !rival.hq?.alive)return;
     close();
-    centerCommand(rival.hq.x,rival.hq.z+6);
+    centerCommand(rival.hq.x,rival.hq.z-Math.sign(rival.hq.z)*6);
     strategy.notify(touchMode?'Tap red HQ to attack':'Click red HQ to attack');
   }
   redwing.addEventListener('click',findRival);
@@ -246,10 +246,15 @@ const baseUI=(()=>{
     hudHidden(progress,!rival.active);
     if(rival.active){
       hudText(clock,matchTime(Math.floor(state.time)));
-      const inbound=rival.raids && rival.nextRaid>24;
-      const seconds=Math.ceil(rival.nextRaid);
-      hudText(raid,inbound?'Raid '+rival.raids+' inbound':seconds?'Raid timer · '+seconds+'s':'Regrouping');
-      raid.classList.toggle('warning',!!inbound || (seconds>0 && seconds<=5));
+      if(state.duel){
+        hudText(raid,online.ping===null?'1v1 · LIVE':'1v1 · '+online.ping+' ms');
+        raid.classList.toggle('warning',online.ping>260);
+      }else{
+        const inbound=rival.raids && rival.nextRaid>24;
+        const seconds=Math.ceil(rival.nextRaid);
+        hudText(raid,inbound?'Raid '+rival.raids+' inbound':seconds?'Raid timer · '+seconds+'s':'Regrouping');
+        raid.classList.toggle('warning',!!inbound || (seconds>0 && seconds<=5));
+      }
       const health=rival.hq.hp/rival.hq.maxHp;
       hudText(rivalHP,Math.ceil(100*health)+'%');
       hudMeter(rivalMeter,health);
@@ -259,12 +264,12 @@ const baseUI=(()=>{
     const jobs=strategy.buildings.reduce((total,b)=>total+(b.progress<1),0);
     const busy=builders.units.filter(u=>u.job).length;
     const notice=strategy.noticeUntil>state.time?strategy.notice:outage?'Low power · Add plant':
-      jobs?'Rigs '+busy+'/2 · '+jobs+' to build':busy?'Repairing base':
+      jobs?(state.duel?'Building · '+Math.min(2,jobs)+' of '+jobs:'Rigs '+busy+'/2 · '+jobs+' to build'):busy?'Repairing base':
       strategy.income===1?'Build on cyan ore':'Base online';
     hudText(status,notice);
     if(site){
       if(!site.alive){close();return;}
-      hudHidden(send,(site.progress===1 && !strategy.canRepair(site)) || builders.units.some(u=>u.job===site));
+      hudHidden(send,state.duel || (site.progress===1 && !strategy.canRepair(site)) || builders.units.some(u=>u.job===site));
       const label=site.progress<1?'Building '+Math.floor(site.progress*100)+'%':site.powered?'Online':'Low power';
       hudText(info,strategy.plans[site.type].name+' · '+label+' · '+Math.ceil(site.hp)+' HP');
       if(industry.facility(site))workshop.update();
@@ -393,7 +398,7 @@ const baseUI=(()=>{
       const [x,y]=p,w=hq?88:58;
       g.fillStyle='#210e13f2';g.fillRect(x-w/2,y-16,w,20);
       g.fillStyle='#ffb298';
-      g.fillText(hq?'REDWING HQ':strategy.plans[b.type].name,x,y-4);
+      g.fillText(hq?(state.duel?'RIVAL HQ':'REDWING HQ'):strategy.plans[b.type].name,x,y-4);
       g.fillStyle='#ff6753';g.fillRect(x-w/2,y,w*b.hp/b.maxHp,3);
     }
   }

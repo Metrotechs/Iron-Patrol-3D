@@ -17,6 +17,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
 <title>Iron Patrol 3D &mdash; top-down tank battle</title>
   <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="lobby.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -59,7 +60,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <button id="launchWave" type="button" title="Start wave one now"></button>
     <span id="baseWave"></span>
     <button id="findRival" type="button" title="Center on Redwing HQ (End)" hidden>
-      <span>Redwing</span><b id="rivalHP">100%</b><i id="rivalMeter"></i>
+      <span id="rivalLabel">Redwing</span><b id="rivalHP">100%</b><i id="rivalMeter"></i>
     </button>
   </div>
   <div id="baseStatus" role="status"></div>
@@ -246,7 +247,13 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         <option value="trackside">Trackside</option>
       </select></label>
     </div>
-    <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
+    <div class="deployRow">
+      <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
+      <button type="button" id="onlinePlay" aria-haspopup="dialog" title="Private two-player match">
+        <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 4h8v6H2zM18 4h8v6h-8zM0 20v-5l3-3h6l3 3v5zm16 0v-5l3-3h6l3 3v5z"/></svg>
+        Online 1v1
+      </button>
+    </div>
     </form>
     <div class="ctl classicOnly">
       <div><kbd>WASD</kbd> Drive</div><div><kbd>Mouse</kbd> Aim</div>
@@ -323,7 +330,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <div class="sub">Run complete</div>
     <h2>Tank destroyed</h2>
     <p id="lossCause"></p>
-    <div class="stats">final score <b id="finalScore">0</b></div>
+    <div class="stats" id="scoreRow">final score <b id="finalScore">0</b></div>
     <div class="stats"><span id="finalWaveTitle">wave reached</span> <b id="finalWave">1</b> &nbsp;·&nbsp; kills <b id="finalKills">0</b></div>
     <div id="lastSplit"></div>
     <div id="recordResult"></div>
@@ -393,6 +400,11 @@ if(!window.THREE){
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>
+<script src="js/peer-link.js"></script>
+<script src="js/duel-sim.js"></script>
+<script src="js/duel-view.js"></script>
+<script src="js/lobby.js"></script>
+<script src="js/online.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -57,7 +57,9 @@ function frame(timestamp){
     renderView(camera);
     return;
   }
-  if(state.mode==='play'){
+  if(state.mode==='play' && state.duel){
+    online.frame(dt);
+  }else if(state.mode==='play'){
     state.time+=dt;
     if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
     if(squad.active)updateSquad(dt);

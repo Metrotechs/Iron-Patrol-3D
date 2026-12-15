@@ -1052,3 +1052,32 @@ body.expandedSquad #commandDock #commandFormation{width:105px}
   #menu #patrolMode span,body.touch #menu #patrolMode span{font-size:clamp(10px,1.72vw,12px)}
   #basePanel #findRival{font-size:11px}
 }
+
+.deployRow{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:7px}
+#onlinePlay{
+  display:flex;gap:8px;align-items:center;justify-content:center;
+  background:#0e3038f2;color:var(--cyan);border:1px solid #72e8eff0;
+  text-transform:uppercase;font:800 16px var(--mono);letter-spacing:.045em;
+  margin:14px 0 20px;min-height:44px;touch-action:manipulation
+}
+#onlinePlay svg{width:24px;fill:currentColor}
+#onlinePlay:hover,#onlinePlay:focus-visible{color:#0a1920;background:var(--cyan)}
+body.duel #commandSwitch,body.duel #topright,body.duel #sendRig{display:none!important}
+body.duel #pausedTag .graphicsControls label:has([data-camera]){display:none}
+body.duel #pausedTag .graphicsControls{grid-template-columns:1fr 1fr}
+body.duel #matchProgress #raidStatus{color:var(--cyan)}
+body.duel #matchProgress #raidStatus.warning{background:transparent;color:var(--amber)}
+body.duel #backMenu{min-height:44px}
+body.duel #btnRestart:disabled{opacity:.6}
+@media(max-width:800px){#onlinePlay{margin:10px 0}}
+@media (orientation:landscape) and (max-height:650px), (orientation:landscape) and (max-width:1000px){
+  body.touch #onlinePlay{margin:7px 0 6px;font-size:13px}
+  body.touch .titleRow:has(#installGame:not([hidden])) ~ form #onlinePlay{margin:4px 0 0}
+}
+@media(max-width:730px){
+  .deployRow{grid-template-columns:1.1fr 1fr;gap:4px}
+  #onlinePlay,body.touch #onlinePlay{font-size:12px;gap:4px;letter-spacing:0}
+  #onlinePlay svg{width:18px}
+  #menu .deployRow #btnStart{padding-inline:10px}
+}
+@media(orientation:landscape) and (max-height:300px){body.touch #onlinePlay{margin-top:3px;min-height:40px}}

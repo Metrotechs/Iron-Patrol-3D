@@ -16,6 +16,7 @@ const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field'};
 // ---------------- game state ----------------
 const state = {
   mode: 'menu',                // menu | play | perk | dying | over
+  duel:false,
   arena: 'depot',
   perk: null,
   reserve: false,

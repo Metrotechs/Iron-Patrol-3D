@@ -1,10 +1,30 @@
 # Iron Patrol 3D
 
-Face Redwing in a base-building skirmish, lead up to six tanks or drive solo through endless waves. Built with **WebGL + three.js**.
+Challenge a friend in **Online 1v1**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
+
+## Online 1v1
+
+Challenge a friend to a private base-building match. Both players need a browser with WebRTC. On phones, turn the screen sideways. No account or game server is required.
+
+1. The host picks an arena and map seed on the title screen. Both players choose **Online 1v1** beside **Deploy** and select the same network option.
+2. The host chooses **Host match**, copies the invitation and sends it privately to the other player. Leave the lobby open. The invitation expires after five minutes.
+3. The other player chooses **Join match**, pastes the invitation, selects **Create reply** and sends the reply code back privately.
+4. The host pastes that reply and chooses **Connect**. Check the map and team positions, then both choose **Ready**.
+
+**Win the match.** You start with three tanks, 350 ore, four power and a nearby deposit. Your HQ is green on your screen. The host starts south and the guest starts north. Select **Rival** or press **End** to find the red HQ. Destroy it or eliminate the last opposing tank to win. If both sides fall together, the match is a draw.
+
+Use the overhead command controls, formations, factory and research below. Two construction jobs can progress at once and extra sites wait their turn. Either player can pause or resume. Choose **Resign** twice from pause to concede. After a result both players can select **Rematch** to start fresh on the same map. A lost connection ends an unfinished match without a winner. Make a fresh invite to reconnect.
+
+**Privacy and connections.** Share codes only with someone you trust. Codes can contain network addresses, and players may see each other’s IP address. The host browser runs the simulation and sends each player’s view. Online results stay separate from solo records. There is no public matchmaking, anti-cheat service or mid-match rejoin.
+
+- **Local network only** skips external connection discovery. Use it on the same home network with peer access enabled.
+- **Internet** uses Google STUN to discover connection addresses. Match data goes directly between the two browsers. Some routers, mobile carriers and guest Wi-Fi networks block direct connections. There is no relay fallback. If a connection fails, try a new invitation or switch networks.
+
+Keep both game tabs open and in front during play. If one device still shows an older version, close every game tab and reopen the game while connected.
 
 ## Skirmish mode
 
@@ -17,7 +37,7 @@ Choose **Skirmish** to face **Redwing**, an AI commander with a base on the nort
 
 Redwing spends ore, needs power and sends an escort to claim a second deposit. Taking the deposit first denies Redwing that income. A destroyed building takes at least 12 seconds to replace. Redwing can rebuild on nearby open ground.
 
-Skirmish has a match clock and raids. The other modes have waves, bosses and between-wave upgrades.
+Skirmish has a match clock and raids. Classic, Commander and Strategy have waves, bosses and between-wave upgrades.
 
 ## Strategy mode
 
@@ -67,7 +87,7 @@ Orders cost ore up front. Select a queue entry to cancel it and recover the unus
 
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. All four modes are single-player. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. **Deploy** starts any of the four solo modes. The separate **Online 1v1** button starts a private match. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
@@ -248,6 +268,7 @@ Every three waves after that, choose one upgrade. The offers alternate between t
 ```
 index.html      page shell + script loading order
 style.css       HUD / menu styling
+lobby.css       private match dialog
 icons/          home-screen and browser icons
 manifest.webmanifest  standalone app metadata
 sw.js           scoped offline asset cache and update lifecycle
@@ -263,6 +284,11 @@ js/
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
   base-models.js     animated buildings, ore and rig models
+  lobby.js           host, join, code exchange and ready screens
+  peer-link.js       WebRTC setup and direct data channel
+  online.js          match lifecycle, player orders and shared pause
+  duel-sim.js        host simulation and per-player snapshots
+  duel-view.js       match rendering and squad interpolation
   rival.js           Redwing economy, construction, guards, raids and expansion
   rival-art.js       faction colors, wing insignia and animated HQ flag
   base-ui.js         construction controls, site previews and resource display
@@ -319,10 +345,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 15 results](tests/phase15-results.md) cover private 1v1, direct connections and rematches. WebRTC tests need local peer discovery. Set `PEER_BROWSER=msedge` to run the second player in a separate Edge process alongside Chrome.
 
 The [Phase 14 results](tests/phase14-results.md) cover Skirmish, Redwing production and raids, victory, defeat and mobile controls.
 
@@ -363,7 +391,8 @@ The profiler prints one JSON line per wave. `last` is seconds with a single oppo
 ## Tech
 
 - three.js r149 (vendored in `lib/`), WebGL
-- No build step or runtime downloads from third-party sites
+- Bundled assets and scripts run without a build step
+- WebRTC data channels for two players, with optional Google STUN for Internet connections
 - Procedural tank models, particles, WebAudio synth SFX, canvas HUD + minimap
 
 ## Built With

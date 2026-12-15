@@ -109,7 +109,7 @@ function setAimCursor(x,y){
   el.cross.style.left=x+'px'; el.cross.style.top=y+'px';
 }
 addEventListener('keydown',e=>{
-  if(e.target.id==='mapSeed') return;
+  if(e.target.id==='mapSeed' || e.target.closest?.('#lobby'))return;
   // Fresh presses only, including after focus, pause or a change of run.
   if(e.repeat){
     if(e.code==='Space'||e.code==='Enter') e.preventDefault();

@@ -60,8 +60,13 @@ const workshop=(()=>{
       btn.type='button';
       btn.dataset.slot=i;
       btn.innerHTML='<i></i><span></span><b aria-hidden="true">×</b>';
-      btn.addEventListener('click',()=>{
-        if(site!==b || !industry.cancel(b,i))return;
+      let pressed;
+      btn.addEventListener('pointerdown',()=>{pressed=b.queue[i]?.token;});
+      btn.addEventListener('pointercancel',()=>{pressed=undefined;});
+      btn.addEventListener('click',event=>{
+        const token=event.detail?pressed:undefined;
+        pressed=undefined;
+        if(site!==b || !industry.cancel(b,i,token))return;
         until=0;update();
       });
       queue.appendChild(btn);

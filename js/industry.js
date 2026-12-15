@@ -20,6 +20,14 @@ const industry=(()=>{
   const facility=b=>b?.type==='factory' || b?.type==='lab';
   const catalog=b=>b.type==='lab'?tech:vehicles;
   function reset(){known.clear();}
+  function syncResearch(ids){
+    if(!state.duel)return;
+    for(const id of ids)if(!has(id)){
+      known.add(id);
+      strategy.notify(tech[id].name+' ready');
+      sfxPickup();
+    }
+  }
   function living(){return squad.units.filter(u=>u.alive).length;}
   function reserved(){
     let count=0;
@@ -54,6 +62,7 @@ const industry=(()=>{
   }
   function start(b,id){
     if(reason(b,id))return false;
+    if(state.duel)return online.order({op:'start',site:b.id,id});
     const spec=catalog(b)[id];
     strategy.credits-=spec.cost;
     b.queue.push({id,spec,progress:0,retry:0});
@@ -65,8 +74,9 @@ const industry=(()=>{
     // Untouched jobs return the full price. Work already done consumes ore.
     return Math.floor(job.spec.cost*(1-job.progress)+1e-7);
   }
-  function cancel(b,index){
+  function cancel(b,index,token=b?.queue?.[index]?.token){
     if(!accessible(b) || !Number.isInteger(index) || !b.queue[index])return false;
+    if(state.duel)return online.order({op:'cancel',site:b.id,index,token});
     const [job]=b.queue.splice(index,1);
     const back=refund(job);
     strategy.credits+=back;
@@ -123,5 +133,5 @@ const industry=(()=>{
     sfxPickup();
     return false;
   }
-  return {has,reset,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,exitPoint,tick,living,reserved};
+  return {has,reset,syncResearch,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,exitPoint,tick,living,reserved};
 })();

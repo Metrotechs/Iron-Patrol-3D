@@ -95,6 +95,7 @@ function setControlMode(command){
   updateHUD();
 }
 function takeControl(unit){
+  if(state.duel)return;
   if(!squad.active || !unit?.alive || state.mode!=='play' || state.paused)return;
   if(unit!==player)state.lastHit=null;
   player=unit;
@@ -221,6 +222,7 @@ function orderSquad(x,z){
     const site=rival.buildings.find(b=>b.known && Math.abs(b.x-x)<=b.hw && Math.abs(b.z-z)<=b.hd);
     if(site)return orderAssault(site);
   }
+  if(state.duel)return online.units({op:'move',x:clamp(x,-ARENA,ARENA),z:clamp(z,-ARENA,ARENA),formation:squad.formation},'Moving');
   const units=Array.from(squad.selected);
   const edge=ARENA-TANK_R-.1;
   const slots=formationSlots(units,clamp(x,-edge,edge),clamp(z,-edge,edge));
@@ -231,6 +233,7 @@ function orderSquad(x,z){
 function orderAssault(site){
   if(!rival.active || !site?.known || !site.alive || !rival.buildings.includes(site) ||
      !squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return false;
+  if(state.duel)return online.units({op:'attack',target:site.id},'Attacking '+strategy.plans[site.type].name);
   const units=Array.from(squad.selected);
   const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.order || u.pos);
   const slots=[];
@@ -268,6 +271,7 @@ function routeSquad(units,slots,site=null){
   return true;
 }
 function haltSquad(){
+  if(state.duel)return online.units({op:'hold'},'Holding');
   for(const unit of squad.selected)unit.order=unit.assault=null;
   commandFeedback('Holding',squad.selected.size);
 }

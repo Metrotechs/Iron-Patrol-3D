@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const mount='/Iron-Patrol-3D/';
 
 test('a nested installation updates between runs and can launch offline',async t=>{
-  const files=new Set(['index.html','style.css','sw.js','manifest.webmanifest','lib/three.min.js',
+  const files=new Set(['index.html','style.css','lobby.css','sw.js','manifest.webmanifest','lib/three.min.js',
     'LICENSE','NOTICE.txt',
     'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
     ...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]);

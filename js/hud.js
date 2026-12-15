@@ -240,6 +240,14 @@ function updateLoadout(){
   hudHidden(el.loadout.parentElement,compact);
 }
 function showPauseDetails(){
+  if(state.duel){
+    document.getElementById('pauseProgress').textContent='Online 1v1 · '+arenaName()+' · '+matchTime(state.time);
+    document.getElementById('fullGear').textContent='COMMAND VIEW';
+    document.getElementById('recentReward').textContent='Both players are paused';
+    document.getElementById('pauseHit').textContent='Protect your HQ and one tank. Choose Rival to find the opposing base. Both players can resume.';
+    document.getElementById('resume').focus();
+    return;
+  }
   document.getElementById('pauseProgress').textContent=arenaName()+' · '+seedCode(state.seed)+(rival.active?' / Skirmish '+matchTime(state.time):' / Wave '+state.wave)+' / '+state.score+' pts';
   document.getElementById('fullGear').textContent=state.loadout.length?'MAIN GUN · '+loadoutLabel():'MAIN GUN';
   document.getElementById('recentReward').textContent=[

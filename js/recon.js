@@ -201,7 +201,7 @@ const recon=(()=>{
     if(changed)layer.material.uniforms.memory.value.needsUpdate=true;
     for(const e of enemies){
       // Once a warning starts, retain its telegraph until the pattern ends.
-      e.mesh.visible=nearby(e.x,e.z,true) || bossAttacking(e);
+      e.mesh.visible=state.duel || nearby(e.x,e.z,true) || bossAttacking(e);
     }
     for(const item of pickups)item.mesh.visible=nearby(item.x,item.z);
   }

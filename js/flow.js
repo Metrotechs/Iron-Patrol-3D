@@ -4,6 +4,10 @@
 // GAME FLOW
 // ================================================================
 function togglePause(){
+  if(state.duel)return online.togglePause();
+  setPause();
+}
+function setPause(){
   if(state.mode!=='play' || (state.paused && !rotatePrompt.hidden)) return;
   clearInput();
   state.paused=!state.paused;
@@ -42,7 +46,7 @@ function resetRun(commander=false,base=false){
   clearSounds();
   musicStop();
   syncDeck();
-  state.arena=document.querySelector('input[name="arena"]:checked').value;
+  state.arena=state.duel?online.room.arena:document.querySelector('input[name="arena"]:checked').value;
   resetUpgrades();
   state.perk=null; state.reserve=false; state.streak=0; state.clean=true; state.split=0;
   document.getElementById('perks').classList.remove('show');
@@ -95,6 +99,7 @@ function resetRun(commander=false,base=false){
 }
 function startGame(){
   const commander=commanderChosen();
+  if(state.duel || online.pending)return;
   resetRun(commander,strategyChosen());
   if(commander)deploySquad();
   if(strategy.active)strategy.deploy();
@@ -239,7 +244,7 @@ document.getElementById('deployment').addEventListener('submit',event=>{
   state.seed=parseInt(mapSeed.value,16);
   deploy();
 });
-document.getElementById('btnRestart').addEventListener('click',deploy);
+document.getElementById('btnRestart').addEventListener('click',()=>state.duel?online.ready():deploy());
 document.getElementById('resume').addEventListener('click',togglePause);
 document.getElementById('quietMode').addEventListener('change',toggleMute);
 document.getElementById('lessShake').addEventListener('change',e=>{
@@ -264,6 +269,7 @@ for(const name of mixChannels){
 }
 document.getElementById('backMenu').addEventListener('click',returnToMenu);
 function returnToMenu(){
+  if(state.duel)online.cancel();
   resetRun();
   el.ann.classList.remove('show');
   document.body.classList.remove('playing');
