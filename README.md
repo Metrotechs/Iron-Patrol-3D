@@ -8,7 +8,7 @@ Lead a three-tank squad or drive solo in four camera views. Built with **WebGL +
 
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. Both modes are single-player and use the same arenas, bosses, weather and upgrades.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. Both modes are single-player. Commander expands all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
@@ -17,13 +17,19 @@ Select a tank or group, then point to open ground. The selected tanks move there
 | Select a tank | Click it or press **1**, **2** or **3** | Tap a tank or its number |
 | Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
 | Select everyone | **F** or **All** | **All** |
+| Change formation for the next move | **G** or click the formation name | Tap the formation name |
 | Move the selection | Click or right-click the ground | Tap the ground |
 | Stop the selection | **H** or **Hold** | **Hold** |
 | Pan and zoom | **WASD**, arrows or middle drag, then scroll to zoom | Drag to pan and pinch to zoom |
 | Find a unit | **Space** centers the selection | Tap a selected number again |
-| Jump to an area | Click the minimap | Tap the minimap |
+| Look around | Click or drag on the minimap | Tap or drag on the minimap |
+| Send the selection across the map | Right-click the minimap | Hold a spot on the minimap for half a second and release |
 | Take control | **Q**, **Drive** or double-click a tank | **Drive** or double-tap a tank |
 | Return to command | **Q** or **Command** | **Command** |
+
+**Try a formation.** Choose **Line** to spread out side by side, **Column** for single file or **Wedge** for a point with two trailing tanks. Give a move order to see the routes and individual stops on the minimap. Tanks can split around buildings and regroup at the destination. If a spot is blocked, the squad looks for nearby open ground. Changing the formation leaves current orders in place.
+
+**Scout the map.** The bright areas show what your surviving tanks can see together. Dark grid squares are unexplored. Roads and buildings stay on the map in dim light after you leave. Enemy markers disappear when contacts move out of sight or behind cover. A boss warning already in progress stays visible until it ends. The white outline on the minimap shows the area in your command view. Panning and zooming leave the fog of war in place.
 
 Armor belongs to each tank. The squad shares its score, upgrades and a stored Recovery kit. The armor panel shows which tank will receive the kit. If the tank you drive goes down, you'll return to command with a survivor selected. The run ends when the squad loses its last tank. To leave a squad run early, pause, choose **Leave patrol** and confirm.
 
@@ -129,7 +135,7 @@ Open **Pause** to change either setting. Both preferences are saved on this devi
 - **Adaptive resolution** starts on. After two sustained slow seconds below 50 FPS, the game lowers the rendering width and height in 10% steps, down to 70% of the preset size. Six smooth seconds near 60 FPS allow one step back up. Turning this off restores full resolution immediately. The controls, HUD, camera and selected graphics preset stay fixed.
 - **Show performance** displays FPS, average frame time, actual render resolution and draw calls above the reload bar. The display updates once a second.
 
-The minimap samples motion at 15 Hz and skips identical views between waves. The daylight menu, pause, perk and results screens stop continuous WebGL rendering. Hiding the tab pauses a live run. Return and press **Resume** to continue.
+The minimap samples motion at 15 Hz. Classic skips identical views between waves. Commander caches the terrain map and updates its exploration texture at most ten times per game second as the squad moves. The daylight menu, pause, perk and results screens stop continuous WebGL rendering. Hiding the tab pauses a live run. Return and press **Resume** to continue.
 
 ## Maps and personal bests
 
@@ -199,7 +205,9 @@ js/
   camera.js     gameplay views, transitions and obstacle clearance
   command-camera.js  tactical camera, mouse selection and touch gestures
   command-hud.js     unit cards, order markers, minimap and shortcuts
-  squad.js           roster, movement orders, automatic defense and control handoff
+  navigation.js      A* routes around obstacles, cached by vehicle size
+  recon.js           shared sight, fog of war and explored terrain
+  squad.js           roster, formations, movement orders, automatic defense and control handoff
   textures.js   procedural canvas textures
   install.js    offline status and browser install prompt
   performance.js  adaptive resolution and frame statistics
@@ -244,10 +252,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 11 results](tests/phase11-results.md) cover expanded maps, route planning, formations, shared sight and minimap controls. The [Phase 10 results](tests/phase10-results.md) cover the original Commander controls and squad progression.
 
 The [Phase 9 results](tests/phase9-results.md) cover the boss rotation, camera changes during warnings, upgrade choices and a continuous 30-wave run.
 

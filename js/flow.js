@@ -31,8 +31,9 @@ function syncMute(){
 restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
-function resetRun(){
+function resetRun(commander=false){
   resetSquad();
+  ARENA=commander?COMMANDER_RADIUS:CLASSIC_RADIUS;
   clearSounds();
   musicStop();
   syncDeck();
@@ -56,6 +57,8 @@ function resetRun(){
   pickups.length=0;
   clearEffects();
   resetWorld();
+  patrolRoutes.version();
+  recon.reset(commander);
   if(!player.mesh) spawnPlayer();
   player.mesh.visible=true;
   resetTreads(player.mesh);
@@ -86,8 +89,9 @@ function resetRun(){
   state.dying=0;
 }
 function startGame(){
-  resetRun();
-  if(commanderChosen())deploySquad();
+  const commander=commanderChosen();
+  resetRun(commander);
+  if(commander)deploySquad();
   writeSave('map',{arena:state.arena,seed:state.seed});
   updateHUD();
   if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');

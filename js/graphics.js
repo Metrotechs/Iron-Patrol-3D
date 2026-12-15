@@ -187,9 +187,20 @@ function renderView(view){
   frameLighting(view);
   puddleImage.value=null;
   puddleActive.value=0;
-  if(pipeline)pipeline.draw(view);
-  else renderer.render(scene,view);
-  renderer.info.autoReset=true;
+  // Keep weather density tied to the ground when zooming the tactical view.
+  const {near,far}=scene.fog;
+  if(squad.active && view===camera)recon.prepare(view.position.y);
+  if(squad.command && view===camera){
+    const lift=Math.max(0,camera.position.y-40);
+    scene.fog.near+=lift;scene.fog.far+=lift;
+  }
+  try{
+    if(pipeline)pipeline.draw(view);
+    else renderer.render(scene,view);
+  }finally{
+    scene.fog.near=near;scene.fog.far=far;
+    renderer.info.autoReset=true;
+  }
 }
 function sizeGraphics(){
   const cap=qualityLevels[graphics.quality].pixels;

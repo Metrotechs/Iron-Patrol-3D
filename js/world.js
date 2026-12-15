@@ -88,6 +88,8 @@ function placeClear(x,z,r){
     if(Math.min(Math.abs(x),Math.abs(z))<6+r || Math.max(Math.abs(x),Math.abs(z))>46-r) return false;
     if(Math.abs(x)<26+r && Math.abs(z)<21+r) return false;
   }
+  // Keep the seeded field away from its original boundary in either mode.
+  if(Math.max(Math.abs(x),Math.abs(z))>CLASSIC_RADIUS-r-2)return false;
   if(Math.abs(x)<7 && Math.abs(z)<7) return false;         // keep spawn clear
   for(const o of obstacles){
     if(Math.abs(x-o.x)<o.hw+r+2 && Math.abs(z-o.z)<o.hd+r+2) return false;
@@ -99,7 +101,7 @@ function buildBuildings(range){
   let placed=0, guard=0;
   while(placed<12 && guard++<400){
     const w=range(3.2,6.5), d=range(3.2,6.5), h=range(2.6,4.8);
-    const x=range(-ARENA+8,ARENA-8), z=range(-ARENA+8,ARENA-8);
+    const x=range(-CLASSIC_RADIUS+8,CLASSIC_RADIUS-8), z=range(-CLASSIC_RADIUS+8,CLASSIC_RADIUS-8);
     if(!placeClear(x,z,Math.max(w,d)/2)) continue;
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
       enamel(BUILD_COLS[Math.floor(range(0,BUILD_COLS.length))],.18,.77));
@@ -114,7 +116,7 @@ function buildBuildings(range){
 function buildRocks(range){
   for(let i=0;i<10;i++){
     const s=range(0.9,2.1);
-    const x=range(-ARENA+6,ARENA-6), z=range(-ARENA+6,ARENA-6);
+    const x=range(-CLASSIC_RADIUS+6,CLASSIC_RADIUS-6), z=range(-CLASSIC_RADIUS+6,CLASSIC_RADIUS-6);
     if(!placeClear(x,z,s)) continue;
     const mesh=new THREE.Mesh(
       new THREE.DodecahedronGeometry(s,0),
@@ -143,7 +145,7 @@ function addBarrel(x,z){
 }
 function buildBarrels(range){
   for(let i=0;i<14;i++){
-    const x=range(-ARENA+6,ARENA-6), z=range(-ARENA+6,ARENA-6);
+    const x=range(-CLASSIC_RADIUS+6,CLASSIC_RADIUS-6), z=range(-CLASSIC_RADIUS+6,CLASSIC_RADIUS-6);
     if(placeClear(x,z,1)) addBarrel(x,z);
   }
 }
@@ -377,43 +379,50 @@ const freightCars=[
   [-28,-22,1],[-28,12,0],[-11,-11,0],[-11,20,2],
   [11,-20,1],[11,11,0],[28,-12,2],[28,22,1]
 ];
+const extendedRails=[...railLines,-63,63],outerCrossings=[-68,0,68];
+function paintRails(g,rect,r,tracks,crossings){
+  rect('#5d7075',-r,-r,r*2,r*2);
+  for(let i=-Math.floor(r/5.5)*5.5;i<r;i+=5.5){
+    rect('#394952',i,-r,.055,r*2);rect('#394952',-r,i,r*2,.055);
+  }
+  for(const x of tracks){
+    rect('#3d4a50',x-2.7,-r,5.4,r*2);
+    for(let z=-r;z<=r;z+=.95){
+      rect('#262d33',x-2,z,4,.48);rect('#685a4c',x-2,z,4,.34);
+    }
+    for(const sign of [-1,1]){
+      rect('#ffc458',x+sign*3.35,-r,.12,r*2);
+      rect('#22292f',x+sign*1.32-.18,-r,.36,r*2);
+      rect('#a8bdc1',x+sign*1.32-.08,-r,.16,r*2);
+    }
+  }
+  const first=2-4*Math.floor((r+2)/4);
+  for(const sign of [-1,1]){
+    rect('#d4ded8',sign*4,-r,.13,r*2);
+    for(let z=first;z<r;z+=4)rect('#aabdbd',sign*36,z,.22,2);
+  }
+  for(const row of crossings){
+    rect('#36434a',-r,row-4.5,r*2,9);
+    for(const z of [-4.4,4.25])rect('#bacbc9',-r,row+z,r*2,.15);
+    for(let x=first;x<r;x+=4)rect('#ffe19e',x,row-.08,2,.16);
+    for(const x of tracks){
+      rect('#212d32',x-2.4,row-4.5,4.8,9);
+      for(const sign of [-1,1]){
+        rect('#a8bdc1',x+sign*1.32-.08,row-4.5,.16,9);
+        for(let i=0;i<9;i++){
+          g.save();g.translate(x+sign*3.05,row+i-4);g.rotate(.6);
+          rect('#ffd16a',-.59,-.22,1.18,.44);g.restore();
+        }
+      }
+    }
+  }
+}
 let railTextures;
 function paintRailYard(){
   const floor=canvasTexture(2048,(g,s)=>{
     g.scale(s/110,s/110);g.translate(55,55);
     function rect(c,x,z,w,h){g.fillStyle=c;g.fillRect(x,z,w,h);}
-    rect('#5d7075',-55,-55,110,110);
-    for(let i=-55;i<55;i+=5.5){
-      rect('#394952',i,-55,.055,110);rect('#394952',-55,i,110,.055);
-    }
-    for(const x of railLines){
-      rect('#3d4a50',x-2.7,-55,5.4,110);
-      for(let z=-55;z<=55;z+=.95){
-        rect('#262d33',x-2,z,4,.48);rect('#685a4c',x-2,z,4,.34);
-      }
-      for(const sign of [-1,1]){
-        rect('#ffc458',x+sign*3.35,-55,.12,110);
-        rect('#22292f',x+sign*1.32-.18,-55,.36,110);
-        rect('#a8bdc1',x+sign*1.32-.08,-55,.16,110);
-      }
-    }
-    for(const sign of [-1,1]){
-      rect('#d4ded8',sign*4,-55,.13,110);
-      for(let z=-54;z<55;z+=4)rect('#aabdbd',sign*36,z,.22,2);
-    }
-    rect('#36434a',-55,-4.5,110,9);
-    for(const z of [-4.4,4.25])rect('#bacbc9',-55,z,110,.15);
-    for(let x=-54;x<55;x+=4)rect('#ffe19e',x,-.08,2,.16);
-    for(const x of railLines){
-      rect('#212d32',x-2.4,-4.5,4.8,9);
-      for(const sign of [-1,1]){
-        rect('#a8bdc1',x+sign*1.32-.08,-4.5,.16,9);
-        for(let i=0;i<9;i++){
-          g.save();g.translate(x+sign*3.05,i-4);g.rotate(.6);
-          rect('#ffd16a',-.59,-.22,1.18,.44);g.restore();
-        }
-      }
-    }
+    paintRails(g,rect,CLASSIC_RADIUS,railLines,[0]);
     for(const sign of [-1,1]){
       g.save();g.rotate(sign===1?0:Math.PI);
       g.fillStyle='#c1d3d6';g.textAlign='center';g.font='bold 1.15px monospace';
@@ -450,11 +459,18 @@ function buildRailYard(){
   floor.rotation.x=-Math.PI/2;floor.position.y=.035;floor.receiveShadow=true;
   worldGroup.add(floor);
   const rails=[],clamps=[];
-  for(const x of railLines){
+  const extended=ARENA>CLASSIC_RADIUS;
+  const runs=extended?[[4.5,63.5],[72.5,ARENA]]:[[4.5,CLASSIC_RADIUS]];
+  for(const x of extended?extendedRails:railLines){
     for(const side of [-1,1]){
       const rx=x+1.32*side;
-      for(const end of [-1,1])rails.push([rx,.088,end*29.75,.135,.09,50.5]);
-      for(let z=-54.8;z<55;z+=.95)if(Math.abs(z)>4.5)clamps.push([rx,.07,z,.39,.068,.16]);
+      for(const [start,end] of runs)for(const sign of [-1,1]){
+        rails.push([rx,.088,sign*(start+end)/2,.135,.09,end-start]);
+      }
+      // Extra sidings use painted ties to keep the instanced detail budget flat.
+      if(Math.abs(x)<CLASSIC_RADIUS){
+        for(let z=-54.8;z<55;z+=.95)if(Math.abs(z)>4.5)clamps.push([rx,.07,z,.39,.068,.16]);
+      }
     }
   }
   partsBatch(worldGroup,enamel(0xadb5b5,.38,.44),rails,false);
@@ -488,6 +504,108 @@ function buildRailYard(){
   }
 }
 
+// The central court keeps its original coordinates and seed stream. Eight
+// additional structures create a second route around each side, with a clear
+// perimeter for arrivals. The field randomizes these independently of the core.
+function buildOuterSectors(){
+  const rand=seededVisuals(state.seed^0x6ad47);
+  const yard=state.arena==='yard',depot=state.arena==='depot';
+  for(const side of [-1,1])for(const end of [-1,1]){
+    const put=(x,z,hw,hd,h)=>addBlocker(side*x,end*z,hw,hd,h,
+      yard?'freight':'building',null,{sector:true});
+    if(yard){
+      put(side===end?11:28,59.5,2,3.9,3.2);
+      put(63,side===end?30:16,2,5.8,3.2);
+    }else if(depot){
+      put(59,side===end?26:39,3.1,6.7,3.6);
+      put(side===end?39:26,59,6.7,3.1,3.6);
+    }else{
+      put(60+rand()*9,15+rand()*27,2.9,4.5,3.2+rand());
+      put(15+rand()*27,60+rand()*9,4.5,2.9,3.2+rand());
+    }
+  }
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(2*ARENA,2*ARENA),
+    terrainMaterial(sectorMap(),2*ARENA,.5));
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=.021;
+  floor.receiveShadow=true;
+  worldGroup.add(floor);
+}
+
+// Reuse one outer terrain texture and its half-metre surface mask on redeploy.
+// Both are generated from the same painted apron and road markings.
+let outerMap,outerKey,outerPaving;
+function sectorMap(){
+  const key=state.arena==='random'?'field-'+state.seed:state.arena;
+  if(outerKey===key)return outerMap;
+  outerKey=key;
+  const span=2*ARENA;
+  if(!outerMap){
+    outerMap=canvasTexture(1024,()=>{});
+    outerMap.encoding=THREE.sRGBEncoding;
+  }
+  const canvas=outerMap.image,g=canvas.getContext('2d');
+  g.clearRect(0,0,canvas.width,canvas.height);
+  g.save();
+  g.scale(canvas.width/span,canvas.height/span);g.translate(ARENA,ARENA);
+  function rect(color,x,z,w,d){
+    g.fillStyle=color;g.fillRect(x,z,w,d);
+  }
+  function line(points,width,color,dashes=[]){
+    g.beginPath();
+    for(const [x,z] of points)g.lineTo(x,z);
+    g.lineWidth=width;g.strokeStyle=color;g.setLineDash(dashes);g.stroke();
+  }
+  if(state.arena==='depot'){
+    const ring=[[0,-67],[60,-67],[67,-60],[67,60],[60,67],[-60,67],[-67,60],[-67,-60],[-60,-67],[0,-67]];
+    const roads=[ring,[[0,-67],[0,67]],[[-67,0],[67,0]]];
+    for(const [w,c] of [[8.8,'#99927b'],[8,'#515653']]){
+      for(const road of roads)line(road,w,c);
+    }
+    for(const road of roads)line(road,.19,'#dec689',[1.8,1.45]);
+    for(let j=0;j<4;j++){
+      g.save();g.rotate(j*Math.PI/2);
+      rect('#74786f',-6,-72,12,10);
+      g.font='bold 4.7px monospace';g.textAlign='center';g.fillStyle='#e3d9b8';
+      g.fillText(['N 07','E 07','S 07','W 07'][j],0,-65.7);
+      for(const side of [-1,1])for(let i=0;i<4;i++){
+        rect('#efb030',side*6-.12,-71+i*2,.28,1.25);
+        rect('#fbf0d8',side*4-.17,-61+i*1.65,.34,1);
+      }
+      g.restore();
+    }
+  }
+  if(state.arena==='yard')paintRails(g,rect,ARENA,extendedRails,outerCrossings);
+  for(const o of obstacles){
+    if(!o.sector)continue;
+    const {x,z,hw,hd}=o;
+    if(o.kind==='building'){
+      rect('#827b6b',x-hw-2,z-hd-2,hw*2+4,hd*2+4);
+      for(const side of [-1,1]){
+        for(let i=-5;i<=5;i++){
+          g.save();
+          if(hd>hw)g.translate(x+side*(hw+1),z+i);
+          else g.translate(x+i,z+side*(hd+1));
+          g.rotate(.74);rect('#e4af46',-.6,-.15,1.2,.3);g.restore();
+        }
+      }
+    }
+    rect('#10161f98',x-hw-.42,z-hd-.42,2*hw+.84,2*hd+.84);
+  }
+  // The higher Classic surface overlaps by one metre to hide mip seams.
+  const center=CLASSIC_RADIUS-1;
+  g.clearRect(-center,-center,2*center,2*center);
+  g.restore();
+  outerMap.needsUpdate=true;
+  if(state.arena==='yard')return outerMap;
+  const mask=document.createElement('canvas');
+  mask.width=mask.height=span*2;
+  const ctx=mask.getContext('2d');
+  ctx.drawImage(canvas,0,0,mask.width,mask.height);
+  outerPaving=ctx.getImageData(0,0,mask.width,mask.height).data;
+  return outerMap;
+}
+
 function resetWorld(){
   // Barrels may already be detached. Both meshes use only shared assets.
   disposeObj(worldGroup,[lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
@@ -511,6 +629,7 @@ function buildWorld(){
   else buildBuildings(range);
   buildRocks(range);
   buildBarrels(range);
+  if(ARENA>CLASSIC_RADIUS)buildOuterSectors();
   industrialDetail();
   rebuildProps();
 }

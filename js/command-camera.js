@@ -1,6 +1,6 @@
 'use strict';
 // North-up tactical view. Leave the driver's camera preset and settings intact.
-const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture}=(()=>{
+const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,commandGround}=(()=>{
   const arm=.22, fov=58, slope=Math.tan(fov*Math.PI/360);
   const goal={x:0,z:0,height:touchMode?37:45};
   const pointers=new Map();
@@ -52,9 +52,13 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture}
     const length=Math.hypot(1,arm),scale=height*length/(1-arm*ny);
     return {x:nx*scale,z:-ny*length*scale};
   }
+  function commandGround(x,y){
+    const at=offset(x,y,camera.position.y);
+    return {x:camTarget.x+at.x,z:camTarget.z+at.z};
+  }
   function pan(x,y,toX,toY,height){
     const before=offset(x,y,goal.height);
-    goal.height=clamp(height,19,54);
+    goal.height=clamp(height,19,72);
     const after=offset(toX,toY,goal.height);
     centerCommand(goal.x+before.x-after.x,goal.z+before.z-after.z);
   }
@@ -91,7 +95,58 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture}
     });
     if(inside.length)selectSquad(inside,p.shift);
   }
+  // Map taps jump to the requested area. Only a deliberate hold or right
+  // click sends units, and only after release inside the map.
+  const map=document.getElementById('minimap');
+  let press=null;
+  function cancelMapPress(){
+    if(!press)return;
+    const id=press.id;
+    press=null;
+    map.classList.remove('targeting');
+    if(map.hasPointerCapture(id))map.releasePointerCapture(id);
+  }
+  function mapPosition(e){
+    const rect=map.getBoundingClientRect(),span=ARENA*2+8;
+    const x=(e.clientX-rect.left-map.clientLeft)/map.clientWidth;
+    const z=(e.clientY-rect.top-map.clientTop)/map.clientHeight;
+    if(x<0 || x>1 || z<0 || z>1)return null;
+    return {x:(x-.5)*span,z:(z-.5)*span};
+  }
+  map.addEventListener('pointerdown',e=>{
+    if(!enabled())return;
+    e.preventDefault();
+    if(press || pointers.size || !e.isPrimary){clearCommandGesture();return;}
+    if(e.button!==0 && e.button!==2)return;
+    lastTap=null;
+    const hold=e.pointerType==='touch';
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,hold,time:e.timeStamp,right:e.button===2,drag:false};
+    map.setPointerCapture(e.pointerId);
+    if(hold && squad.selected.size)map.classList.add('targeting');
+  });
+  map.addEventListener('pointermove',e=>{
+    if(press?.id!==e.pointerId || !enabled())return;
+    if(!press.drag && Math.hypot(e.clientX-press.x,e.clientY-press.y)<8)return;
+    press.drag=true;
+    map.classList.remove('targeting');
+    const point=mapPosition(e);
+    if(point && !press.right)centerCommand(point.x,point.z);
+  });
+  map.addEventListener('pointerup',e=>{
+    if(press?.id!==e.pointerId)return;
+    const {drag,hold,time,right}=press;
+    cancelMapPress();
+    if(!enabled() || drag)return;
+    const point=mapPosition(e);
+    if(!point)return;
+    if(right || (hold && e.timeStamp-time>=420))orderSquad(point.x,point.z);
+    else centerCommand(point.x,point.z);
+  });
+  for(const type of ['pointercancel','lostpointercapture']){
+    map.addEventListener(type,e=>{if(press?.id===e.pointerId)cancelMapPress();});
+  }
   function clearCommandGesture(){
+    cancelMapPress();
     for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     pointers.clear();
     lastTap=null;
@@ -100,6 +155,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture}
   canvas.addEventListener('pointerdown',e=>{
     if(!enabled())return;
     e.preventDefault();
+    if(press){cancelMapPress();return;}
     const touch=e.pointerType==='touch',x=e.clientX,y=e.clientY;
     if(pointers.size && (!touch || pointers.size>=2 || !pointers.values().next().value.touch))return;
     const p={touch,x,y,x0:x,y0:y,button:e.button,shift:e.shiftKey,drag:false,
@@ -156,12 +212,12 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture}
       lastTap=p.shift?null:{unit:p.unit,time:e.timeStamp};
     }else if(p.button===0 || p.button===2){
       lastTap=null;
-      const at=offset(e.clientX,e.clientY,camera.position.y);
-      orderSquad(camTarget.x+at.x,camTarget.z+at.z);
+      const at=commandGround(e.clientX,e.clientY);
+      orderSquad(at.x,at.z);
     }
   });
   for(const type of ['pointercancel','lostpointercapture']){
     canvas.addEventListener(type,e=>{if(pointers.has(e.pointerId))clearCommandGesture();});
   }
-  return {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture};
+  return {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,commandGround};
 })();

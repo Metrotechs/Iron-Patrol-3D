@@ -1,0 +1,181 @@
+'use strict';
+// The squad shares explored ground. Sight of a moving contact is evaluated
+// separately, so terrain memory never displays the live positions of enemies.
+const recon=(()=>{
+  const range=27,side=2*COMMANDER_RADIUS;
+  const positions=Array.from({length:3},()=>new THREE.Vector2(999,999));
+  const lastStamp=positions.map(p=>p.clone());
+  let layer=null,history=null,terrain=null,stamp=null,nextSample=0;
+
+  function nearby(x,z,checkCover=false){
+    for(const unit of squad.units){
+      if(!unit.alive)continue;
+      const p=unit.pos;
+      if((x-p.x)**2+(z-p.z)**2<=range*range &&
+         (!checkCover || !losBlocked(p.x,p.z,x,z)))return true;
+    }
+    return false;
+  }
+  function canvas2d(width){
+    const sheet=document.createElement('canvas');
+    sheet.width=sheet.height=width;
+    return sheet.getContext('2d');
+  }
+  // One transparent draw after the world. In the overhead views a fine
+  // chart grid makes unexplored ground navigable without revealing cover.
+  function buildLayer(){
+    history=canvas2d(side*2);
+    terrain=canvas2d(300);
+    const r=(range+2)*2;
+    stamp=canvas2d(r*2);
+    const fade=stamp.createRadialGradient(r,r,r-7,r,r,r);
+    fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+    stamp.fillStyle=fade;
+    stamp.fillRect(0,0,2*r,2*r);
+    const memory=new THREE.CanvasTexture(history.canvas);
+    memory.generateMipmaps=false;
+    memory.minFilter=THREE.LinearFilter;
+    memory.flipY=false;
+    const mat=new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,depthTest:false,
+      uniforms:{memory:{value:memory},units:{value:positions},span:{value:side},
+        sight:{value:range},topDown:{value:1}},
+      vertexShader:`
+        varying vec2 ground;
+        void main(){
+          vec4 point=modelMatrix*vec4(position,1.);
+          ground=point.xz;
+          gl_Position=projectionMatrix*viewMatrix*point;
+        }`,
+      fragmentShader:`
+        varying vec2 ground;
+        uniform sampler2D memory;
+        uniform vec2 units[3];
+        uniform float span,sight,topDown;
+        void main(){
+          float dist=min(distance(ground,units[0]),min(distance(ground,units[1]),distance(ground,units[2])));
+          if(dist<sight-4.)discard;
+          float veil=smoothstep(sight-4.,sight+2.,dist);
+          vec2 uv=ground/span+.5;
+          float edge=max(abs(ground.x),abs(ground.y))-.5*span;
+          float seen=texture2D(memory,uv).a*(1.-smoothstep(0.,4.,edge));
+          vec2 cell=abs(fract(ground/10.+.5)-.5)*10.;
+          float grid=1.-smoothstep(.02,.14,min(cell.x,cell.y));
+          float crossMark=1.-smoothstep(.1,.7,max(cell.x,cell.y));
+          float ink=grid*(.32+.68*crossMark)*(1.-smoothstep(0.,1.,edge));
+          vec3 dark=vec3(.004,.012,.018)+vec3(.026,.061,.074)*ink;
+          float strength=mix(1.,.67,seen);
+          gl_FragColor=vec4(dark,veil*strength*topDown);
+          #include <encodings_fragment>
+        }`
+    });
+    layer=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat);
+    layer.name='Exploration';
+    layer.rotation.x=-Math.PI/2;
+    layer.position.y=.12;
+    layer.renderOrder=1000;
+    scene.add(layer);
+  }
+  // Roads and permanent cover are drawn once per map. A destination-in
+  // mask clips this chart to the explored portion in drawMap().
+  function buildChart(){
+    const g=terrain,k=300/side;
+    g.setTransform(k,0,0,k,150,150);
+    g.fillStyle='#1b3138';g.fillRect(-ARENA,-ARENA,side,side);
+    function line(x,z,x2,z2,width,color){
+      g.strokeStyle=color;g.lineWidth=width;
+      g.beginPath();g.moveTo(x,z);g.lineTo(x2,z2);g.stroke();
+    }
+    const road='#3a5358';
+    if(state.arena==='depot'){
+      g.lineWidth=6;g.strokeStyle=road;
+      g.strokeRect(-67,-67,134,134);g.strokeRect(-21,-16,42,32);
+      line(-67,0,67,0,6,road);line(0,-67,0,67,6,road);
+    }else if(state.arena==='yard'){
+      for(const x of extendedRails)line(x,-ARENA,x,ARENA,2.7,road);
+      for(const z of outerCrossings)line(-ARENA,z,ARENA,z,6,road);
+    }
+    for(const o of obstacles){
+      if(o.kind==='wall' || o.barrel || !o.block)continue;
+      g.fillStyle=o.kind==='rock'?'#697878':'#85959a';
+      g.fillRect(o.x-o.hw,o.z-o.hd,o.hw*2,o.hd*2);
+    }
+  }
+  function reset(active){
+    if(!active){
+      if(layer){
+        scene.remove(layer);
+        layer.geometry.dispose();
+        layer.material.uniforms.memory.value.dispose();
+        layer.material.dispose();
+        layer=history=stamp=terrain=null;
+      }
+      return;
+    }
+    if(!layer)buildLayer();
+    history.clearRect(0,0,side*2,side*2);
+    for(const p of lastStamp)p.set(999,999);
+    nextSample=0;
+    buildChart();
+  }
+  function update(){
+    const sample=state.time>=nextSample;
+    let changed=false;
+    for(const unit of squad.units){
+      const i=unit.id-1,p=positions[i];
+      if(!unit.alive){p.set(999,999);continue;}
+      p.set(unit.pos.x,unit.pos.z);
+      if(!sample || lastStamp[i].distanceToSquared(p)<.16)continue;
+      lastStamp[i].copy(p);
+      const r=stamp.canvas.width/2;
+      history.drawImage(stamp.canvas,Math.round(p.x*2)+side-r,Math.round(p.y*2)+side-r);
+      changed=true;
+    }
+    if(sample)nextSample=state.time+.1;
+    if(changed)layer.material.uniforms.memory.value.needsUpdate=true;
+    for(const e of enemies){
+      // Once a warning starts, retain its telegraph until the pattern ends.
+      e.mesh.visible=nearby(e.x,e.z,true) || bossAttacking(e);
+    }
+    for(const item of pickups)item.mesh.visible=nearby(item.x,item.z);
+  }
+  function prepare(height){
+    // At driving height, use distance fog so the veil has no visible horizon.
+    // Visibility of units and minimap contacts always comes from squad sight.
+    const blend=squad.command?1:clamp((height-11)/7,0,1);
+    layer.visible=blend>0;
+    layer.material.uniforms.topDown.value=blend;
+    if(blend<1){
+      const fog=scene.fog;
+      fog.near=lerp(Math.min(fog.near,17),fog.near,blend);
+      fog.far=lerp(Math.min(fog.far,38),fog.far,blend);
+    }
+  }
+  function drawMap(g,X,Z,k){
+    const start=X(-ARENA),w=side*k;
+    g.save();
+    g.drawImage(terrain.canvas,start,start,w,w);
+    g.globalCompositeOperation='destination-in';
+    g.drawImage(history.canvas,start,start,w,w);
+    g.globalCompositeOperation='destination-over';
+    g.fillStyle='#0a1920';g.fillRect(0,0,150,150);
+    g.globalCompositeOperation='source-over';
+    g.strokeStyle='#92afbb38';g.lineWidth=.6;
+    g.beginPath();
+    for(let a=-60;a<=60;a+=20){
+      g.moveTo(X(a),start);g.lineTo(X(a),start+w);
+      g.moveTo(start,Z(a));g.lineTo(start+w,Z(a));
+    }
+    g.stroke();g.strokeRect(start,start,w,w);
+    g.beginPath();g.rect(start,start,w,w);g.clip();
+    g.beginPath();
+    for(const unit of squad.units){
+      if(!unit.alive)continue;
+      const x=X(unit.pos.x),y=Z(unit.pos.z);
+      g.moveTo(x+range*k,y);g.arc(x,y,range*k,0,TAU);
+    }
+    g.fillStyle='#9edbd02b';g.fill();
+    g.restore();
+  }
+  return {reset,update,prepare,nearby,drawMap,range};
+})();

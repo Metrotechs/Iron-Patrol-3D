@@ -25,6 +25,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <div id="orderHint" aria-live="polite"></div>
   <div id="squadRoster"></div>
   <button type="button" id="commandAll" title="Select the full squad (F)">All<kbd>F</kbd></button>
+  <button type="button" id="commandFormation" title="Change formation for your next order (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span>Line</span><kbd>G</kbd></button>
   <button type="button" id="commandHalt" title="Stop selected tanks (H)">Hold<kbd>H</kbd></button>
   <button type="button" id="commandSwitch"><svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17M16 5v17"/></svg>
@@ -53,7 +54,8 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <div id="scorenum">0</div>
   <div class="small">KILLS <span id="killnum">0</span></div>
 </div>
-<canvas id="minimap" width="150" height="150"></canvas>
+<canvas id="minimap" width="150" height="150" aria-label="Battlefield map"></canvas>
+<div id="mapGuide" aria-hidden="true"></div>
 <div id="reload"><output id="frameStats" aria-live="off" hidden></output><span class="lbl" id="lblLoadout">MAIN GUN</span><div class="bar"><div id="reloadfill"></div></div></div>
 <div id="hint"><kbd>P</kbd> <span>Pause<span class="hintExtra"> &amp; settings</span></span> <kbd>M</kbd> <span id="muteState">Mute</span> <kbd>C</kbd> Camera</div>
 <div id="cameraToast" role="status" hidden></div>
@@ -162,7 +164,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         Commander</span></label>
     </fieldset>
     <p class="modeNote classicOnly">Upgrade every three waves. Face a boss every five.</p>
-    <p class="modeNote commandOnly">Lead three tanks. Switch to driving any of them.</p>
+    <p class="modeNote commandOnly">Explore larger maps. Lead three tanks or drive one.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
@@ -304,8 +306,10 @@ if(!window.THREE){
 <script src="js/command-camera.js"></script>
 <script src="js/waves.js"></script>
 <script src="js/armory.js"></script>
+<script src="js/recon.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/upgrades.js"></script>
+<script src="js/navigation.js"></script>
 <script src="js/squad.js"></script>
 <script src="js/command-hud.js"></script>
 <script src="js/flow.js"></script>

@@ -55,8 +55,18 @@ function setAtmosphere(){
   });
   updateWeather(0);
 }
+// Keep the same precipitation density and draw budget in both modes. Wrap
+// particles in world space as the camera approaches an expanded map edge.
+const weatherCenter=new THREE.Vector2();
+function wrapWeather(value,center){
+  if(value<center-60)return value+120;
+  if(value>center+60)return value-120;
+  return value;
+}
 function updateWeather(dt){
   weatherClock.value+=dt;
+  const shift=Math.max(0,ARENA-60);
+  weatherCenter.set(clamp(camTarget.x,-shift,shift),clamp(camTarget.z,-shift,shift));
   if(graphics.weather==='cycle'){
     updateDayCycle(state.mode==='menu'?weatherClock.value+43:state.time);
   }
@@ -72,8 +82,8 @@ function updateWeather(dt){
       const length=.58+(i%17)*.055;
       drops[i+1]-=dt*(23+length*6);
       if(drops[i+1]<0){drops[i+1]+=22;drops[i]=weatherRandom()*120-60;}
-      drops[i]-=dt*8;
-      if(drops[i]<-60)drops[i]+=120;
+      drops[i]=wrapWeather(drops[i]-dt*8,weatherCenter.x);
+      drops[i+2]=wrapWeather(drops[i+2],weatherCenter.y);
       drops[i+3]=drops[i]+length*.28;drops[i+4]=drops[i+1]+length;
       drops[i+5]=drops[i+2]-length*.16;
     }
@@ -81,7 +91,8 @@ function updateWeather(dt){
   }
   if(wind.visible)wind.children.forEach((m,i)=>{
     m.position.x+=dt*(graphics.weather==='dust'?6:1.2)*(1+i%4*.16);
-    if(m.position.x>60)m.position.x-=120;
+    m.position.x=wrapWeather(m.position.x,weatherCenter.x);
+    m.position.z=wrapWeather(m.position.z,weatherCenter.y);
   });
 }
 

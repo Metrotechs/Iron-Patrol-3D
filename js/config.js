@@ -6,7 +6,8 @@
 const touchMode=matchMedia('(pointer: coarse)').matches ||
   (navigator.maxTouchPoints>0 && !matchMedia('(pointer: fine)').matches);
 document.body.classList.toggle('touch',touchMode);
-const ARENA = 55;              // half-size of playable area
+const CLASSIC_RADIUS=55, COMMANDER_RADIUS=82;
+let ARENA=CLASSIC_RADIUS; // world half-size, chosen before building each map
 const TANK_R = 1.35;           // collision radius
 const mixChannels=['music','effects','engine','ambience'];
 const settings={music:75,effects:100,engine:70,ambience:60,reducedShake:false};

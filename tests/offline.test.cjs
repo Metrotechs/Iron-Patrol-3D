@@ -149,5 +149,12 @@ test('a nested installation updates between runs and can launch offline',async t
   assert.deepEqual(await offline.evaluate(()=>[squad.command,player.id,window.__errors]),[false,2,[]]);
   await offline.tap('#commandSwitch');
   assert.equal(await offline.isVisible('#commandAll'),true);
+  await offline.tap('#commandAll');
+  await offline.tap('#commandFormation');
+  assert.deepEqual(await offline.evaluate(()=>{
+    const moved=orderSquad(0,-65);
+    return [ARENA,squad.formation,moved,squad.units.every(u=>u.order?.route.length),
+      !!scene.getObjectByName('Exploration'),window.__errors];
+  }),[82,'column',true,true,true,[]]);
   assert.deepEqual(errors,[]);
 });

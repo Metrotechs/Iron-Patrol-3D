@@ -60,7 +60,7 @@ function updateMinimap(){
   const tick=Math.floor(state.time*15);
   const sameItems=mapSample.ground===groundMesh.id && mapSample.enemies===enemies.length &&
     mapSample.pickups===pickups.length && mapSample.lastPickup===pickups.at(-1) &&
-    mapSample.mode===cameraRig.mode;
+    mapSample.mode===cameraRig.mode && mapSample.command===squad.command && mapSample.focus===player;
   if(sameItems && mapSample.tick===tick)return;
   mapSample.tick=tick;
   // A quiet intermission may only change when a barrel disappears.
@@ -70,6 +70,7 @@ function updateMinimap(){
     if(!squad.active && sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
        mapSample.h===player.h && mapSample.barrels===liveBarrels && mapSample.yaw===cameraRig.yaw)return;
   }
+  mapSample.command=squad.command;mapSample.focus=player;
   mapSample.mode=cameraRig.mode;mapSample.yaw=cameraRig.yaw;
   mapSample.ground=groundMesh.id;
   mapSample.enemies=enemies.length;
@@ -83,17 +84,21 @@ function drawMinimap(){
   const W=150, sc=W/(ARENA*2+8);
   const X=x=>(x+ARENA+4)*sc, Z=z=>(z+ARENA+4)*sc;
   mm.clearRect(0,0,W,W);
+  if(squad.active)recon.drawMap(mm,X,Z,sc);
   for(const o of obstacles){
     if(!o.alive) continue;
     if(o.kind==='wall') continue;
+    if(squad.active && (!o.barrel || !recon.nearby(o.x,o.z)))continue;
     mm.fillStyle = o.barrel? '#c05038' : (o.kind==='building'? '#585f6a':'#6a7078');
     mm.fillRect(X(o.x-o.hw),Z(o.z-o.hd),o.hw*2*sc,o.hd*2*sc);
   }
   for(const p of pickups){
+    if(squad.active && !p.mesh.visible)continue;
     mm.fillStyle='#57d06b';
     mm.fillRect(X(p.x)-2,Z(p.z)-2,4,4);
   }
   for(const e of enemies){
+    if(squad.active && !e.mesh.visible)continue;
     mm.fillStyle=e.role==='elite'?bossAccent(e):e.role==='rival'?'#51ecff':e.heavy?'#ff4030':'#e07050';
     mm.beginPath(); mm.arc(X(e.x),Z(e.z),e.heavy?3.4:2.6,0,TAU); mm.fill();
     if(bossAttacking(e)){
@@ -165,7 +170,8 @@ function hideCue(){
 function updateEncounter(){
   if(cue){
     const q=cue.target;
-    if(q.dead || q.alive===false || state.time>=cue.until) hideCue();
+    if(q.dead || q.alive===false || state.time>=cue.until)hideCue();
+    else if(squad.active && !recon.nearby(q.x,q.z,true))hudHidden(entryCue,true);
     else{
       const overhead=cameraRig.mode==='overhead',scale=q.scale || .55;
       const depth=projectContact(q.x,1,overhead?q.z-1.85*scale:q.z);
@@ -177,7 +183,7 @@ function updateEncounter(){
       }
     }
   }
-  const boss=state.mode!=='perk' && enemies.find(e=>e.role==='elite' && !e.dead);
+  const boss=state.mode!=='perk' && enemies.find(e=>e.role==='elite' && !e.dead && (!squad.active || e.mesh.visible));
   hudHidden(elitePanel,!boss);
   if(boss)updateBossPanel(boss);
   if(touchMode)hudHidden(touchRepair,!state.reserve || (squad.command && !squad.selected.size));
@@ -287,7 +293,7 @@ function updateWarnings(){
   let closest=null,best=Infinity;
   const outside=[];
   if(player.alive && state.mode!=='perk') for(const e of enemies){
-    if(e.dead)continue;
+    if(e.dead || (squad.active && !e.mesh.visible))continue;
     const dx=e.x-player.pos.x,dz=e.z-player.pos.z,d=Math.hypot(dx,dz);
     const urgent=bossAttacking(e);
     const depth=projectContact(e.x,1,e.z);
@@ -356,7 +362,7 @@ function updateWarnings(){
 }
 let armorPaint='';
 function updateHUD(){
-  if(squad.active)updateCommandHUD();
+  if(squad.active){recon.update();updateCommandHUD();}
   updateEncounter();
   updateWarnings();
   hudText(healthText,Math.ceil(player.hp));

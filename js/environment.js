@@ -61,17 +61,18 @@ function makeSnow(){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(data,3));
   const mat=new THREE.ShaderMaterial({
-    uniforms:{weatherClock},transparent:true,depthWrite:false,
+    uniforms:{weatherClock,weatherCenter:{value:weatherCenter}},transparent:true,depthWrite:false,
     vertexShader:`
       uniform float weatherClock;
+      uniform vec2 weatherCenter;
       varying float opacity;
       void main(){
         float weight=fract(position.x*73.83+position.z*19.7);
         float drift=weatherClock*(.74+.35*weight);
         vec3 p=position;
         p.y=mod(p.y-drift*(2.1+weight),24.);
-        p.x=mod(p.x+62.-drift*1.81,124.)-62.+sin(drift*1.6+p.z)*.48;
-        p.z+=cos(drift+p.x)*.54;
+        p.x=mod(p.x+62.-weatherCenter.x-drift*1.81,124.)-62.+weatherCenter.x+sin(drift*1.6+p.z)*.48;
+        p.z=mod(p.z+62.-weatherCenter.y,124.)-62.+weatherCenter.y+cos(drift+p.x)*.54;
         vec4 eye=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;
         gl_PointSize=clamp((72.+weight*90.)/max(1.,-eye.z),1.8,8.);

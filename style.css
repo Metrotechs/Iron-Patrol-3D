@@ -659,7 +659,15 @@ body:has(#perks.show) :is(#elite,#warnings,#entryCue){display:none}
 /* Squad controls */
 #commandOverlay{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 body.commanding #game,body.commanding #minimap{cursor:crosshair;pointer-events:auto}
-body.commanding #game{touch-action:none}
+body.commanding :is(#game,#minimap){touch-action:none;-webkit-touch-callout:none}
+body.commanding{--map-size:clamp(164px,23vh,200px)}
+body.commanding #minimap{width:var(--map-size);height:var(--map-size);border-color:#cfeae67a}
+#mapGuide{
+  position:fixed;pointer-events:none;display:none;z-index:10;text-align:center;
+  font:600 12px/22px var(--mono);width:var(--map-size);background:#09151bf0;color:#d5e3e3;
+  border:1px solid #c3e5ed44;border-bottom:none;right:18px;bottom:calc(18px + var(--map-size))
+}
+body.commanding #commandDock:not([hidden]) ~ #mapGuide{display:block}
 body.commanding :is(#hint,#reload,#hitArc,#cross),body.touch.commanding #touchControls :is(.stick,#touchCamera){display:none}
 #commandDock{
   position:fixed;z-index:14;bottom:18px;left:50%;transform:translateX(-50%);display:flex;
@@ -684,16 +692,38 @@ body.commanding :is(#hint,#reload,#hitArc,#cross),body.touch.commanding #touchCo
 #squadRoster button[aria-pressed="true"]{border-color:var(--unit);background:color-mix(in srgb,var(--unit) 18%,#0d1c21)}
 #squadRoster button i{position:absolute;bottom:0;left:0;height:4px;background:var(--unit)}
 #squadRoster b{font-size:17px;color:var(--unit)}
+#commandDock #commandAll{min-width:44px}
+#commandDock #commandFormation{--unit:var(--accent);width:143px}
+#commandDock #commandFormation svg{width:24px;height:24px}
 #commandDock button:hover{border-color:white}
 #commandDock button:disabled{opacity:.45;cursor:default}
 #commandDock #commandSwitch{background:var(--accent);color:var(--ink);clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
 #commandSwitch kbd{color:inherit;border-color:#33412688}
 #commandSwitch svg{fill:none;stroke:currentColor;stroke-width:2;width:21px}
-body.commanding #commandSwitch svg,body:not(.commanding) :is(#commandAll,#commandHalt,#squadRoster,#orderHint){display:none!important}
+body.commanding #commandSwitch svg,body:not(.commanding) :is(#commandAll,#commandHalt,#commandFormation,#squadRoster,#orderHint){display:none!important}
 body:not(.commanding) #commandDock{left:18px;bottom:74px;transform:none;padding:0;border:none}
 body:not(.commanding) #commandSwitch{min-height:43px}
 #exitPatrol{margin:0 0 0 15px;font:700 14px var(--mono);min-height:44px;padding:0 12px;border:1px solid var(--line);text-transform:uppercase}
 #exitPatrol[data-confirm]{border-color:var(--gold);color:var(--gold)}
+body.touch.commanding{
+  --map-size:clamp(96px,min(17vw,29vh),156px);
+  --panels-left:calc(var(--inset-l) + clamp(160px,22vw,208px) + 6px);
+  --panels-right:calc(var(--inset-r) + 146px + var(--map-size))
+}
+body.touch.commanding :is(#elite,#announce),body.touch.commanding #elite:not([hidden]) ~ #announce{
+  left:calc((100vw + var(--panels-left) - var(--panels-right))/2);
+  max-width:calc(100vw - var(--panels-left) - var(--panels-right))
+}
+body.touch.commanding #mapGuide{
+  right:calc(var(--inset-r) + 50px);bottom:auto;top:calc(var(--inset-t) + var(--map-size));
+  font-size:11px;line-height:18px;border-top:none;border-bottom:1px solid #c3e5ed44
+}
+body.touch.commanding #minimap.targeting ~ #mapGuide:after{
+  content:"";position:absolute;bottom:0;left:0;width:100%;height:3px;
+  background:var(--accent);transform-origin:left;animation:aimMap .42s linear
+}
+@keyframes aimMap{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+body.touch #commandDock #commandFormation{width:106px}
 body.touch #commandDock{bottom:var(--inset-b);gap:5px;padding:4px;font-size:13px}
 body.touch #commandDock kbd{display:none}
 body.touch #commandDock button{min-height:44px;padding:4px 12px}
@@ -703,19 +733,46 @@ body.touch #squadRoster b{font-size:15px}
 body.touch #orderHint{padding:3px 10px;font-size:12px}
 body.touch:not(.commanding) #commandDock{left:50%;bottom:calc(var(--inset-b) + 35px);padding:0;transform:translateX(-50%)}
 body.touch.commanding #touchControls #touchRepair{left:var(--inset-l);bottom:calc(var(--inset-b) + 60px)}
-@media(max-width:1050px){
+@media(max-width:1190px){
   #commandDock button{padding:5px 8px}
   #squadRoster button{min-width:76px}
   #commandDock kbd{display:none}
-  body:not(.touch).commanding #minimap{width:110px;height:110px}
+  #commandDock #commandFormation{width:105px}
+  body:not(.touch).commanding{--map-size:150px}
+}
+@media(max-width:980px){
+  body:not(.touch).commanding{--map-size:clamp(122px,30vh,150px)}
+  body:not(.touch).commanding #minimap{bottom:116px}
+  body:not(.touch).commanding #mapGuide{bottom:calc(116px + var(--map-size));font-size:10px}
+  body:not(.touch).commanding #topright{padding:7px 10px}
+  body:not(.touch).commanding :is(#elite,#announce){
+    top:18px;left:calc(50% + 50px);transform:translateX(-50%);right:auto;max-width:calc(100vw - 434px);
+    padding:7px 10px;letter-spacing:.02em
+  }
+  body:not(.touch).commanding #elite:not([hidden]) ~ #announce{top:80px}
+}
+@media(max-width:980px) and (max-height:370px){
+  body:not(.touch).commanding #topright{top:8px;display:flex;align-items:center;justify-content:space-between}
+  body:not(.touch).commanding #topright .small:last-child{display:none}
+  body:not(.touch).commanding #scorenum{font-size:19px}
+  body:not(.touch).commanding #commandDock{bottom:8px}
+}
+@media(max-width:560px){
+  body.touch.commanding{--panels-right:calc(var(--inset-r) + 56px + var(--map-size))}
+  body.touch.commanding #topright{right:auto;left:var(--inset-l);top:calc(var(--inset-t) + 61px)}
 }
 @media(orientation:landscape) and (max-height:550px){
   body.touch.squadRun #pausedTag #resume{margin-right:48%;letter-spacing:0}
   body.touch #pausedTag #exitPatrol{grid-area:resume;justify-self:end;margin:0;width:45%;padding:0 3px;font-size:12px}
 }
-@media(max-width:680px){
-  body.touch #commandDock button{padding:4px 7px}
-  body.touch #squadRoster button{min-width:58px}
-  body.touch #squadRoster svg{display:none}
+@media(max-width:720px){
+  body:not(.touch).commanding #elite>div:first-child{flex-direction:column;align-items:center;font-size:11px}
+  body:not(.touch).commanding #anntitle{font-size:15px}
+  body:not(.touch).commanding #annsub{font-size:11px}
+  #commandDock button,body.touch #commandDock button{padding:4px 7px}
+  #squadRoster button,body.touch #squadRoster button{min-width:58px}
+  #squadRoster svg,body.touch #squadRoster svg{display:none}
   body.touch:not(.commanding) #commandSwitch{font-size:12px}
+  #commandDock #commandFormation,body.touch #commandDock #commandFormation{width:67px;flex-direction:column;gap:0;padding-block:1px;font-size:11px}
+  #commandDock #commandFormation svg{width:22px;height:22px}
 }

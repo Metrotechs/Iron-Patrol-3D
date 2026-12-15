@@ -17,6 +17,7 @@ function resetSquad(){
 }
 function deploySquad(){
   squad.active=squad.command=true;
+  squad.formation='line';
   for(const side of [-1,1]){
     const unit=createPatrolUnit(squad.units.length+1,side*4.4,-2.5);
     if(!openPoint(unit.pos.x,unit.pos.z,TANK_R))unit.pos.set(side*3.4,0,0);
@@ -101,35 +102,98 @@ function patrolTarget(e){
   return best;
 }
 
-// Spread destinations over free ground around the click. Reuse the game's
-// existing obstacle-corner detour, with no precomputed routes or formations.
-function orderSquad(x,z){
-  if(!squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return;
-  const pending=Array.from(squad.selected);
-  const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.pos);
-  const slots=[];
-  const edge=ARENA-TANK_R-.1;
-  x=clamp(x,-edge,edge);z=clamp(z,-edge,edge);
-  for(let ring=0;ring<=4 && slots.length<pending.length;ring++){
-    const count=ring?ring*8:1;
-    for(let j=0;j<count && slots.length<pending.length;j++){
-      const a=(j%2?Math.PI:0)+Math.floor(j/2)*TAU/count;
-      const spot={x:x+Math.cos(a)*ring*3.8,z:z+Math.sin(a)*ring*3.8};
-      if(!openPoint(spot.x,spot.z,TANK_R+.04) ||
-        occupied.some(q=>Math.hypot(spot.x-q.x,spot.z-q.z)<3.25))continue;
-      slots.push(spot);occupied.push(spot);
+function setFormation(name){
+  if(!squad.command || !['line','column','wedge'].includes(name))return;
+  squad.formation=name;
+  syncCommandControls();
+}
+
+// Specify each position relative to the direction of travel. Resolve all
+// slots together where possible, so a click beside a wall keeps the shape.
+function formationSlots(units,x,z){
+  const n=units.length;
+  const dx=x-units.reduce((s,u)=>s+u.pos.x,0)/n;
+  const dz=z-units.reduce((s,u)=>s+u.pos.z,0)/n;
+  const heading=Math.hypot(dx,dz)>.1?Math.atan2(dx,dz):units[0].h;
+  const sx=Math.sin(heading),sz=Math.cos(heading);
+  const slots=units.map((_,i)=>{
+    const offset=(i-(n-1)/2)*3.9;
+    let side=offset,forward=0;
+    if(squad.formation==='column'){
+      side=0;forward=offset;
+    }else if(squad.formation==='wedge'){
+      if(n===3)forward=i===1?2.4:-1.2;
+      if(n===2){side=offset*.78;forward=side;}
+    }
+    return {x:x+side*sz+forward*sx,z:z-side*sx+forward*sz};
+  });
+  const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.order || u.pos);
+  const fits=p=>openPoint(p.x,p.z,TANK_R+.055) &&
+    occupied.every(o=>Math.hypot(o.x-p.x,o.z-p.z)>3.25);
+  function nearest(group,limit){
+    if(group.every(fits))return group;
+    for(let step=1;step<=limit;step++){
+      const radius=step*.8;
+      for(let j=0;j<step*8;j++){
+        const a=heading+j*TAU/(step*8),ox=Math.sin(a)*radius,oz=Math.cos(a)*radius;
+        const moved=group.map(p=>({x:p.x+ox,z:p.z+oz}));
+        if(moved.every(fits))return moved;
+      }
+    }
+    return null;
+  }
+  const group=nearest(slots,6);
+  if(group)return group;
+  // Tight spaces: fit individual positions on nearby free ground.
+  const result=[];
+  for(const slot of slots){
+    const free=nearest([slot],18);
+    if(!free)return null;
+    result.push(free[0]);occupied.push(free[0]);
+  }
+  return result;
+}
+
+// For up to three units try all assignments. Minimizing squared travel
+// distances avoids needless crossings and leaves the closest stops to the rear.
+function assignSlots(units,slots){
+  let cost=Infinity,best;
+  const picked=[];
+  function assign(sum){
+    if(sum>=cost)return;
+    if(picked.length===units.length){
+      cost=sum;
+      best=picked.slice();
+      return;
+    }
+    const p=units[picked.length].pos;
+    for(const q of slots){
+      if(picked.includes(q))continue;
+      picked.push(q);
+      assign(sum+(q.x-p.x)**2+(q.z-p.z)**2);
+      picked.pop();
     }
   }
-  // Let trailing units take the closest free stops before the leaders.
-  const distanceLeft=u=>Math.hypot(x-u.pos.x,z-u.pos.z);
-  pending.sort((a,b)=>distanceLeft(b)-distanceLeft(a));
-  for(const unit of pending){
-    if(!slots.length)break;
-    const distance=q=>Math.hypot(q.x-unit.pos.x,q.z-unit.pos.z);
-    slots.sort((a,b)=>distance(a)-distance(b));
-    unit.order={...slots.shift(),via:null,check:0};
+  assign(0);
+  return best;
+}
+function orderSquad(x,z){
+  if(!squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return;
+  const units=Array.from(squad.selected);
+  const edge=ARENA-TANK_R-.1;
+  const slots=formationSlots(units,clamp(x,-edge,edge),clamp(z,-edge,edge));
+  const goals=slots && assignSlots(units,slots);
+  const paths=goals && units.map((u,i)=>patrolRoutes.plan(u.pos,goals[i]));
+  if(!paths || paths.some(p=>!p)){
+    commandFeedback('No route',units.length);
+    return false;
   }
-  commandFeedback('Moving',pending.length);
+  const version=patrolRoutes.version();
+  for(const [i,unit] of units.entries()){
+    unit.order={...goals[i],route:paths[i],version,check:.32,best:Infinity,stalled:0,retries:0};
+  }
+  commandFeedback('Moving',units.length);
+  return true;
 }
 function haltSquad(){
   for(const unit of squad.selected)unit.order=null;
@@ -145,7 +209,7 @@ function approachHeading(unit,point){
   const sx=dx/length,sz=dz/length;
   let nearest=Math.min(length,5.5),adjusted=heading;
   for(const other of squad.units){
-    if(other===unit || !other.alive)continue;
+    if(other===unit || !other.alive || (unit.order.bypass && !other.order))continue;
     const ox=other.pos.x-x,oz=other.pos.z-z;
     const ahead=ox*sx+oz*sz,side=ox*sz-oz*sx;
     if(ahead<=0 || ahead>=nearest || Math.abs(side)>=2*TANK_R+.12)continue;
@@ -161,30 +225,68 @@ function approachHeading(unit,point){
   }
   return adjusted;
 }
+function nextPoint(unit,goal,dt){
+  const p=unit.pos,route=goal.route;
+  if(Math.hypot(goal.x-p.x,goal.z-p.z)<.34){
+    unit.order=null;
+    return null;
+  }
+  const distance=Math.hypot(route[0].x-p.x,route[0].z-p.z);
+  goal.check-=dt;
+  if(route.length>1 && (distance<.44 || (!goal.bypass && (distance<2.2 || goal.check<=0) &&
+    patrolRoutes.visible(p,route[1],TANK_R+.02))))route.shift();
+  if(goal.check>0)return route[0];
+  goal.check=.32;
+  const version=patrolRoutes.version();
+  // Count travel remaining along the full path. A tiny loop between two
+  // replanned corners must not repeatedly reset the progress watchdog.
+  let left=0,from=p;
+  for(const q of route){left+=Math.hypot(q.x-from.x,q.z-from.z);from=q;}
+  if(left<goal.best-.2){
+    goal.best=left;
+    goal.stalled=0;
+  }else goal.stalled++;
+  const stuck=goal.stalled>=4;
+  if(!stuck && goal.version===version && patrolRoutes.visible(p,route[0],TANK_R))return route[0];
+  const parked=[];
+  if(stuck){
+    goal.retries++;
+    goal.best=Infinity;
+    goal.stalled=0;
+  }
+  if(stuck || goal.bypass){
+    for(const other of squad.units){
+      if(other.alive && unit!==other && (!other.order || goal.retries>1)){
+        parked.push({x:other.pos.x,z:other.pos.z,hw:TANK_R,hd:TANK_R});
+      }
+    }
+  }
+  let updated=null;
+  if(goal.retries<=3 && openPoint(goal.x,goal.z,TANK_R)){
+    updated=patrolRoutes.plan(p,goal,TANK_R,parked);
+    goal.bypass=!!updated && parked.length>0;
+    // A moving teammate may temporarily seal a narrow entrance.
+    if(!updated && parked.length)updated=patrolRoutes.plan(p,goal);
+  }
+  if(!updated){
+    unit.order=null;
+    if(squad.command)commandFeedback('Route blocked',1);
+    return null;
+  }
+  goal.route=updated;goal.version=version;
+  return updated[0];
+}
 function driveOrder(unit,dt){
   const p=unit.pos,goal=unit.order;
   const x=p.x,z=p.z;
   let speed=0;
-  if(goal){
-    const remaining=Math.hypot(goal.x-x,goal.z-z);
-    if(remaining<.36)unit.order=null;
-    else{
-      goal.check-=dt;
-      if(goal.via && Math.hypot(goal.via.x-x,goal.via.z-z)<.45){
-        goal.via=null;goal.check=0;
-      }
-      if(goal.check<=0){
-        const blocked=obstacles.some(o=>o.alive && o.block && o.kind!=='wall' &&
-          segmentHitsBox(x,z,goal.x,goal.z,o,TANK_R));
-        goal.via=blocked?detour({x,z,scale:1},goal):null;
-        goal.check=.65;
-      }
-      const point=goal.via || goal;
-      const turn=angDiff(unit.h,approachHeading(unit,point));
-      const step=dt*(state.perk==='handling'?5.6:4);
-      unit.h+=clamp(turn,-step,step);
-      speed=Math.min(7.4*speedBonus(),remaining*4)*Math.max(0,Math.cos(turn));
-    }
+  const point=goal && nextPoint(unit,goal,dt);
+  if(point){
+    const turn=angDiff(unit.h,approachHeading(unit,point));
+    const step=dt*(state.perk==='handling'?5.6:4);
+    unit.h+=clamp(turn,-step,step);
+    const remaining=Math.hypot(point.x-x,point.z-z);
+    speed=Math.min(7.4*speedBonus(),remaining*5)*Math.max(0,Math.cos(turn));
   }
   unit.vel.set(Math.sin(unit.h)*speed,0,Math.cos(unit.h)*speed);
   p.addScaledVector(unit.vel,dt);

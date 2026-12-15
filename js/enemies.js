@@ -87,7 +87,7 @@ function spawnEnemy(wave,role,position){
     cd:rnd(.8,2), cdMax:heavy?1.9:rnd(1.3,2.1),
     dmg:elite?boss.damage:heavy?20:rival?8:11,
     strafe:Math.random()<.5?-1:1, strafeT:rival?0.7:rnd(1,3),
-    waypoint:null, routeT:0, wait:0, visibleTime:0, dustT:0,
+    waypoint:null, routeT:0, travelT:0, wait:0, visibleTime:0, dustT:0,
     phase:'pursuit', phaseT:0,
     mesh,turret,ring,dead:false
   };
@@ -97,12 +97,13 @@ function spawnEnemy(wave,role,position){
     if(boss.id==='switchback'){e.speed=6.1;e.turn=4.5;}
     if(boss.id==='warden')e.speed=2.45;
   }
+  mesh.visible=!squad.active || recon.nearby(x,z,true);
   mesh.scale.setScalar(scale);
   mesh.rotation.y=heading;
   mesh.position.set(x,0,z);
   scene.add(mesh);
   enemies.push(e);
-  burst(x,z,8,0x9aa27a,3,.5,'smoke');
+  if(mesh.visible)burst(x,z,8,0x9aa27a,3,.5,'smoke');
   return e;
 }
 
@@ -131,9 +132,9 @@ function updateEnemies(dt){
     const rival=e.role==='rival', elite=e.role==='elite';
     const blocked=losBlocked(e.x,e.z,target.pos.x,target.pos.z);
     e.routeT-=dt;
-    if(!blocked) e.waypoint=null;
+    if(!blocked && (!squad.active || dist<=23))e.waypoint=null;
     else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
-      e.waypoint=detour(e,target.pos);
+      e.waypoint=squad.active?patrolRoutes.waypoint(e,target.pos):detour(e,target.pos);
       e.routeT=.65;
     }
     e.strafeT-=dt;
@@ -160,7 +161,14 @@ function updateEnemies(dt){
     const holding=e.wait>0 || e.phase!=='pursuit';
     const turn=angDiff(e.h,Math.atan2(dirX,dirZ));
     if(!holding) e.h+=clamp(turn,-e.turn*dt,e.turn*dt);
-    const speed=holding?0:e.speed*(e.waypoint?Math.max(0,Math.cos(turn)):1);
+    // A squad can circle an expanded map faster than a straggler can follow.
+    // After a long approach, close the gap and taper back to normal speed
+    // by the time the squad's automatic defense can engage.
+    const distant=squad.active && dist>20 && !holding;
+    e.travelT=distant?e.travelT+dt:0;
+    const travel=e.travelT>12?Math.min(1,(e.travelT-12)/4)*Math.min(1,(dist-20)/9):0;
+    const pace=travel?lerp(e.speed,10.5,travel):e.speed;
+    const speed=holding?0:pace*(e.waypoint || travel?Math.max(0,Math.cos(turn)):1);
     const response=dt*(e.waypoint || rival || holding?7:3);
     e.vel.x=lerp(e.vel.x,Math.sin(e.h)*speed,response);
     e.vel.z=lerp(e.vel.z,Math.cos(e.h)*speed,response);
@@ -187,9 +195,11 @@ function updateEnemies(dt){
       muzzleFlash(mx,mz,h);
       sfxEShoot(e);
     }
-    stampTracks(e,e,e.h,e.scale);
-    animateTreads(e.mesh,e.vel,e.h,dt);
-    emitTrail(e,e,dt,e.scale);
+    if(e.mesh.visible){
+      stampTracks(e,e,e.h,e.scale);
+      animateTreads(e.mesh,e.vel,e.h,dt);
+      emitTrail(e,e,dt,e.scale);
+    }
     e.mesh.position.set(e.x,0,e.z);
     e.mesh.rotation.y=e.h;
     e.turret.rotation.y=e.aimH-e.h;

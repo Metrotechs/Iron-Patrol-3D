@@ -8,6 +8,13 @@ const depotPaving=(()=>{
   return g.getImageData(0,0,220,220).data;
 })();
 function isPaved(x,z){
+  if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS){
+    if(Math.abs(x)>=ARENA || Math.abs(z)>=ARENA)return false;
+    if(state.arena==='yard')return outerCrossings.some(row=>Math.abs(z-row)<4.5) ||
+      !extendedRails.some(line=>Math.abs(x-line)<2.7);
+    const ix=Math.floor((x+ARENA)*2),iz=Math.floor((z+ARENA)*2);
+    return outerPaving[(iz*ARENA*4+ix)*4+3]>127;
+  }
   if(state.arena==='depot'){
     return depotPaving[(Math.floor(110+2*z)*220+Math.floor(110+2*x))*4+3]>127;
   }

@@ -72,18 +72,26 @@ const puddleImage={value:null},puddleProjection={value:new THREE.Matrix4()},pudd
 // up at the edge of every building, street and tiling field texture.
 function skyShade(shader,roof=false){
   Object.assign(shader.uniforms,{noiseField:{value:terrainNoise},weatherClock,cloudStrength,snowCover,nightLight});
-  shader.vertexShader='varying vec2 skyXZ;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  const varying='varying vec2 skyXZ; varying float skyUp;\n';
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
-    skyXZ=(modelMatrix*vec4(transformed,1.)).xz;
+    #ifdef USE_INSTANCING
+      // The same batch contains both roofs and walls in the outer districts.
+      skyXZ=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xz;
+      skyUp=normal.y;
+    #else
+      skyXZ=(modelMatrix*vec4(transformed,1.)).xz;
+      skyUp=1.;
+    #endif
   `);
   shader.fragmentShader=`
     uniform sampler2D noiseField;
     uniform float weatherClock,cloudStrength,snowCover,nightLight;
-    varying vec2 skyXZ;
+    ${varying}
   `+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
     ${roof?`
-      if(snowCover>.5){
+      if(snowCover>.5 && skyUp>.5){
         vec3 frost=texture2D(noiseField,skyXZ/16.).rgb-.5;
         float drift=smoothstep(-.17,.14,frost.b+frost.r*.5+frost.g*.17);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.59,.72,.84)+frost.g,.12+.56*drift);
@@ -106,6 +114,8 @@ function weatherRoof(material){
 function terrainMaterial(map,meters,alphaTest=0){
   map.anisotropy=4;
   const field=map===groundTex;
+  // Match the Classic texture origin so puddles and snowpacks span both layers.
+  const origin=field?0:CLASSIC_RADIUS-meters/2;
   const material=new THREE.MeshStandardMaterial({map,alphaTest,roughness:.88});
   material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest;
   material.onBeforeCompile=shader=>{
@@ -113,7 +123,7 @@ function terrainMaterial(map,meters,alphaTest=0){
     shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
-        vec2 pos=vUv*${meters.toFixed(6)};
+        vec2 pos=vUv*${meters.toFixed(6)}+vec2(${origin.toFixed(6)});
         vec3 earth=texture2D(noiseField,pos/41.).rgb-.5;
         vec3 grit=texture2D(noiseField,pos/10.7).rgb-.5;
         vec3 dust=texture2D(noiseField,pos/3.6).rgb-.5;
@@ -329,6 +339,7 @@ function vegetation(material,tree){
 function industrialDetail(){
   const rand=seededVisuals(state.seed^0xbaf36);
   const girder=[],rust=[],olive=[],rubber=[],concrete=[],glass=[],pool=[],yellow=[],foliage=[];
+  const forms=[],paints=[];
   workLights.clear();worldGroup.add(workLights);
   // The lights sit on existing structures and beyond the perimeter.
   function lamp(x,y,z,direction){
@@ -338,9 +349,47 @@ function industrialDetail(){
   }
   for(const o of obstacles){
     if(!['building','freight','rock'].includes(o.kind))continue;
+    const {x,z,h,hw,hd}=o;
+    if(o.sector){
+      // Outer cover uses one tinted batch and the same steel, lamp and trim
+      // batches as the central structures. Its contact shadow is baked in.
+      const freight=o.kind==='freight',alongX=hw>hd;
+      const side=Math.sign(x),end=Math.sign(z),length=Math.max(hw,hd);
+      const color=freight?(side===end?0xc4562d:0x35788b):
+        state.arena==='depot'?(alongX?0xb4804f:0x38777b):0x7b8061;
+      function panel(bx,by,bz,w,height,d,c){
+        forms.push([bx,by,bz,w,height,d]);paints.push(c);
+      }
+      panel(x,h*.5,z,2*hw,h,2*hd,color);
+      if(freight){
+        rubber.push([x,.42,z,hw*2+.1,.51,hd*2+.12]);
+        for(const sign of [-1,1]){
+          for(let i=-hd+.45;i<hd;i+=.56){
+            girder.push([x+sign*hw,1.93,z+i,.08,2.54,.08]);
+          }
+          yellow.push([x,.91,z+sign*hd,hw*1.9,.18,.13]);
+          girder.push([x,2,z+sign*hd,.16,2.37,.08]);
+        }
+        for(let i=-hd+.85;i<hd-.45;i+=.76)girder.push([x,h+.02,z+i,hw*1.86,.06,.08]);
+      }else{
+        panel(x,h+.08,z,hw*2+.15,.16,hd*2+.15,0x57626a);
+        for(const sign of [-1,1]){
+          // Roller doors, clerestory lamps, safety paint and roof vents.
+          const px=alongX?x:x+sign*hw,pz=alongX?z+sign*hd:z;
+          girder.push([px,1.32,pz,alongX?3.5:.09,2.64,alongX?.09:3.5]);
+          yellow.push([px,2.68,pz,alongX?3.65:.16,.19,alongX?.16:3.65]);
+          glass.push([px,3,pz,alongX?2.72:.14,.23,alongX?.14:2.72]);
+          const d=(length-2)*sign;
+          const bx=x+(alongX?d:0),bz=z+(alongX?0:d);
+          concrete.push([bx,h+.31,bz,2.08,.35,2.08]);
+          for(let i=-3;i<=3;i++)girder.push([bx+i*.25,h+.5,bz,.12,.05,1.8]);
+        }
+      }
+      lamp(x-side*(hw-.25),h+.91,z+end*(hd-.5),-side);
+      continue;
+    }
     const shade=groundShade(o.hw*4,o.hd*4);
     shade.position.x=o.x;shade.position.z=o.z;worldGroup.add(shade);
-    const {x,z,h,hw,hd}=o;
     if(o.kind==='rock')continue;
     if(o.kind==='freight'){
       for(const side of [-1,1]){
@@ -372,18 +421,23 @@ function industrialDetail(){
       }
     }
   }
+  if(forms.length){
+    const panels=partsBatch(worldGroup,weatherRoof(enamel(0xffffff,.19,.76)),forms);
+    for(let i=0;i<forms.length;i++)panels.setColorAt(i,new THREE.Color(paints[i]));
+  }
   // The service road, retired vehicles and trees lie outside playable space.
   for(const side of [-1,1]){
-    for(let i=-48;i<=48;i+=16){
-      lamp(side*56.8,5,i,-side);
-      const x=i+rand()*4,z=side*(60+rand()*2);
+    const edge=16*Math.floor(ARENA/16);
+    for(let i=-edge;i<=edge;i+=16){
+      lamp(side*(ARENA+1.8),5,i,-side);
+      const x=i+rand()*4,z=side*(ARENA+5+rand()*2);
       rubber.push([x,.45,z,2,.58,4]);
       rust.push([x,.9,z,2.2,.69,4.3],[x,1.55,z-.36,1.89,.66,2]);
       girder.push([x,1.54,z+.64,1.68,.5,.09]);
       for(const d of [-1,1])for(const k of [-1,1])rubber.push([x+d,.46,z+1.4*k,.44,.92,.8]);
     }
     for(let i=0;i<80;i++){
-      const a=(rand()-.5)*137,b=side*(60+rand()*15),x=i%2?a:b,z=i%2?b:a;
+      const a=(rand()-.5)*(2*ARENA+27),b=side*(ARENA+5+rand()*15),x=i%2?a:b,z=i%2?b:a;
       const h=3+rand()*6;
       girder.push([x,h*.25,z,.42,h*.5,.42]);
       // Offset successive boughs so the outline breaks up against the sky.
@@ -394,7 +448,9 @@ function industrialDetail(){
     }
   }
   for(let i=0;i<320;i++){
-    const x=rand()*106-53,z=rand()*106-53;
+    const x=rand()*(2*ARENA-4)-(ARENA-2),z=rand()*(2*ARENA-4)-(ARENA-2);
+    if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS &&
+      (state.arena==='yard' || isPaved(x,z)))continue;
     if(state.arena==='depot' && (Math.abs(x)<6 || Math.abs(z)<6 || (Math.abs(x)<26 && Math.abs(z)<21)))continue;
     if(state.arena==='yard' && Math.max(Math.abs(x),Math.abs(z))<43)continue;
     const h=.09+rand()*.36;

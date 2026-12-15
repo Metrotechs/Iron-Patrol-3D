@@ -44,6 +44,22 @@ for(let i=0;i<3;i++){
   document.getElementById('squadRoster').append(button);
   unitCards.push({button,hp:button.querySelector('span'),meter:button.querySelector('i')});
 }
+const formationButton=document.getElementById('commandFormation');
+const formationNames=['line','column','wedge'];
+const formationIcons={
+  line:'M4 8l4 8-4-2-4 2zm8 0l4 8-4-2-4 2zm8 0l4 8-4-2-4 2z',
+  column:'M12 0l5 8-5-2-5 2zm0 8l5 8-5-2-5 2zm0 8l5 8-5-2-5 2z',
+  wedge:'M12 2l5 9-5-2-5 2zM5 12l5 9-5-2-5 2zm14 0l5 9-5-2-5 2z'
+};
+function cycleFormation(){
+  if(!squad.command || state.mode!=='play' || state.paused)return;
+  const index=(formationNames.indexOf(squad.formation)+1)%formationNames.length;
+  setFormation(formationNames[index]);
+  feedbackUntil=state.time+1.5;
+  hudText(orderHint,'Next move · '+squad.formation+' formation');
+  playEffect('skip',{volume:.24,rate:1.12+.13*index});
+}
+formationButton.addEventListener('click',cycleFormation);
 commandAll.addEventListener('click',()=>selectSquad(squad.units));
 commandHalt.addEventListener('click',haltSquad);
 commandSwitch.addEventListener('click',toggleCommand);
@@ -69,6 +85,7 @@ function commandKey(e){
   else if(!squad.command)return false;
   else if(e.code.startsWith('Digit') && unit?.alive)selectSquad([unit],e.shiftKey);
   else if(e.code==='KeyF')selectSquad(squad.units);
+  else if(e.code==='KeyG')cycleFormation();
   else if(e.code==='KeyH')haltSquad();
   else if(e.code==='Space')centerSelected();
   else if(e.code!=='KeyC')return false;
@@ -97,7 +114,13 @@ function syncCommandControls(){
   hudText(commandSwitch.querySelector('span'),squad.command?'Drive '+player.id:'Command');
   commandSwitch.disabled=squad.command && !squad.selected.size;
   commandHalt.disabled=!squad.selected.size;
-  if(squad.command)showOrderHint();
+  if(squad.command){
+    const label=squad.formation;
+    hudText(formationButton.querySelector('span'),label);
+    formationButton.querySelector('path').setAttribute('d',formationIcons[label]);
+    formationButton.setAttribute('aria-label','Formation · '+label+' · Change for the next move');
+    showOrderHint();
+  }
 }
 function showOrderHint(){
   const n=squad.selected.size;
@@ -110,28 +133,71 @@ function commandFeedback(verb,count){
   hudText(orderHint,verb+' · '+count+(count===1?' unit':' units'));
   playEffect('skip',{volume:.2,rate:verb==='Moving'?1.45:1,cooldown:.1});
 }
-const mapCanvas=mm.canvas;
-mapCanvas.addEventListener('click',e=>{
-  if(!squad.command || state.paused || state.mode!=='play')return;
-  const area=mapCanvas.getBoundingClientRect();
-  centerCommand(((e.clientX-area.left)/area.width-.5)*(ARENA*2+8),
-                ((e.clientY-area.top)/area.height-.5)*(ARENA*2+8));
-});
+const mapGuide=document.getElementById('mapGuide');
+mapGuide.textContent=touchMode?'Hold to move':'Right-click to move';
+mm.canvas.title=touchMode?'Tap to pan · Hold to move':'Click to pan · Right-click to move';
 function drawSquadMap(X,Z,scale){
   mm.save();
   if(squad.command){
-    const half=camera.position.y*Math.tan(camera.fov*Math.PI/360);
-    mm.strokeStyle='#e0f9e198';mm.lineWidth=1;
-    mm.strokeRect(X(camTarget.x-half*camera.aspect),Z(camTarget.z-half),
-      2*half*camera.aspect*scale,2*half*scale);
+    // Intersect the four viewport corners with the ground. The far edge is
+    // wider than the near one because the tactical view is slightly tilted.
+    mm.beginPath();
+    for(const x of [0,1]){
+      const p=commandGround(x*innerWidth,0);
+      mm.lineTo(X(p.x),Z(p.z));
+    }
+    for(const x of [1,0]){
+      const p=commandGround(x*innerWidth,innerHeight);
+      mm.lineTo(X(p.x),Z(p.z));
+    }
+    mm.closePath();
+    mm.fillStyle='#cbf8ff0e';mm.fill();
+    mm.strokeStyle='#e0f9e1c7';mm.lineWidth=1;mm.stroke();
   }
+  for(const unit of squad.units){
+    if(!unit.alive || !unit.order)continue;
+    const order=unit.order;
+    mm.globalAlpha=squad.selected.has(unit)?1:.63;
+    mm.strokeStyle=squadColors[unit.id-1];
+    mm.lineWidth=1.4;
+    mm.beginPath();mm.moveTo(X(unit.pos.x),Z(unit.pos.z));
+    for(const q of order.route)mm.lineTo(X(q.x),Z(q.z));
+    mm.stroke();
+    mm.beginPath();mm.arc(X(order.x),Z(order.z),2,0,TAU);mm.stroke();
+  }
+  mm.globalAlpha=1;
   for(const unit of squad.units){
     if(!unit.alive || (!squad.command && unit===player))continue;
     mm.fillStyle=squadColors[unit.id-1];
-    mm.beginPath();mm.arc(X(unit.pos.x),Z(unit.pos.z),3.5,0,TAU);mm.fill();
-    mm.strokeStyle='#0a151b';mm.stroke();
+    mm.beginPath();mm.arc(X(unit.pos.x),Z(unit.pos.z),2.7,0,TAU);mm.fill();
+    mm.strokeStyle='#0a151b';mm.lineWidth=.9;mm.stroke();
   }
   mm.restore();
+}
+function paintRoute(unit){
+  const color=squadColors[unit.id-1];
+  const g=markers;
+  g.save();g.strokeStyle=color;g.lineWidth=2;
+  g.setLineDash([6,6]);g.lineDashOffset=-state.time*22;
+  g.beginPath();
+  let x,y;
+  function point(p){
+    if(!projectContact(p.x,0,p.z))return false;
+    x=(screenPos.x+1)*innerWidth/2;
+    y=(1-screenPos.y)*innerHeight/2;
+    g.lineTo(x,y);
+    return true;
+  }
+  point(unit.pos);
+  let endVisible=false;
+  for(const q of unit.order.route)endVisible=point(q);
+  g.stroke();
+  g.setLineDash([]);
+  if(endVisible){
+    g.beginPath();g.arc(x,y,8,0,TAU);g.stroke();
+    g.fillStyle=color;g.fillRect(x-2,y-2,4,4);
+  }
+  g.restore();
 }
 function paintUnit(unit){
   const {x,z}=unit.pos;
@@ -142,18 +208,6 @@ function paintUnit(unit){
   const selected=squad.command && squad.selected.has(unit);
   const radius=clamp(1.98*h*camera.projectionMatrix.elements[5]/(2*d),12,86);
   const color=squadColors[unit.id-1];
-  if(selected && unit.order){
-    const q=unit.order;
-    projectContact(q.x,0,q.z);
-    const gx=(screenPos.x+1)*w/2,gy=(1-screenPos.y)*h/2;
-    g.save();g.strokeStyle=color;g.lineWidth=2;
-    g.setLineDash([6,6]);g.lineDashOffset=-state.time*22;
-    g.beginPath();g.moveTo(cx,cy);g.lineTo(gx,gy);g.stroke();
-    g.setLineDash([]);
-    g.beginPath();g.arc(gx,gy,8,0,TAU);g.stroke();
-    g.fillStyle=color;g.fillRect(gx-2,gy-2,4,4);
-    g.restore();
-  }
   if(Math.abs(screenPos.x)>1.2 && !selected)return;
   if(selected){
     g.beginPath();g.arc(cx,cy,radius,0,TAU);
@@ -179,6 +233,7 @@ function updateCommandHUD(){
     markers.setTransform(scale,0,0,scale,0,0);
   }
   markers.clearRect(0,0,innerWidth,innerHeight);
+  if(squad.command)for(const unit of squad.selected)if(unit.order)paintRoute(unit);
   for(const unit of squad.units){
     const {button,hp,meter}=unitCards[unit.id-1];
     if(button.disabled===unit.alive)button.disabled=!unit.alive;
