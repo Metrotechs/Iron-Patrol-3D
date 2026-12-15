@@ -2,9 +2,9 @@
 
 Lead a three-tank squad or drive solo in four camera views. Built with **WebGL + three.js**.
 
-**[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 30-second trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
+**[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
-[![Watch the Iron Patrol 3D gameplay trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
+[![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
 ## Commander mode
 
