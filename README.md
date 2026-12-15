@@ -1,10 +1,23 @@
 # Iron Patrol 3D
 
-Build a base, research new vehicles, lead up to six tanks or drive solo in four camera views. Built with **WebGL + three.js**.
+Face Redwing in a base-building skirmish, lead up to six tanks or drive solo through endless waves. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
+
+## Skirmish mode
+
+Choose **Skirmish** to face **Redwing**, an AI commander with a base on the north side of the map. Destroy the red headquarters to win. You lose if your own HQ falls or your last tank is destroyed. Skirmish is single-player and works offline.
+
+1. **Build up.** Both sides start with three vehicles, 350 ore and four power. Try an Extractor, Plant and Factory. Keep a few tanks near home while you expand. The Strategy construction and research controls below work here too.
+2. **Find Redwing.** Tap **Redwing** beside Build or press **End** to center the camera on the rival HQ. The red diamond on the minimap marks it from the start. Scout to reveal other structures. Tap your HQ bar or press **Home** to return.
+3. **Give orders.** Select tanks or choose **All**, then click or tap a red structure on the battlefield. Each tank looks for an open position from which to attack. You can also right-click the HQ on the minimap or hold it on a phone. **Hold** cancels the order.
+4. **Watch the raid timer.** Redwing can launch its first raid after 40 seconds. Later raids are at least 30 seconds apart. Redwing keeps a garrison, so a shortage of guards or pressure on its base can delay the next raid.
+
+Redwing spends ore, needs power and sends an escort to claim a second deposit. Taking the deposit first denies Redwing that income. A destroyed building takes at least 12 seconds to replace. Redwing can rebuild on nearby open ground.
+
+Skirmish has a match clock and raids. The other modes have waves, bosses and between-wave upgrades.
 
 ## Strategy mode
 
@@ -54,13 +67,13 @@ Orders cost ore up front. Select a queue entry to cancel it and recover the unus
 
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. All three modes are single-player. Commander and Strategy expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. All four modes are single-player. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
 | Action | Desktop | Landscape phone |
 | --- | --- | --- |
-| Select a tank | Click it or press **1–3** in Commander or **1–6** in Strategy | Tap a tank or its number |
+| Select a tank | Click it or press **1–3** in Commander or **1–6** in Strategy and Skirmish | Tap a tank or its number |
 | Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
 | Select everyone | **F** or **All** | **All** |
 | Change formation for the next move | **G** or click the formation name | Tap the formation name |
@@ -87,7 +100,7 @@ Open the game in your browser, turn your phone sideways and tap **Deploy**. When
 - Drag **Aim & fire** toward a target. Hold to keep firing and release to stop.
 - Tap the **camera** beside the right stick to switch views.
 - Tap **Pause** to change settings. The button below it enters fullscreen when the browser supports it.
-- Tap a perk after wave 3, then choose an upgrade every three waves. With Recovery, tap **Repair** to use a stored kit.
+- In wave modes, tap a perk after wave 3, then choose an upgrade every three waves. With Recovery, tap **Repair** to use a stored kit.
 
 Turning upright or switching apps pauses a live run. Return to landscape and tap **Resume**. Touch devices start on Medium graphics unless you have saved another preset.
 
@@ -187,11 +200,11 @@ The minimap samples motion at 15 Hz. Classic skips identical views between waves
 
 Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. Use **New map** to shuffle the layout or enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
 
-Classic, Commander and Strategy keep separate records. Each arena and mode tracks its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
+Each arena and mode tracks its own high score and most kills. Skirmish also tracks your fastest win. Classic, Commander and Strategy track your furthest wave. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
 
 Your records, settings and last deployed map live in browser storage on this device. Use the same browser profile and web address to see them again. If storage is unavailable the game keeps working in the current tab. Reloading starts at the menu.
 
-## Gameplay
+## Gameplay in wave modes
 
 The opening waves introduce a marked contact, a pair of linked barrels, one heavy and a fast turquoise rival. Every fifth wave opens with a boss. The roster repeats after wave 20. Each boss has its own warning sound and pattern. A cyan ring signals recovery. Clearing a boss wave shows the points you earned over the last five waves and your total.
 
@@ -250,6 +263,8 @@ js/
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
   base-models.js     animated buildings, ore and rig models
+  rival.js           Redwing economy, construction, guards, raids and expansion
+  rival-art.js       faction colors, wing insignia and animated HQ flag
   base-ui.js         construction controls, site previews and resource display
   industry.js        production queues, deployment and research effects
   workshop.js        Factory and Lab panels
@@ -304,10 +319,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 14 results](tests/phase14-results.md) cover Skirmish, Redwing production and raids, victory, defeat and mobile controls.
 
 The [Phase 13 results](tests/phase13-results.md) cover production, research, six-tank squads, replacements and offline orders.
 

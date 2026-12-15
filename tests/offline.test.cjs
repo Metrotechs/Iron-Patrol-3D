@@ -178,5 +178,14 @@ test('a nested installation updates between runs and can launch offline',async t
     industry.tick(strategy.buildings[1],9);
     return [industry.living(),industry.reserved(),window.__errors];
   }),[4,0,[]]);
+  await offline.evaluate(()=>returnToMenu());
+  await offline.tap('input[value=skirmish]+span');
+  await offline.tap('#btnStart');
+  await offline.tap('#findRival');
+  await offline.waitForFunction(()=>Math.abs(camTarget.z-rival.hq.z-6)<.2);
+  assert.deepEqual(await offline.evaluate(()=>[
+    rival.active,rival.hq.known,orderAssault(rival.hq),squad.units.every(u=>u.assault===rival.hq),
+    waveDelayT,state.spawnQueue,window.__errors
+  ]),[true,true,true,true,0,0,[]]);
   assert.deepEqual(errors,[]);
 });

@@ -80,16 +80,16 @@ const industry=(()=>{
   }
   // Launch through an open face. Never skip past an obstruction or put
   // the new unit on an incoming teammate's reserved destination.
-  function exitPoint(b){
+  function exitPoint(b,radius=TANK_R){
     const clear=(x,z)=>{
-      if(!openPoint(x,z,TANK_R+.12) || losBlocked(b.x,b.z,x,z,b))return false;
-      const near=(p,r)=>Math.hypot(p.x-x,p.z-z)<TANK_R+r+.25;
+      if(!openPoint(x,z,radius+.12) || losBlocked(b.x,b.z,x,z,b))return false;
+      const near=(p,r)=>Math.hypot(p.x-x,p.z-z)<radius+r+.25;
       return !squad.units.some(u=>u.alive && (near(u.pos,TANK_R) || (u.order && near(u.order,TANK_R)))) &&
         !enemies.some(e=>!e.dead && near(e,TANK_R*e.scale)) &&
         !builders.units.some(u=>near(u,TANK_R)) && !pickups.some(p=>near(p,.6)) &&
         !strategy.ore.some(o=>near(o,2));
     };
-    const d=b.hw+TANK_R+.55;
+    const d=b.hw+radius+.55;
     for(const shift of [0,-2.5,2.5]){
       for(const [dx,dz] of [[shift,d],[d,shift],[-d,shift],[shift,-d]]){
         const x=b.x+dx,z=b.z+dz;
@@ -123,5 +123,5 @@ const industry=(()=>{
     sfxPickup();
     return false;
   }
-  return {has,reset,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,tick,living,reserved};
+  return {has,reset,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,exitPoint,tick,living,reserved};
 })();

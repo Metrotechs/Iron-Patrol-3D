@@ -3,13 +3,15 @@
 // share their own draw, even when the original assembly has dozens of parts.
 const baseArt=(()=>{
   const kits=new Map(),instances=new WeakMap();
-  const black=0x19212a,steel=0x475863,edge=0x879697,concrete=0xaca997,ivory=0xebe5cc,
-    armor=0x566643,olive=0x8a995a,gold=0xffb432,orange=0xd96a23,glass=0x316579;
   const lamp=c=>new THREE.Color(c).multiplyScalar(2.3);
-  const green=lamp(0xa6ff40),ice=lamp(0x45eaff),amber=lamp(0xff9325),red=lamp(0xff3525);
   const sides=[-1,1],cube=new THREE.BoxGeometry();
 
-  function kit(kind){
+  function kit(kind,key,faction){
+    const {black=0x19212a,steel=0x475863,edge=0x879697,concrete=0xaca997,ivory=0xebe5cc,
+      armor=0x566643,olive=0x8a995a,gold=0xffb432,orange=0xd96a23,glass=0x316579,
+      brick=0xbc5422,gear=gold}=faction?.palette||{};
+    const green=lamp(faction?.palette.green??0xa6ff40),ice=lamp(faction?.palette.ice??0x45eaff),
+      amber=lamp(faction?.palette.amber??0xff9325),red=lamp(0xff3525);
     const root=new THREE.Group(),body=new THREE.Group();
     root.name=kind;body.name='Hull';root.add(body);
     const paint=enamel(0xffffff,.19,.7);
@@ -127,10 +129,13 @@ const baseArt=(()=>{
       shell(black,0,3.76,.29,4.54,.21,4.02,.48,0);
       shell(olive,0,3.97,.29,4.52,.22,4,.49,.18);
       shell(armor,0,4.19,.29,3.84,.06,3.3,.4,0);
-      for(const x of [-1.51,-.52,.27,1.36])box(ivory,x,4.255,.29,.33,.04,1.9);
-      box(ivory,-1.02,4.255,.29,1,.04,.34);
-      for(const z of [-.5,1.08])box(ivory,.8,4.255,z,1.12,.04,.33);
-      box(ivory,1.19,4.28,.95,.3,.04,1,0,.74);
+      if(faction)faction.crest(add,box);
+      else{
+        for(const x of [-1.51,-.52,.27,1.36])box(ivory,x,4.255,.29,.33,.04,1.9);
+        box(ivory,-1.02,4.255,.29,1,.04,.34);
+        for(const z of [-.5,1.08])box(ivory,.8,4.255,z,1.12,.04,.33);
+        box(ivory,1.19,4.28,.95,.3,.04,1,0,.74);
+      }
       box(green,0,4.237,1.76,2.72,.06,.16);
       drum(steel,1.62,3.63,-2.12,.24,2.18,.17);
       drum(black,1.62,5.22,-2.12,.075,1.34);
@@ -206,7 +211,6 @@ const baseArt=(()=>{
       // Amber loading bay. The exposed gear turns with production and the
       // scanner travels across the striped workshop door.
       pad(6);
-      const brick=0xbc5422;
       shell(black,0,.38,-.13,5.56,.57,5.22,.29,.12);
       shell(brick,0,.95,-.13,5.21,1.76,5.05,.27,.09);
       shell(black,0,2.71,-.13,5.36,.21,5.18,.37,.1);
@@ -243,10 +247,10 @@ const baseArt=(()=>{
       drum(steel,0,3.35,.36,1.61,.07,1.61,20);
       drum(black,0,3.41,.36,1.51,.08,1.51,20);
       moving('Rotor',0,3.52,.36);
-      drum(gold,0,0,0,1.14,.16,1.14,24);
+      drum(gear,0,0,0,1.14,.16,1.14,24);
       for(let i=0;i<8;i++){
         const a=i*TAU/8;
-        box(gold,1.24*Math.sin(a),0,1.24*Math.cos(a),.5,.16,.44,0,a);
+        box(gear,1.24*Math.sin(a),0,1.24*Math.cos(a),.5,.16,.44,0,a);
       }
       drum(black,0,.09,0,.57,.07);
       drum(edge,0,.17,0,.25,.12,.25,6);
@@ -469,13 +473,14 @@ const baseArt=(()=>{
       const span=size||3.6;
       root.add(groundShade(span+1.5,span+1.5));
     }
-    const data={root,height,light,off,count:0};
-    kits.set(kind,data);
+    const data={root,height,light,off,count:0,key};
+    kits.set(key,data);
     return data;
   }
 
-  function create(kind){
-    const source=kits.get(kind)||kit(kind);
+  function create(kind,faction){
+    const key=faction?faction.name+'/'+kind:kind;
+    const source=kits.get(key)||kit(kind,key,faction);
     const mesh=source.root.clone(),lamps=[];
     source.count++;
     const part=name=>mesh.getObjectByName(name);
@@ -547,7 +552,7 @@ const baseArt=(()=>{
     if(--item.source.count===0){
       disposeObj(item.source.root);
       item.source.off.dispose();
-      kits.delete(item.kind);
+      kits.delete(item.source.key);
     }
   }
   function destroy(x,z,kind){

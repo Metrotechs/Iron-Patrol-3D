@@ -240,13 +240,14 @@ function updateLoadout(){
   hudHidden(el.loadout.parentElement,compact);
 }
 function showPauseDetails(){
-  document.getElementById('pauseProgress').textContent=arenaName()+' · '+seedCode(state.seed)+' / Wave '+state.wave+' / '+state.score+' pts';
+  document.getElementById('pauseProgress').textContent=arenaName()+' · '+seedCode(state.seed)+(rival.active?' / Skirmish '+matchTime(state.time):' / Wave '+state.wave)+' / '+state.score+' pts';
   document.getElementById('fullGear').textContent=state.loadout.length?'MAIN GUN · '+loadoutLabel():'MAIN GUN';
   document.getElementById('recentReward').textContent=[
     state.loadout.length?'Latest · '+latestUpgrade():'Stock loadout',
     state.perk?.toUpperCase(),upgradeSummary()
   ].filter(Boolean).join(' / ');
-  document.getElementById('pauseHit').textContent=strategy.active?
+  document.getElementById('pauseHit').textContent=rival.active?
+    'Keep your HQ and a tank alive. Select Redwing to find the enemy base, then select its HQ on the ground to attack.':strategy.active?
     'Protect HQ and keep a tank alive. Build on cyan ore, add a plant for power and park near Repair to restore armor.':
     hitSummary() || 'No damage taken';
   document.getElementById('resume').focus();
@@ -373,7 +374,7 @@ function updateHUD(){
   const paint=player.hp>50? 'linear-gradient(90deg,#69c33f,#a4e05a)' :
     player.hp>25? 'linear-gradient(90deg,#d8b93a,#e8d35a)':'linear-gradient(90deg,#d84a3a,#e8705a)';
   if(paint!==armorPaint)el.hp.style.background=armorPaint=paint;
-  hudText(el.wave,state.wave||1);
+  hudText(el.wave,rival.active?rival.raids:state.wave||1);
   hudText(el.foes,enemies.length+state.spawnQueue);
   hudText(el.score,state.score);
   hudText(el.kills,state.kills);

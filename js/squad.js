@@ -18,7 +18,7 @@ function resetSquad(){
   squad.selected.clear();
   squad.active=squad.command=false;
   player=leadUnit;
-  player.order=null;
+  player.order=player.assault=null;
   hideSquadMarkers();
 }
 function deploySquad(){
@@ -98,7 +98,7 @@ function takeControl(unit){
   if(!squad.active || !unit?.alive || state.mode!=='play' || state.paused)return;
   if(unit!==player)state.lastHit=null;
   player=unit;
-  unit.order=null;
+  unit.order=unit.assault=null;
   unit.cd=Math.min(unit.cd,unit.cdMax*unit.cdMul);
   squad.selected.clear();
   squad.selected.add(unit);
@@ -110,7 +110,7 @@ function toggleCommand(){
   else takeControl(squad.selected.values().next().value);
 }
 function loseUnit(unit){
-  unit.order=null;
+  unit.order=unit.assault=null;
   squad.selected.delete(unit);
   leaveWreck({x:unit.pos.x,z:unit.pos.z,h:unit.h,scale:1});
   const next=squad.selected.values().next().value || squad.units.find(u=>u.alive);
@@ -217,9 +217,42 @@ function assignSlots(units,slots){
 }
 function orderSquad(x,z){
   if(!squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return;
+  if(rival.active){
+    const site=rival.buildings.find(b=>b.known && Math.abs(b.x-x)<=b.hw && Math.abs(b.z-z)<=b.hd);
+    if(site)return orderAssault(site);
+  }
   const units=Array.from(squad.selected);
   const edge=ARENA-TANK_R-.1;
   const slots=formationSlots(units,clamp(x,-edge,edge),clamp(z,-edge,edge));
+  return routeSquad(units,slots);
+}
+// Stop on open ground facing the structure. Coming from different sides of
+// cover, each tank needs a clear view and its own parking space.
+function orderAssault(site){
+  if(!rival.active || !site?.known || !site.alive || !rival.buildings.includes(site) ||
+     !squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return false;
+  const units=Array.from(squad.selected);
+  const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.order || u.pos);
+  const slots=[];
+  const centerX=units.reduce((sum,u)=>sum+u.pos.x,0)/units.length;
+  const centerZ=units.reduce((sum,u)=>sum+u.pos.z,0)/units.length;
+  const bearing=Math.atan2(centerX-site.x,centerZ-site.z);
+  for(let i=0;i<32;i++){
+    const angle=bearing+Math.ceil(i/2)*(i%2?1:-1)*TAU/32;
+    for(const r of [15,11,19,7]){
+      const x=site.x+Math.sin(angle)*r,z=site.z+Math.cos(angle)*r;
+      if(!openPoint(x,z,TANK_R+.1) || occupied.some(p=>Math.hypot(p.x-x,p.z-z)<3.6) ||
+         losBlocked(x,z,site.x,site.z,site))continue;
+      const slot={x,z};
+      slots.push(slot);occupied.push(slot);
+      if(slots.length===units.length)return routeSquad(units,slots,site);
+      break;
+    }
+  }
+  commandFeedback('No approach',units.length);
+  return false;
+}
+function routeSquad(units,slots,site=null){
   const goals=slots && assignSlots(units,slots);
   const paths=goals && units.map((u,i)=>patrolRoutes.plan(u.pos,goals[i]));
   if(!paths || paths.some(p=>!p)){
@@ -228,13 +261,14 @@ function orderSquad(x,z){
   }
   const version=patrolRoutes.version();
   for(const [i,unit] of units.entries()){
+    unit.assault=site;
     unit.order={...goals[i],route:paths[i],version,check:.32,best:Infinity,stalled:0,retries:0};
   }
-  commandFeedback('Moving',units.length);
+  commandFeedback(site?'Attacking '+strategy.plans[site.type].name:'Moving',units.length);
   return true;
 }
 function haltSquad(){
-  for(const unit of squad.selected)unit.order=null;
+  for(const unit of squad.selected)unit.order=unit.assault=null;
   commandFeedback('Holding',squad.selected.size);
 }
 // Steer around a stationary teammate or an oncoming unit at close range.
@@ -320,7 +354,7 @@ function nextPoint(unit,goal,dt){
     if(!updated && parked.length)updated=patrolRoutes.plan(p,goal);
   }
   if(!updated){
-    unit.order=null;
+    unit.order=unit.assault=null;
     if(squad.command)commandFeedback('Route blocked',1);
     return null;
   }
@@ -344,6 +378,17 @@ function driveOrder(unit,dt){
   collideCircle(p,TANK_R,false);
   unit.previousX=x;unit.previousZ=z;
 }
+function rivalInRange(x,z,range,source=null){
+  let nearest=null;
+  for(const b of rival.buildings){
+    const distance=Math.hypot(b.x-x,b.z-z);
+    if(b.alive && distance<range && !losBlocked(x,z,b.x,b.z,b,source)){
+      nearest=b;
+      range=distance;
+    }
+  }
+  return nearest;
+}
 function guardUnit(unit,dt){
   unit.graceT=Math.max(0,unit.graceT-dt);
   unit.cd=Math.max(0,unit.cd-dt);
@@ -357,13 +402,19 @@ function guardUnit(unit,dt){
       contact=e;range=distance;
     }
   }
+  if(rival.active){
+    const b=unit.assault;
+    if(b?.alive && Math.hypot(b.x-x,b.z-z)<20 && !losBlocked(x,z,b.x,b.z,b))contact=b;
+    else if(!contact)contact=rivalInRange(x,z,range);
+    if(b && !b.alive)unit.assault=null;
+  }
   const heading=contact?Math.atan2(contact.x-x,contact.z-z):unit.h;
   unit.aimH=angLerp(unit.aimH,heading,dt*8);
   if(!contact || unit.cd>0 || Math.abs(angDiff(unit.aimH,heading))>.13)return;
   // Autonomous units use a slower primary attack. Full output and secondary
   // systems are reserved for the driver's unit.
   const mx=x+Math.sin(unit.aimH)*2.3,mz=z+Math.cos(unit.aimH)*2.3;
-  if(losBlocked(x,z,mx,mz))return;
+  if(losBlocked(x,z,mx,mz,contact))return;
   unit.cd=.82*unit.cdMul;
   const power=(12+state.loadout.length*5)*unit.dmgMul;
   fireBullet(mx,mz,unit.aimH,34,power,true,{owner:unit,color:0xcfff74});

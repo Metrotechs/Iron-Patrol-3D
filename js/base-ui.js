@@ -8,6 +8,8 @@ const baseUI=(()=>{
   const recycle=byId('recycleSite'),info=byId('siteInfo'),hint=byId('buildHint');
   const send=byId('sendRig'),driver=byId('driverHQ');
   const start=byId('launchWave'),wave=byId('baseWave'),status=byId('baseStatus');
+  const redwing=byId('findRival'),rivalHP=byId('rivalHP'),rivalMeter=byId('rivalMeter');
+  const progress=byId('matchProgress'),clock=byId('matchClock'),raid=byId('raidStatus');
   const descriptions={
     extractor:'+4 ore/s · Choose a cyan deposit',
     plant:'+8 power for your base',
@@ -154,6 +156,14 @@ const baseUI=(()=>{
     }
     const hit=strategy.buildings.find(b=>Math.abs(point.x-b.x)<=b.hw && Math.abs(point.z-b.z)<=b.hd);
     if(hit){inspect(hit);return true;}
+    if(rival.active){
+      const target=rival.buildings.find(b=>b.known && Math.abs(point.x-b.x)<=b.hw && Math.abs(point.z-b.z)<=b.hd);
+      if(target){
+        close();
+        orderAssault(target);
+        return true;
+      }
+    }
     if(site){close();return true;}
     const node=strategy.ore.find(o=>o.known && !o.owner && Math.hypot(point.x-o.x,point.z-o.z)<(touch?3.5:2.5));
     if(node){choose('extractor',{x:node.x,z:node.z});return true;}
@@ -179,10 +189,18 @@ const baseUI=(()=>{
     close();
     centerCommand(strategy.hq.x,strategy.hq.z-5);
   }
+  function findRival(){
+    if(!active() || !rival.hq?.alive)return;
+    close();
+    centerCommand(rival.hq.x,rival.hq.z+6);
+    strategy.notify(touchMode?'Tap red HQ to attack':'Click red HQ to attack');
+  }
+  redwing.addEventListener('click',findRival);
   function key(e){
     if(!active() || e.ctrlKey || e.altKey || e.metaKey)return false;
     if(e.code==='KeyB')toggle();
     else if(e.code==='Home')home();
+    else if(e.code==='End' && rival.active)findRival();
     else if(e.code==='KeyY')visit('factory');
     else if(e.code==='KeyT')visit('lab');
     else if(e.code==='Escape' && !dock.hidden)close();
@@ -207,7 +225,7 @@ const baseUI=(()=>{
     close();
   });
   start.addEventListener('click',()=>{
-    if(!active() || waveDelayT<=0)return;
+    if(!active() || rival.active || waveDelayT<=0)return;
     waveDelayT=0;
     startWave(1);
   });
@@ -223,8 +241,19 @@ const baseUI=(()=>{
     const outage=strategy.demand>strategy.capacity;
     byId('powerStatus').classList.toggle('overload',outage);
     hudHidden(start,waveDelayT<=0);
-    hudHidden(wave,waveDelayT>0);
-    if(waveDelayT>0)hudText(start,'Start '+Math.ceil(waveDelayT)+'s');
+    hudHidden(wave,waveDelayT>0 || rival.active);
+    hudHidden(redwing,!rival.active);
+    hudHidden(progress,!rival.active);
+    if(rival.active){
+      hudText(clock,matchTime(Math.floor(state.time)));
+      const inbound=rival.raids && rival.nextRaid>24;
+      const seconds=Math.ceil(rival.nextRaid);
+      hudText(raid,inbound?'Raid '+rival.raids+' inbound':seconds?'Raid timer · '+seconds+'s':'Regrouping');
+      raid.classList.toggle('warning',!!inbound || (seconds>0 && seconds<=5));
+      const health=rival.hq.hp/rival.hq.maxHp;
+      hudText(rivalHP,Math.ceil(100*health)+'%');
+      hudMeter(rivalMeter,health);
+    }else if(waveDelayT>0)hudText(start,'Start '+Math.ceil(waveDelayT)+'s');
     else hudText(wave,'W'+state.wave+' · '+(enemies.length+state.spawnQueue)+' foes');
     workshop.shortcuts();
     const jobs=strategy.buildings.reduce((total,b)=>total+(b.progress<1),0);
@@ -259,6 +288,22 @@ const baseUI=(()=>{
       const r=Math.max(1.3,b.hw*k);
       g.fillStyle=b===strategy.hq?'#cff763':b.powered?'#d7dfec':'#fabb49';
       g.fillRect(X(b.x)-r,Z(b.z)-r,r*2,r*2);
+    }
+    if(rival.active){
+      for(const b of rival.buildings){
+        if(!b.known)continue;
+        const x=X(b.x),z=Z(b.z);
+        if(b===rival.hq){
+          g.save();
+          g.translate(x,z);g.rotate(Math.PI/4);
+          g.fillStyle='#951b19';g.fillRect(-5,-5,10,10);
+          g.strokeStyle='#ff9c7b';g.lineWidth=1.5;g.strokeRect(-5,-5,10,10);
+          g.fillStyle='#fff0cc';g.fillRect(-2,-2,4,4);
+          g.restore();
+        }else{
+          g.fillStyle='#ff7256';g.fillRect(x-2,z-2,4,4);
+        }
+      }
     }
     g.fillStyle='#fabb49';
     for(const u of builders.units)g.fillRect(X(u.x)-1.5,Z(u.z)-1.5,3,3);
@@ -334,8 +379,23 @@ const baseUI=(()=>{
       g.fillStyle=color;g.fillText(label,x,y-4);
       g.fillRect(x-24,y,48*(constructing?b.progress:job?job.progress:b.hp/b.maxHp),3);
     }
+    if(rival.active)drawRival(g);
     if(preview)paintGrid(g);
     g.restore();
+  }
+  function drawRival(g){
+    for(const b of rival.buildings){
+      if(!b.known)continue;
+      const hq=b===rival.hq;
+      if(!hq && !recon.nearby(b.x,b.z))continue;
+      const p=project(b.x,Math.max(1,b.h*b.progress)+1,b.z-b.hd);
+      if(!p)continue;
+      const [x,y]=p,w=hq?88:58;
+      g.fillStyle='#210e13f2';g.fillRect(x-w/2,y-16,w,20);
+      g.fillStyle='#ffb298';
+      g.fillText(hq?'REDWING HQ':strategy.plans[b.type].name,x,y-4);
+      g.fillStyle='#ff6753';g.fillRect(x-w/2,y,w*b.hp/b.maxHp,3);
+    }
   }
   function hover(at){
     if(selected)cursor=at;

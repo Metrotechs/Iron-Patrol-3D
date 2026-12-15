@@ -89,22 +89,24 @@ function saveSettings(){
   writeSave('settings',{...settings,muted:AU.muted});
 }
 function resultKey(arena,command){
-  return (command==='strategy'?'strategy.best.':command?'command.best.':'best.')+arena;
+  return (command==='skirmish'?'skirmish.best.':command==='strategy'?'strategy.best.':command?'command.best.':'best.')+arena;
 }
 function readBest(arena,command=false){
   const record=readSave(resultKey(arena,command));
   if(!validSeed(record.seed) || !['score','wave','kills'].every(k=>
     Number.isSafeInteger(record[k]) && record[k]>=0) || record.wave<1) return null;
+  if(command==='skirmish' && (!Number.isSafeInteger(record.fastest) || record.fastest<1))delete record.fastest;
   return record;
 }
 const bests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id)]));
 const commandBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,true)]));
 const strategyBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,'strategy')]));
+const skirmishBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,'skirmish')]));
 function runBests(){
-  return strategy.active?strategyBests:squad.active?commandBests:bests;
+  return rival.active?skirmishBests:strategy.active?strategyBests:squad.active?commandBests:bests;
 }
 function saveResult(){
-  const mode=strategy.active?'strategy':squad.active;
+  const mode=rival.active?'skirmish':strategy.active?'strategy':squad.active;
   const records=runBests();
   const {arena,seed,score,wave,kills}=state;
   const previous=records[arena];
@@ -118,6 +120,11 @@ function saveResult(){
     kills:Math.max(kills,previous?.kills || 0,stored?.kills || 0),
     seed:score>oldScore?seed:oldSeed ?? seed
   };
+  if(rival.active){
+    const fastest=Math.min(previous?.fastest ?? Infinity,stored?.fastest ?? Infinity,
+      state.victory?Math.max(1,Math.ceil(state.time)):Infinity);
+    if(Number.isFinite(fastest))best.fastest=fastest;
+  }
   writeSave(resultKey(arena,mode),best);
   return score>oldScore;
 }

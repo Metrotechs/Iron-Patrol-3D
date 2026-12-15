@@ -280,6 +280,17 @@ function eliteAccent(){
   mDrum('taiko',t,.72,.82);
   mDrum('taiko',t+MUS.duration*2,.51,.76);
 }
+function musicVictory(){
+  musicStop();
+  if(!AU.ctx || AU.muted || settings.music===0)return;
+  MUS.mode=MUS.section='victory';
+  scoreBus();
+  const t=AU.ctx.currentTime+.03;
+  mCrash(t,.22);
+  mDrum('taiko',t,.54);
+  mStrings(t,38,2,.18);
+  [62,69,74,78,81].forEach((note,i)=>mLead(t+i*.18,note,i===4?1.1:.25,.16));
+}
 function musicDefeat(){
   musicStop();
   if(!AU.ctx || AU.muted || settings.music===0)return;

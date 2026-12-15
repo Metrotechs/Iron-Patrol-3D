@@ -135,6 +135,13 @@ const recon=(()=>{
       const radius=2*(r+2);
       baseSight.drawImage(stamp.canvas,p.x*2+side-radius,p.z*2+side-radius,radius*2,radius*2);
     }
+    // The marked objective is charted from the start. Its beacon only
+    // opens the terrain overlay. It grants no sight of units or other sites.
+    if(rival.hq?.alive){
+      baseSight.globalAlpha=.82;
+      reveal(rival.hq,9);
+      baseSight.globalAlpha=1;
+    }
     for(const b of strategy.buildings)if(b.progress>0)reveal(b,coverage(b));
     for(const [i,rig] of builders.units.entries()){
       rigStamps[i].set(rig.x,rig.z);

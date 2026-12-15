@@ -126,13 +126,17 @@ function projectContact(x,y,z){
 // reach. Changing the selected tank or moving the camera never diverts it.
 function strategyTarget(e){
   if(e.phase==='charge' || e.phase==='salvo')return e.target?.alive?e.target:strategy.hq;
-  let best=strategy.hq,rank=Infinity,visible;
+  // Guards break off pursuit and regroup when they stray too far from
+  // their post. A null target means return to the post without shooting.
+  const post=e.rivalOrder==='guard' && e.rally;
+  if(post && Math.hypot(e.x-post.x,e.z-post.z)>23)return null;
+  let best=post?null:strategy.hq,rank=Infinity,visible;
   for(const group of [squad.units,strategy.buildings]){
     for(const t of group){
       if(!t.alive)continue;
       const {x,z}=t.pos;
       const d=Math.hypot(x-e.x,z-e.z);
-      if(d>=23)continue;
+      if(d>=23 || (post && Math.hypot(x-post.x,z-post.z)>28))continue;
       const site=t.kind==='base' && t.progress<1;
       // Construction sites have limited sight until the rigs finish.
       if(site && !(visible??=recon.nearby(e.x,e.z,true)))continue;
@@ -167,21 +171,25 @@ function updateEnemies(dt){
   for(const e of enemies){
     if(e.dead) continue;
     const target=strategy.active?strategyTarget(e):squad.active?patrolTarget(e):player;
-    if(!target.alive)break;
+    const returning=!target;
+    if(target && !target.alive)break;
     if(e.target!==target){
       e.target=target;
+      e.waypoint=null;
       e.routeT=e.visibleTime=0;
     }
-    const dx=target.pos.x-e.x, dz=target.pos.z-e.z;
+    const goal=returning?e.rally:target.pos;
+    const dx=goal.x-e.x, dz=goal.z-e.z;
     const dist=Math.hypot(dx,dz);
     const nx=dx/(dist||1), nz=dz/(dist||1);
     const rival=e.role==='rival', elite=e.role==='elite';
-    const blocked=losBlocked(e.x,e.z,target.pos.x,target.pos.z,target);
+    const blocked=returning || losBlocked(e.x,e.z,goal.x,goal.z,target);
+    const atPost=returning && dist<=1.4;
     e.routeT-=dt;
-    if(!blocked && (!squad.active || dist<=23))e.waypoint=null;
+    if(atPost || (!blocked && (!squad.active || dist<=23)))e.waypoint=null;
     else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
-      if(target.kind==='base')e.waypoint=baseApproach(e);
-      else e.waypoint=squad.active?patrolRoutes.waypoint(e,target.pos):detour(e,target.pos);
+      if(target?.kind==='base')e.waypoint=baseApproach(e);
+      else e.waypoint=squad.active?patrolRoutes.waypoint(e,goal):detour(e,goal);
       e.routeT=.65;
     }
     e.strafeT-=dt;
@@ -205,7 +213,7 @@ function updateEnemies(dt){
       if(od<TANK_R*(e.scale+o.scale) && od>.01){ dirX+=ox/od*1.2; dirZ+=oz/od*1.2; }
     }
     e.wait=Math.max(0,e.wait-dt);
-    const holding=e.wait>0 || e.phase!=='pursuit';
+    const holding=atPost || e.wait>0 || e.phase!=='pursuit';
     const turn=angDiff(e.h,Math.atan2(dirX,dirZ));
     if(!holding) e.h+=clamp(turn,-e.turn*dt,e.turn*dt);
     // A squad can circle an expanded map faster than a straggler can follow.
@@ -215,14 +223,14 @@ function updateEnemies(dt){
     e.travelT=distant?e.travelT+dt:0;
     const travel=e.travelT>12?Math.min(1,(e.travelT-12)/4)*Math.min(1,(dist-20)/9):0;
     const pace=travel?lerp(e.speed,10.5,travel):e.speed;
-    const speed=holding?0:pace*(e.waypoint || travel?Math.max(0,Math.cos(turn)):1);
+    const speed=holding?0:pace*(e.waypoint || returning || travel?Math.max(0,Math.cos(turn)):1);
     const response=dt*(e.waypoint || rival || holding?7:3);
     e.vel.x=lerp(e.vel.x,Math.sin(e.h)*speed,response);
     e.vel.z=lerp(e.vel.z,Math.cos(e.h)*speed,response);
     e.x+=e.vel.x*dt; e.z+=e.vel.z*dt;
     collideCircle(e,TANK_R*e.scale,true);
 
-    const wantAim=Math.atan2(dx,dz)+rnd(-.05,.05);
+    const wantAim=returning?e.h:Math.atan2(dx,dz)+rnd(-.05,.05);
     if(e.phase!=='charge' && e.phase!=='salvo') e.aimH=angLerp(e.aimH,wantAim,dt*5);
     e.cd-=dt;
     // Use the last rendered view to give the player a moment to see each rival.
@@ -231,8 +239,8 @@ function updateEnemies(dt){
     // A squad can see nearby contacts even when the commander pans away.
     const spotted=squad.active?dist<23:inView;
     e.visibleTime=spotted && !blocked?e.visibleTime+dt:0;
-    const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
-      !losBlocked(e.x,e.z,target.pos.x,target.pos.z,target);
+    const ready=!returning && player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
+      !losBlocked(e.x,e.z,goal.x,goal.z,target);
     if(elite)eliteCycle(e,dt,ready);
     else if(ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5){
       e.cd=e.cdMax*rnd(.85,1.25);

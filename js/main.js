@@ -63,11 +63,12 @@ function frame(timestamp){
     if(squad.active)updateSquad(dt);
     else updatePlayer(dt);
     if(strategy.active)strategy.update(dt);
+    if(rival.active)rival.update(dt);
     updateEnemies(dt);
     updateBullets(dt);
     if(player.alive && state.mode==='play'){
       updatePickups(dt);
-      updateWaves(dt);
+      if(!rival.active)updateWaves(dt);
     }
   }
   // Finish the death animation without advancing gameplay or the score.

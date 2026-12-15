@@ -23,7 +23,7 @@ function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
   bullets.push({x,z,px:x,pz:z,
     source:{x,z,kind:opts.role || 'standard'},
     vx:Math.sin(h)*speed, vz:Math.cos(h)*speed,
-    dmg, fromPlayer, owner:fromPlayer?(opts.owner || player):null, mesh, glow, ttl:opts.ttl||2.4, y:1.0,
+    dmg, fromPlayer, owner:opts.owner || (fromPlayer?player:null), mesh, glow, ttl:opts.ttl||2.4, y:1.0,
     size, pierce:opts.pierce||0, mortar:!!opts.mortar,
     exploded:false, lastE:null});
 }
@@ -37,7 +37,7 @@ function clearBullets(){
   bullets.length=0;
 }
 function updateBullets(dt){
-  for(let i=bullets.length-1;i>=0 && player.alive && state.mode!=='dying';i--){
+  for(let i=bullets.length-1;i>=0 && player.alive && state.mode==='play';i--){
     const b=bullets[i];
     b.ttl-=dt;
     const steps=Math.ceil((Math.abs(b.vx)+Math.abs(b.vz))*dt/0.4)||1;
@@ -54,7 +54,8 @@ function updateBullets(dt){
           if(o.barrel){ damageBarrel(o); dead=true; }
           else {
             if(o.kind==='base' && !b.fromPlayer)strategy.hit(o,b.dmg);
-            sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base');
+            if(o.kind==='rival' && b.fromPlayer)rival.hit(o,b.dmg);
+            sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base'||o.kind==='rival');
             burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
             dead=true;
           }
@@ -117,13 +118,21 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
   const d=Math.hypot(x-player.pos.x,z-player.pos.z);
   state.shake=Math.min(state.shake+0.5*scale*Math.max(0,1-d/24),1.2);
   // damage
-  if(dmg>0 && player.alive){
-    for(const unit of squad.units){
+  if(dmg>0 && player.alive && state.mode!=='over'){
+    const friendly=rival.active && kind==='self';
+    if(!friendly)for(const unit of squad.units){
       if(!unit.alive || unit.graceT>0)continue;
       const distance=Math.hypot(x-unit.pos.x,z-unit.pos.z);
       if(distance<radius)damagePlayer(dmg*(1-distance/radius*.6),{x,z,kind},unit);
     }
     if(!player.alive) return;
+    // Measure to the structure's footprint. A blast just outside a large
+    // building may be nowhere near its center. Destruction mutates the list.
+    if(friendly)for(const b of rival.buildings.slice()){
+      const distance=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.hw),Math.max(0,Math.abs(z-b.z)-b.hd));
+      if(distance<radius)rival.hit(b,dmg*(1-distance/radius*.6));
+      if(state.mode==='over')return;
+    }
     for(const e of enemies.slice()){
       if(e.dead) continue;
       const de=Math.hypot(x-e.x,z-e.z);

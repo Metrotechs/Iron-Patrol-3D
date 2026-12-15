@@ -47,6 +47,10 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <b id="powerCount"></b>
     </span>
   </div>
+  <div id="matchProgress" hidden>
+    <time id="matchClock" aria-label="Match time"></time>
+    <span id="raidStatus"></span>
+  </div>
   <div id="baseActions">
     <button id="openBuild" type="button" aria-expanded="false" aria-controls="baseDock" title="Construction (B)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 5-4 6 4 2 3 3-1 4 4-6 6-4-4 1-2-3-2-8 1zm6 6 4 3-8 9-4-4z"/></svg>
@@ -54,6 +58,9 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </button>
     <button id="launchWave" type="button" title="Start wave one now"></button>
     <span id="baseWave"></span>
+    <button id="findRival" type="button" title="Center on Redwing HQ (End)" hidden>
+      <span>Redwing</span><b id="rivalHP">100%</b><i id="rivalMeter"></i>
+    </button>
   </div>
   <div id="baseStatus" role="status"></div>
   <div id="baseShortcuts" hidden>
@@ -79,7 +86,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 <div id="topleft" class="hud">
   <div class="barlabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5zM12 6v12"/></svg>ARMOR<span id="armorOwner" hidden></span><b id="healthText">100</b></div>
   <div class="barwrap"><div id="hpfill"></div></div>
-  <div id="waveinfo">WAVE <b id="wavenum">1</b> &nbsp;·&nbsp; HOSTILES <b id="foesleft">0</b></div>
+  <div id="waveinfo"><span id="waveTitle">WAVE</span> <b id="wavenum">1</b> &nbsp;·&nbsp; HOSTILES <b id="foesleft">0</b></div>
   <div id="loadout">LOADOUT <span id="loadoutnames">MAIN GUN</span></div>
   <div id="gear" hidden><span id="tier"></span><span id="gearIcons"></span></div>
   <div id="driverHQ" hidden></div>
@@ -192,7 +199,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 <div id="menu" class="ovl show">
   <div class="brief">
     <div class="titleRow">
-    <div class="sub"><svg viewBox="0 0 38 34" aria-hidden="true"><path d="M2 1h34v20L19 33 2 21z"/><path d="m8 13 11-7 11 7v5l-11-7-11 7zm0 8 11-7 11 7-4 3-7-5-7 5z"/></svg>Endless survival</div>
+    <div class="sub"><svg viewBox="0 0 38 34" aria-hidden="true"><path d="M2 1h34v20L19 33 2 21z"/><path d="m8 13 11-7 11 7v5l-11-7-11 7zm0 8 11-7 11 7-4 3-7-5-7 5z"/></svg><span id="patrolHeading">Endless survival</span></div>
     <div class="appActions">
       <span id="offlineStatus" role="status" hidden></span>
       <button type="button" id="installGame" hidden>Install game</button>
@@ -210,10 +217,14 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <label><input type="radio" name="patrolMode" value="strategy"><span>
         <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M15 0h2v4h-2zM5 12l4-6h14l4 6v10h-8v-7h-6v7H5zm-4 2h3v8H1zm27 0h3v8h-3z"/></svg>
         Strategy</span></label>
+      <label><input type="radio" name="patrolMode" value="skirmish"><span>
+        <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M1 2l12 4 3 5 3-5 12-4-4 8-7 3 1 3-5 7-5-7 1-3-7-3z"/></svg>
+        Skirmish</span></label>
     </fieldset>
     <p class="modeNote classicOnly">Upgrade every three waves. Face a boss every five.</p>
     <p class="modeNote commandOnly">Explore larger maps. Lead three tanks or drive one.</p>
     <p class="modeNote strategyOnly">Build a base, research upgrades and grow your squad.</p>
+    <p class="modeNote skirmishOnly">Protect your base. Destroy Redwing HQ to win.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
@@ -245,6 +256,11 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <div><kbd>Click</kbd> Select</div><div><kbd>Right click</kbd> Move</div>
       <div><kbd>Double click</kbd> Drive</div><div><kbd>Q</kbd> Command view</div>
     </div>
+    <div class="ctl skirmishOnly">
+      <div><kbd>B</kbd> Build</div><div><kbd>Click</kbd> Attack base</div>
+      <div><kbd>End</kbd> Redwing HQ</div><div><kbd>Home</kbd> Your HQ</div>
+    </div>
+    <div class="touchGuide skirmishOnly"><span>Find Redwing</span><span>Tap HQ to attack</span></div>
     <div class="ctl strategyOnly">
       <div><kbd>B</kbd> Build</div><div><kbd>Click</kbd> Place</div>
       <div><kbd>Home</kbd> Find HQ</div><div><kbd>Q</kbd> Drive</div>
@@ -280,7 +296,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <h3 id="bestHeading"></h3>
     <div class="bestStats">
       <div>Score <b id="bestScore"></b></div>
-      <div>Wave <b id="bestWave"></b></div>
+      <div><span id="bestWaveTitle">Wave</span> <b id="bestWave"></b></div>
       <div>Kills <b id="bestKills"></b></div>
     </div>
     <button type="button" id="bestMap"></button>
@@ -308,7 +324,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <h2>Tank destroyed</h2>
     <p id="lossCause"></p>
     <div class="stats">final score <b id="finalScore">0</b></div>
-    <div class="stats">wave reached <b id="finalWave">1</b> &nbsp;·&nbsp; kills <b id="finalKills">0</b></div>
+    <div class="stats"><span id="finalWaveTitle">wave reached</span> <b id="finalWave">1</b> &nbsp;·&nbsp; kills <b id="finalKills">0</b></div>
     <div id="lastSplit"></div>
     <div id="recordResult"></div>
     <div id="mapResult"></div>
@@ -367,9 +383,11 @@ if(!window.THREE){
 <script src="js/squad.js"></script>
 <script src="js/command-hud.js"></script>
 <script src="js/base-models.js"></script>
+<script src="js/rival-art.js"></script>
 <script src="js/builders.js"></script>
 <script src="js/strategy.js"></script>
 <script src="js/industry.js"></script>
+<script src="js/rival.js"></script>
 <script src="js/workshop.js"></script>
 <script src="js/base-ui.js"></script>
 <script src="js/flow.js"></script>

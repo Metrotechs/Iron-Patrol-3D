@@ -32,6 +32,10 @@ restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 function resetRun(commander=false,base=false){
+  rival.reset();
+  state.victory=false;
+  document.body.classList.remove('skirmish');
+  document.getElementById('waveTitle').textContent='WAVE';
   strategy.reset(base);
   resetSquad();
   ARENA=commander?COMMANDER_RADIUS:CLASSIC_RADIUS;
@@ -94,10 +98,16 @@ function startGame(){
   resetRun(commander,strategyChosen());
   if(commander)deploySquad();
   if(strategy.active)strategy.deploy();
-  startWaveAfterDelay();
+  if(skirmishChosen()){
+    waveDelayT=0;
+    rival.deploy();
+    document.body.classList.add('skirmish');
+    document.getElementById('waveTitle').textContent='RAIDS';
+  }else startWaveAfterDelay();
   writeSave('map',{arena:state.arena,seed:state.seed});
   updateHUD();
-  if(strategy.active)announce('DEFEND HQ','Build an extractor on cyan ore');
+  if(rival.active)announce('DESTROY REDWING HQ',touchMode?'Tap Redwing to find the base':'Press End to find the base');
+  else if(strategy.active)announce('DEFEND HQ','Build an extractor on cyan ore');
   else if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');
   else announce('DEPLOYING','wave 1 incoming');
   musicStart();
@@ -107,21 +117,31 @@ const bestMap=document.getElementById('bestMap');
 function arenaName(){
   return arenaNames[state.arena];
 }
+function skirmishChosen(){
+  return document.querySelector('input[value=skirmish]').checked;
+}
 function strategyChosen(){
-  return document.querySelector('input[value=strategy]').checked;
+  return skirmishChosen() || document.querySelector('input[value=strategy]').checked;
 }
 function commanderChosen(){
   return strategyChosen() || document.querySelector('input[value=commander]').checked;
 }
 function menuRecord(){
-  return (strategyChosen()?strategyBests:commanderChosen()?commandBests:bests)[state.arena];
+  return (skirmishChosen()?skirmishBests:strategyChosen()?strategyBests:commanderChosen()?commandBests:bests)[state.arena];
 }
 for(const radio of document.querySelectorAll('input[name=patrolMode]'))radio.addEventListener('change',showRecords);
+function matchTime(seconds){
+  const t=Math.ceil(seconds);
+  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+}
 function showRecords(){
   const best=menuRecord();
-  document.getElementById('bestHeading').textContent=arenaName()+(strategyChosen()?' · Base bests':commanderChosen()?' · Squad bests':' · Personal bests');
+  document.getElementById('patrolHeading').textContent=skirmishChosen()?'You vs Redwing':'Endless survival';
+  document.getElementById('bestHeading').textContent=arenaName()+(skirmishChosen()?' · Skirmish bests':strategyChosen()?' · Base bests':commanderChosen()?' · Squad bests':' · Personal bests');
   document.getElementById('bestScore').textContent=best?.score.toLocaleString('en-US') ?? '—';
-  document.getElementById('bestWave').textContent=best?.wave ?? '—';
+  document.getElementById('bestWaveTitle').textContent=skirmishChosen()?'Fastest win':'Wave';
+  document.getElementById('bestWave').textContent=skirmishChosen()?
+    best?.fastest?matchTime(best.fastest):'—':best?.wave ?? '—';
   document.getElementById('bestKills').textContent=best?.kills ?? '—';
   document.getElementById('firstRun').hidden=!!best;
   bestMap.hidden=!best;
@@ -158,18 +178,29 @@ for(const option of document.querySelectorAll('input[name="arena"]')){
 let waveDelayT=0;
 function startWaveAfterDelay(){ waveDelayT=strategy.active?40:1.6; }
 
+function skirmishWin(){
+  if(!rival.active || state.mode!=='play' || !strategy.hq?.alive || rival.hq?.alive)return;
+  state.victory=true;
+  finishRun();
+  gameOver();
+}
 function beginDeath(){
+  if(state.mode!=='play')return;
+  state.mode='dying';
+  state.dying=1.2;
+  syncTouchControls();
+  finishRun();
+}
+function finishRun(){
   musicStop();
   silenceSoundscape();
   const improved=saveResult();
   const best=runBests()[state.arena];
-  document.getElementById('recordResult').textContent=(improved?'New high score!':strategy.active?'Base bests':squad.active?'Squad bests':'Personal bests')+
-    ' · '+best.score.toLocaleString('en-US')+' pts · Wave '+best.wave+' · '+best.kills+' kills';
-  document.getElementById('mapResult').textContent=(strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
+  const title=improved?'New high score!':rival.active?'Skirmish bests':strategy.active?'Base bests':squad.active?'Squad bests':'Personal bests';
+  const milestone=rival.active?(best.fastest?'Fastest win '+matchTime(best.fastest):'No wins yet'):'Wave '+best.wave;
+  document.getElementById('recordResult').textContent=title+' · '+best.score.toLocaleString('en-US')+' pts · '+milestone+' · '+best.kills+' kills';
+  document.getElementById('mapResult').textContent=(rival.active?'Skirmish · ':strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
   hideCue();
-  state.mode='dying';
-  syncTouchControls();
-  state.dying=1.2;
   clearInput();
   el.cross.style.display='none';
   el.ann.classList.remove('show');
@@ -183,13 +214,20 @@ function gameOver(){
   document.body.classList.remove('playing');
   el.cross.style.display='none';
   document.getElementById('finalScore').textContent=state.score;
-  document.getElementById('finalWave').textContent=state.wave;
+  const won=state.victory;
+  const result=document.getElementById('over');
+  result.classList.toggle('victory',won);
+  result.querySelector('.sub').textContent=rival.active?'Skirmish · Redwing':'Run complete';
+  result.querySelector('h2').textContent=won?'Victory':rival.active?'Defeat':'Tank destroyed';
+  document.getElementById('finalWaveTitle').textContent=rival.active?'match time':'wave reached';
+  document.getElementById('finalWave').textContent=rival.active?matchTime(state.time):state.wave;
   document.getElementById('finalKills').textContent=state.kills;
-  document.getElementById('lossCause').textContent=strategy.active && !strategy.hq.alive?'Headquarters destroyed':hitSummary();
-  document.getElementById('lastSplit').textContent=state.split?'Last five-wave checkpoint · '+state.split+' pts':'';
+  document.getElementById('lossCause').textContent=won?'Redwing headquarters destroyed':strategy.active && !strategy.hq.alive?'Headquarters destroyed':rival.active?'Your squad was lost':hitSummary();
+  document.getElementById('lastSplit').textContent=rival.active?'Redwing raids · '+rival.raids:state.split?'Last five-wave checkpoint · '+state.split+' pts':'';
   document.getElementById('over').classList.add('show');
   document.getElementById('btnRestart').focus();
-  musicDefeat();
+  if(won)musicVictory();
+  else musicDefeat();
 }
 
 function deploy(){

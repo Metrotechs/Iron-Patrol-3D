@@ -207,6 +207,7 @@ const strategy=(()=>{
       const d=Math.hypot(e.x-b.x,e.z-b.z);
       if(!e.dead && d<dist && !losBlocked(b.x,b.z,e.x,e.z,b)){dist=d;nearest=e;}
     }
+    if(!nearest && rival.active)nearest=rivalInRange(b.x,b.z,dist,b);
     if(!nearest)return false;
     b.heading=Math.atan2(nearest.x-b.x,nearest.z-b.z);
     if(b.cd<=0){
