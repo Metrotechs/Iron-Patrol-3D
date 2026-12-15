@@ -20,9 +20,19 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 </head>
 <body>
 <canvas id="game"></canvas>
+<canvas id="commandOverlay" aria-hidden="true" hidden></canvas>
+<div id="commandDock" role="group" aria-label="Squad controls" hidden>
+  <div id="orderHint" aria-live="polite"></div>
+  <div id="squadRoster"></div>
+  <button type="button" id="commandAll" title="Select the full squad (F)">All<kbd>F</kbd></button>
+  <button type="button" id="commandHalt" title="Stop selected tanks (H)">Hold<kbd>H</kbd></button>
+  <button type="button" id="commandSwitch"><svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17M16 5v17"/></svg>
+    <span>Drive</span><kbd>Q</kbd></button>
+</div>
 
 <div id="topleft" class="hud">
-  <div class="barlabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5zM12 6v12"/></svg>ARMOR <b id="healthText">100</b></div>
+  <div class="barlabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5zM12 6v12"/></svg>ARMOR<span id="armorOwner" hidden></span><b id="healthText">100</b></div>
   <div class="barwrap"><div id="hpfill"></div></div>
   <div id="waveinfo">WAVE <b id="wavenum">1</b> &nbsp;·&nbsp; HOSTILES <b id="foesleft">0</b></div>
   <div id="loadout">LOADOUT <span id="loadoutnames">MAIN GUN</span></div>
@@ -127,6 +137,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       </div>
     </div>
     <button type="button" id="resume" class="btn">Resume &#9656;</button>
+    <button type="button" id="exitPatrol" hidden>Leave patrol</button>
   </div>
 </div>
 <div id="err"></div>
@@ -141,8 +152,17 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </div>
     </div>
     <h1>IRON<span>PATROL</span></h1>
-    <p>Choose an upgrade every three waves.<br>Face a boss every five waves.</p>
     <form id="deployment">
+    <fieldset id="patrolMode" aria-label="Game mode">
+      <label><input type="radio" name="patrolMode" value="classic" checked><span>
+        <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M16 2 26 22 16 17 6 22z"/></svg>
+        Classic</span></label>
+      <label><input type="radio" name="patrolMode" value="commander"><span>
+        <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M16 0 22 13 16 10 10 13zM7 10 13 23 7 20 1 23zM25 10 31 23 25 20 19 23z"/></svg>
+        Commander</span></label>
+    </fieldset>
+    <p class="modeNote classicOnly">Upgrade every three waves. Face a boss every five.</p>
+    <p class="modeNote commandOnly">Lead three tanks. Switch to driving any of them.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
@@ -166,11 +186,16 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </div>
     <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
     </form>
-    <div class="ctl">
+    <div class="ctl classicOnly">
       <div><kbd>WASD</kbd> Drive</div><div><kbd>Mouse</kbd> Aim</div>
       <div><kbd>Click / Space</kbd> Fire</div><div><kbd>P</kbd> Pause &amp; settings</div>
     </div>
-    <div class="touchGuide"><span>Left · Drive</span><span>Right · Aim &amp; fire</span></div>
+    <div class="ctl commandOnly">
+      <div><kbd>Click</kbd> Select</div><div><kbd>Right click</kbd> Move</div>
+      <div><kbd>Double click</kbd> Drive</div><div><kbd>Q</kbd> Command view</div>
+    </div>
+    <div class="touchGuide classicOnly"><span>Left · Drive</span><span>Right · Aim &amp; fire</span></div>
+    <div class="touchGuide commandOnly"><span>Tap to select &amp; move</span><span>Tap twice to drive</span></div>
     <p class="storageWarning" hidden>Storage unavailable. Records and settings last only in this tab.</p>
   </div>
   <aside id="jukebox" aria-label="Soundtrack preview">
@@ -276,10 +301,13 @@ if(!window.THREE){
 <script src="js/pickups.js"></script>
 <script src="js/input.js"></script>
 <script src="js/camera.js"></script>
+<script src="js/command-camera.js"></script>
 <script src="js/waves.js"></script>
 <script src="js/armory.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/upgrades.js"></script>
+<script src="js/squad.js"></script>
+<script src="js/command-hud.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>

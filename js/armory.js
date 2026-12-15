@@ -19,27 +19,27 @@ const ARM_DK  =new THREE.MeshLambertMaterial({color:0x2f3d28});
 const ARM_ACC =new THREE.MeshLambertMaterial({color:0x8fc24e});
 const ARM_CRATE=new THREE.MeshLambertMaterial({color:0x7a6a45});
 
-function clearExtras(){
-  if(!player.extras) return;
-  player.turretMesh.remove(player.extras);
-  disposeObj(player.extras,[ARM_TRK,ARM_DK,ARM_ACC,ARM_CRATE]);
-  player.extras=null;
+function clearExtras(unit=player){
+  if(!unit.extras) return;
+  unit.turretMesh.remove(unit.extras);
+  disposeObj(unit.extras,[ARM_TRK,ARM_DK,ARM_ACC,ARM_CRATE]);
+  unit.extras=null;
 }
-function ensureExtras(){
-  if(!player.extras){
-    player.extras=new THREE.Group();
-    player.turretMesh.add(player.extras);
+function ensureExtras(unit){
+  if(!unit.extras){
+    unit.extras=new THREE.Group();
+    unit.turretMesh.add(unit.extras);
   }
-  return player.extras;
+  return unit.extras;
 }
 function sideBarrel(x,len,r){
   const b=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.15,len,8),ARM_TRK);
   b.rotation.x=Math.PI/2; b.position.set(x,0.02,len/2+0.35); b.castShadow=true;
   return b;
 }
-function addLoadoutVisual(id){
-  if(!player.turretMesh) return;
-  const g=ensureExtras();
+function addLoadoutVisual(id,unit){
+  if(!unit.turretMesh) return;
+  const g=ensureExtras(unit);
   if(id==='twin'){ g.add(sideBarrel(-0.34,1.6,0.055)); g.add(sideBarrel(0.34,1.6,0.055)); }
   else if(id==='mg'){
     const box=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.55),ARM_DK);
@@ -80,8 +80,8 @@ function addLoadoutVisual(id){
   }
 }
 const MAX_AP=5;
-function updateAPCrate(){
-  const g=ensureExtras();
+function updateAPCrate(unit){
+  const g=ensureExtras(unit);
   let crate=g.getObjectByName('ap');
   if(!crate){
     crate=new THREE.Mesh(new THREE.BoxGeometry(.34,.25,.36),ARM_CRATE);
@@ -99,8 +99,10 @@ function unlockNextWeapon(n){
     const w=ARMORY[idx];
     if(state.loadout.indexOf(w.id)<0){
       state.loadout.push(w.id);
-      if(w.id==='over'){ player.dmgMul*=1.3; player.cdMul*=0.9; }
-      addLoadoutVisual(w.id);
+      for(const unit of squad.units)if(unit.alive){
+        if(w.id==='over'){unit.dmgMul*=1.3;unit.cdMul*=.9;}
+        addLoadoutVisual(w.id,unit);
+      }
       sfxArmory();
       return w;
     }
@@ -108,9 +110,11 @@ function unlockNextWeapon(n){
   const tier=Math.min(MAX_AP,idx-ARMORY.length+1);
   if(tier>state.apTier){
     state.apTier=tier;
-    player.dmgMul=1.3*(1+.12*tier);
-    player.cdMul=.9*(1-.04*tier);
-    updateAPCrate();
+    for(const unit of squad.units)if(unit.alive){
+      unit.dmgMul=1.3*(1+.12*tier);
+      unit.cdMul=.9*(1-.04*tier);
+      updateAPCrate(unit);
+    }
     sfxArmory();
     return {name:'AP-'+state.apTier+' ROUNDS'};
   }

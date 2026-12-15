@@ -23,7 +23,7 @@ function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
   bullets.push({x,z,px:x,pz:z,
     source:{x,z,kind:opts.role || 'standard'},
     vx:Math.sin(h)*speed, vz:Math.cos(h)*speed,
-    dmg, fromPlayer, mesh, glow, ttl:opts.ttl||2.4, y:1.0,
+    dmg, fromPlayer, owner:fromPlayer?(opts.owner || player):null, mesh, glow, ttl:opts.ttl||2.4, y:1.0,
     size, pierce:opts.pierce||0, mortar:!!opts.mortar,
     exploded:false, lastE:null});
 }
@@ -67,7 +67,7 @@ function updateBullets(dt){
           if(e.dead||e===b.lastE) continue;
           const rr=TANK_R*e.scale*0.9+b.size*0.12;
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
-            const bonus=player.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
+            const bonus=b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
             damageEnemy(e,b.dmg*(1+bonus));
             if(!e.dead)sfxImpact(b.x,b.z,true);
             if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }
@@ -80,10 +80,12 @@ function updateBullets(dt){
           }
         }
       }else{
-        if(player.alive && player.graceT<=0){
-          const rr=TANK_R;
-          if((b.x-player.pos.x)*(b.x-player.pos.x)+(b.z-player.pos.z)*(b.z-player.pos.z)<rr*rr){
-            damagePlayer(b.dmg,b.source); dead=true;
+        for(const unit of squad.units){
+          if(!unit.alive || unit.graceT>0)continue;
+          const dx=b.x-unit.pos.x,dz=b.z-unit.pos.z;
+          if(dx*dx+dz*dz<TANK_R*TANK_R){
+            damagePlayer(b.dmg,b.source,unit);dead=true;
+            break;
           }
         }
       }
@@ -115,8 +117,10 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
   state.shake=Math.min(state.shake+0.5*scale*Math.max(0,1-d/24),1.2);
   // damage
   if(dmg>0 && player.alive){
-    if(d<radius && player.graceT<=0){
-      damagePlayer(dmg*(1-d/radius*0.6),{x,z,kind});
+    for(const unit of squad.units){
+      if(!unit.alive || unit.graceT>0)continue;
+      const distance=Math.hypot(x-unit.pos.x,z-unit.pos.z);
+      if(distance<radius)damagePlayer(dmg*(1-distance/radius*.6),{x,z,kind},unit);
     }
     if(!player.alive) return;
     for(const e of enemies.slice()){
@@ -165,21 +169,22 @@ function damageEnemy(e,dmg){
   }
 }
 
-function damagePlayer(dmg,source){
-  if(!player.alive||player.graceT>0) return;
-  recordHit(source,dmg);
-  player.hp-=dmg;
+function damagePlayer(dmg,source,unit=player){
+  if(!unit.alive || unit.graceT>0)return;
+  if(unit===player)recordHit(source,dmg);
+  unit.hp=Math.max(0,unit.hp-dmg);
   state.clean=false;
-  player.graceT=.35+.2*perkLevels.guard;
-  sfxHit(source);
-  state.shake=Math.min(state.shake+0.35,1.2);
-  hurtFlash();
-  if(player.hp<=0){
-    player.hp=0; player.alive=false;
-    beginDeath();
-    explode(player.pos.x,player.pos.z,6,0,1.5);
-    burst(player.pos.x,player.pos.z,16,0x3a3d42,5,1.4,'smoke',2);
-    player.mesh.visible=false;
+  unit.graceT=.35+.2*perkLevels.guard;
+  if(unit===player){
+    sfxHit(source);
+    state.shake=Math.min(state.shake+.35,1.2);
+    if(!squad.command)hurtFlash();
+  }
+  if(unit.hp===0){
+    unit.alive=false;
+    if(!squad.active || !loseUnit(unit))beginDeath();
+    explode(unit.pos.x,unit.pos.z,6,0,1.5);
+    burst(unit.pos.x,unit.pos.z,16,0x3a3d42,5,1.4,'smoke',2);
+    unit.mesh.visible=false;
   }
 }
-

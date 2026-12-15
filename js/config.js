@@ -44,7 +44,7 @@ const bullets = [];
 const pickups = [];
 const particles = [];
 
-// Store only local preferences, the last deployed map and one record per arena.
+// Store only local preferences, the last deployed map and one record per arena and mode.
 const saveKey='iron-patrol.v1.';
 function readSave(key){
   try{
@@ -87,26 +87,31 @@ function restorePreferences(){
 function saveSettings(){
   writeSave('settings',{...settings,muted:AU.muted});
 }
-function readBest(arena){
-  const record=readSave('best.'+arena);
+function resultKey(arena,command){
+  return (command?'command.best.':'best.')+arena;
+}
+function readBest(arena,command=false){
+  const record=readSave(resultKey(arena,command));
   if(!validSeed(record.seed) || !['score','wave','kills'].every(k=>
     Number.isSafeInteger(record[k]) && record[k]>=0) || record.wave<1) return null;
   return record;
 }
 const bests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id)]));
+const commandBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,true)]));
 function saveResult(){
+  const records=squad.active?commandBests:bests;
   const {arena,seed,score,wave,kills}=state;
-  const previous=bests[arena];
+  const previous=records[arena];
   // Another tab may have finished a run since this one started.
-  const stored=readBest(arena);
+  const stored=readBest(arena,squad.active);
   const oldScore=Math.max(previous?.score || 0,stored?.score || 0);
   const oldSeed=stored?.score===oldScore?stored.seed:previous?.seed;
-  const best=bests[arena]={
+  const best=records[arena]={
     score:Math.max(score,oldScore),
     wave:Math.max(wave,previous?.wave || 0,stored?.wave || 0),
     kills:Math.max(kills,previous?.kills || 0,stored?.kills || 0),
     seed:score>oldScore?seed:oldSeed ?? seed
   };
-  writeSave('best.'+arena,best);
+  writeSave(resultKey(arena,squad.active),best);
   return score>oldScore;
 }

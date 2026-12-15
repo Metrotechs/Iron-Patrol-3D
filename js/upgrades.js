@@ -69,6 +69,8 @@ function offerPerk(){
   document.getElementById('perkTitle').textContent=initial?'Choose a perk':'Choose an upgrade';
   document.getElementById('perkNote').textContent=initial?'Keep your perk all run. Choose an upgrade every three waves.':
     'Next up · Wave '+(state.wave+1)+' · '+Math.ceil(player.hp)+' / '+player.maxHp+' armor';
+  if(squad.active)document.getElementById('perkNote').textContent=
+    'Applies to all surviving tanks · '+squad.units.filter(unit=>unit.alive).length+' in squad';
   choices.forEach((item,i)=>{
     const button=perkButtons[i],level=perkLevels[item.id];
     button.dataset.perk=item.id;
@@ -88,15 +90,17 @@ function choosePerk(id){
     if(Object.hasOwn(perkLevels,id))perkLevels[id]++;
     else activeBoost=item;
     if(id==='plating'){
-      player.maxHp+=15;
-      player.hp+=15;
+      for(const unit of squad.units)if(unit.alive){
+        unit.maxHp+=15;
+        unit.hp+=15;
+      }
     }
   }
   choices=[];
   perkPanel.classList.remove('show');
   clearInput();
   setAimCursor(innerWidth/2,innerHeight/2);
-  el.cross.style.display='block';
+  el.cross.style.display=squad.command?'none':'block';
   state.mode='play';
   syncTouchControls();
   unlockAudio();

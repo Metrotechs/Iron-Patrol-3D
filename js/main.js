@@ -60,7 +60,8 @@ function frame(timestamp){
   if(state.mode==='play'){
     state.time+=dt;
     if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
-    updatePlayer(dt);
+    if(squad.active)updateSquad(dt);
+    else updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
     if(player.alive){
@@ -113,4 +114,4 @@ spawnPlayer();
 frame();
 
 // debug/test hook
-window.__api={state,player,camera,enemies,bullets,obstacles,pickups,startGame,audioInit,spawnEnemy,damageEnemy,damagePlayer,damageBarrel,explode,dropPickup,updatePickups,startWave,gameOver,ARMORY,unlockNextWeapon,loadoutLabel,fireBullet};
+window.__api={state,get player(){return player;},squad,camera,enemies,bullets,obstacles,pickups,startGame,audioInit,spawnEnemy,damageEnemy,damagePlayer,damageBarrel,explode,dropPickup,updatePickups,startWave,gameOver,ARMORY,unlockNextWeapon,loadoutLabel,fireBullet};

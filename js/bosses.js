@@ -55,8 +55,9 @@ function bossPulse(e,step){
     burst(e.lockX,e.lockZ,28,accent,9,.6,'spark',1.3);
     blastLight(e.lockX,e.lockZ,7);
     sfxImpact(e.lockX,e.lockZ,true);
-    if(Math.hypot(player.pos.x-e.lockX,player.pos.z-e.lockZ)<=frostRadius){
-      damagePlayer(e.dmg,{kind:id,x:e.x,z:e.z});
+    for(const unit of squad.units){
+      if(unit.alive && Math.hypot(unit.pos.x-e.lockX,unit.pos.z-e.lockZ)<=frostRadius &&
+         !losBlocked(e.x,e.z,unit.pos.x,unit.pos.z))damagePlayer(e.dmg,{kind:id,x:e.x,z:e.z},unit);
     }
     return;
   }
@@ -82,7 +83,8 @@ function eliteCycle(e,dt,ready){
   if(e.phase==='pursuit' && ready && e.cd<=0){
     e.phase='charge';
     e.phaseT=windup;
-    e.lockX=player.pos.x;e.lockZ=player.pos.z;
+    const point=(e.target || player).pos;
+    e.lockX=point.x;e.lockZ=point.z;
     e.aimH=Math.atan2(e.lockX-e.x,e.lockZ-e.z);
     e.sweep=e.strafe;
     e.step=0;
@@ -96,7 +98,8 @@ function eliteCycle(e,dt,ready){
   }
   if(e.phase==='salvo'){
     if(e.phaseT<=(pulses-1-e.step)*interval){
-      if(player.alive && !losBlocked(e.x,e.z,player.pos.x,player.pos.z))bossPulse(e,e.step);
+      // A command handoff must not retarget or cancel a committed pattern.
+      if(player.alive && (squad.active || !losBlocked(e.x,e.z,player.pos.x,player.pos.z)))bossPulse(e,e.step);
       if(++e.step===pulses){
         e.phase='recover';
         e.phaseT=recovery;

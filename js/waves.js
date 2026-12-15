@@ -30,7 +30,9 @@ function formationRole(n,index){
 
 function startWave(n){
   state.wave=n;
-  if(activeBoost?.id==='patch')player.hp=Math.min(player.hp+12,player.maxHp);
+  if(activeBoost?.id==='patch')for(const unit of squad.units){
+    if(unit.alive)unit.hp=Math.min(unit.hp+12,unit.maxHp);
+  }
   state.clean=true;
   state.spawnQueue=waveSize(n);
   state.spawnTimer=0.5;
@@ -38,7 +40,7 @@ function startWave(n){
   const next=openingFor(n);
   const upgrade=n>1 ? unlockNextWeapon(n) : null;
   state.rewardUntil=upgrade?state.time+3:0;
-  const message=[upgrade?.name,next?.hint].filter(Boolean).join('  ·  ');
+  const message=[upgrade?.name,squad.active && n===1?'Your squad defends automatically':next?.hint].filter(Boolean).join('  ·  ');
   announce('WAVE '+n,message);
   sfxWave(upgrade);
 }
@@ -59,6 +61,8 @@ function findEntry(pair){
       if(!spots.every(q=>openPoint(q.x,q.z,2.4)) || !drums.every(q=>openPoint(q.x,q.z,1))) continue;
       const visible=projectContact(x,1,z)>0 &&
         Math.abs(screenPos.x)<.78 && screenPos.y>-.65 && screenPos.y<.68;
+      if(squad.active && [...spots,...drums].some(a=>squad.units.some(unit=>
+        unit.alive && Math.hypot(unit.pos.x-a.x,unit.pos.z-a.z)<5)))continue;
       const clear=!losBlocked(x,z,p.x,p.z);
       const score=(visible?10:0)+(clear?6:0)-Math.abs(distance-11.5)*.1;
       if(score>bestScore){ bestScore=score;best={spots,drums}; }
@@ -93,7 +97,8 @@ function nextArrival(){
     const angle=((tail?state.wave+state.spawnQueue*5:8)+i)*Math.PI/8;
     const x=player.pos.x+distance*Math.sin(angle), z=player.pos.z+distance*Math.cos(angle);
     if(!openPoint(x,z,2) || losBlocked(x,z,player.pos.x,player.pos.z)) continue;
-    if(enemies.some(e=>Math.hypot(e.x-x,e.z-z)<4)) continue;
+    if(enemies.some(e=>Math.hypot(e.x-x,e.z-z)<4) || squad.units.some(unit=>
+      unit.alive && Math.hypot(unit.pos.x-x,unit.pos.z-z)<6))continue;
     return {x,z};
   }
 }

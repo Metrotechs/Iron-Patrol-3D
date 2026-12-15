@@ -1,14 +1,35 @@
 # Iron Patrol 3D
 
-Arcade tank combat with four camera views, built with **WebGL + three.js**.
+Lead a three-tank squad or drive solo in four camera views. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 30-second trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
 
 [![Watch the Iron Patrol 3D gameplay trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-trailer.mp4)
 
+## Commander mode
+
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. Both modes are single-player and use the same arenas, bosses, weather and upgrades.
+
+Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
+
+| Action | Desktop | Landscape phone |
+| --- | --- | --- |
+| Select a tank | Click it or press **1**, **2** or **3** | Tap a tank or its number |
+| Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
+| Select everyone | **F** or **All** | **All** |
+| Move the selection | Click or right-click the ground | Tap the ground |
+| Stop the selection | **H** or **Hold** | **Hold** |
+| Pan and zoom | **WASD**, arrows or middle drag, then scroll to zoom | Drag to pan and pinch to zoom |
+| Find a unit | **Space** centers the selection | Tap a selected number again |
+| Jump to an area | Click the minimap | Tap the minimap |
+| Take control | **Q**, **Drive** or double-click a tank | **Drive** or double-tap a tank |
+| Return to command | **Q** or **Command** | **Command** |
+
+Armor belongs to each tank. The squad shares its score, upgrades and a stored Recovery kit. The armor panel shows which tank will receive the kit. If the tank you drive goes down, you'll return to command with a survivor selected. The run ends when the squad loses its last tank. To leave a squad run early, pause, choose **Leave patrol** and confirm.
+
 ## Play on a phone
 
-Open the game in your browser, turn your phone sideways and tap **Deploy**. Use both thumbs at once.
+Open the game in your browser, turn your phone sideways and tap **Deploy**. When driving a tank, use both thumbs at once.
 
 - Drag **Drive** toward the direction you want to travel. A short drag moves slowly. The tank reverses for sharp changes of direction.
 - Drag **Aim & fire** toward a target. Hold to keep firing and release to stop.
@@ -114,7 +135,7 @@ The minimap samples motion at 15 Hz and skips identical views between waves. The
 
 Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. Use **New map** to shuffle the layout or enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
 
-Each arena keeps its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
+Classic and Commander keep separate records. Each arena and mode tracks its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
 
 Your records, settings and last deployed map live in browser storage on this device. Use the same browser profile and web address to see them again. If storage is unavailable the game keeps working in the current tab. Reloading starts at the menu.
 
@@ -176,6 +197,9 @@ js/
   soundscape.js engine, drivetrain, terrain, weather and arena audio
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
+  command-camera.js  tactical camera, mouse selection and touch gestures
+  command-hud.js     unit cards, order markers, minimap and shortcuts
+  squad.js           roster, movement orders, automatic defense and control handoff
   textures.js   procedural canvas textures
   install.js    offline status and browser install prompt
   performance.js  adaptive resolution and frame statistics
@@ -220,7 +244,7 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.

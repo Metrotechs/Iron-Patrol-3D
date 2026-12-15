@@ -1,30 +1,41 @@
 'use strict';
 /* IRON PATROL — player.js */
 // ---------------- player ----------------
-const player = {
-  pos:new THREE.Vector3(0,0,0),
-  vel:new THREE.Vector3(),
-  groundSpeed:0,
-  h:0, aimH:0,
-  hp:100, maxHp:100,
-  cd:0, cdMax:0.26,
-  alive:true,
-  graceT:0,
-  dustT:0,
-  mesh:null,
-  // armory / firepower
-  dmgMul:1,        // global damage multiplier (overcharge, AP tiers)
-  cdMul:1,         // global reload multiplier (<1 = faster guns)
-  mgT:0,           // coax MG cooldown timer
-  mortarT:0,       // mortar barrage cooldown timer
-  extras:null      // group of unlocked weapon meshes on the turret
-};
-function spawnPlayer(){
+function createPatrolUnit(id,x=0,z=0){
+  return {
+    id,order:null,
+    pos:new THREE.Vector3(x,0,z),
+    vel:new THREE.Vector3(),
+    groundSpeed:0,
+    h:0, aimH:0,
+    hp:100, maxHp:100,
+    cd:0, cdMax:0.26,
+    alive:true,
+    graceT:0,
+    dustT:0,
+    mesh:null,
+    // armory / firepower
+    dmgMul:1,        // global damage multiplier (overcharge, AP tiers)
+    cdMul:1,         // global reload multiplier (<1 = faster guns)
+    mgT:0,           // coax MG cooldown timer
+    mortarT:0,       // mortar barrage cooldown timer
+    extras:null      // group of unlocked weapon meshes on the turret
+  };
+}
+const leadUnit=createPatrolUnit(1);
+let player=leadUnit;
+const squad={active:false,command:false,units:[leadUnit],selected:new Set()};
+function spawnPlayer(unit=player){
   const m=makeTank(PLAYER_COLS);
-  player.mesh=m.group;
-  player.turretMesh=m.turret;
-  scene.add(player.mesh);
+  unit.mesh=m.group;
+  unit.turretMesh=m.turret;
+  unit.mesh.position.copy(unit.pos);
+  scene.add(unit.mesh);
   identifyPlayer(m);
+}
+
+function speedBonus(){
+  return 1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0);
 }
 
 // ================================================================
@@ -51,7 +62,7 @@ function updatePlayer(dt){
   }
   player.h+=turn*2.4*handling*dt;
   const fx=Math.sin(player.h), fz=Math.cos(player.h);
-  const boost=1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0);
+  const boost=speedBonus();
   const accel=(thr>0?14:(thr<0?8:0))*boost;
   player.vel.x+=fx*accel*thr*dt;
   player.vel.z+=fz*accel*thr*dt;
@@ -141,16 +152,20 @@ function updatePlayer(dt){
     sfxMortar();
   }
 
+  syncVehicle(player,dt);
+  updateSoundscape(dt);
+}
+
+function syncVehicle(unit,dt){
   // Tracks and displaced material
-  stampTracks(player,player.pos,player.h,1);
-  animateTreads(player.mesh,player.vel,player.h,dt);
-  emitTrail(player,player.pos,dt,1);
+  stampTracks(unit,unit.pos,unit.h,1);
+  animateTreads(unit.mesh,unit.vel,unit.h,dt);
+  emitTrail(unit,unit.pos,dt,1);
 
   // sync mesh
-  player.mesh.position.set(player.pos.x,0,player.pos.z);
-  player.mesh.rotation.y=player.h;
-  player.turretMesh.rotation.y=player.aimH-player.h;
+  unit.mesh.position.set(unit.pos.x,0,unit.pos.z);
+  unit.mesh.rotation.y=unit.h;
+  unit.turretMesh.rotation.y=unit.aimH-unit.h;
 
-  updateSoundscape(dt);
 }
 

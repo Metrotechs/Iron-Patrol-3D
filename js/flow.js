@@ -8,7 +8,7 @@ function togglePause(){
   clearInput();
   state.paused=!state.paused;
   el.paused.classList.toggle('show',state.paused);
-  el.cross.style.display=state.paused?'none':'block';
+  el.cross.style.display=state.paused || squad.command?'none':'block';
   document.body.classList.toggle('paused',state.paused);
   syncTouchControls();
   if(state.paused){ cameraToast.hidden=true;showPauseDetails(); }
@@ -32,6 +32,7 @@ restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 function resetRun(){
+  resetSquad();
   clearSounds();
   musicStop();
   syncDeck();
@@ -86,9 +87,11 @@ function resetRun(){
 }
 function startGame(){
   resetRun();
+  if(commanderChosen())deploySquad();
   writeSave('map',{arena:state.arena,seed:state.seed});
   updateHUD();
-  announce('DEPLOYING','wave 1 incoming');
+  if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');
+  else announce('DEPLOYING','wave 1 incoming');
   musicStart();
   startWaveAfterDelay();
 }
@@ -97,9 +100,16 @@ const bestMap=document.getElementById('bestMap');
 function arenaName(){
   return arenaNames[state.arena];
 }
+function commanderChosen(){
+  return document.querySelector('input[name=patrolMode]:checked')?.value==='commander';
+}
+function menuRecord(){
+  return (commanderChosen()?commandBests:bests)[state.arena];
+}
+for(const radio of document.querySelectorAll('input[name=patrolMode]'))radio.addEventListener('change',showRecords);
 function showRecords(){
-  const best=bests[state.arena];
-  document.getElementById('bestHeading').textContent=arenaName()+' · Personal bests';
+  const best=menuRecord();
+  document.getElementById('bestHeading').textContent=arenaName()+(commanderChosen()?' · Squad bests':' · Personal bests');
   document.getElementById('bestScore').textContent=best?.score.toLocaleString('en-US') ?? '—';
   document.getElementById('bestWave').textContent=best?.wave ?? '—';
   document.getElementById('bestKills').textContent=best?.kills ?? '—';
@@ -122,7 +132,7 @@ mapSeed.addEventListener('input',()=>{
   if(mapSeed.validity.valid) previewMap(parseInt(mapSeed.value,16));
   else showRecords();
 });
-bestMap.addEventListener('click',()=>previewMap(bests[state.arena].seed));
+bestMap.addEventListener('click',()=>previewMap(menuRecord().seed));
 document.getElementById('shuffle').addEventListener('click',()=>{
   previewMap(crypto.getRandomValues(new Uint32Array(1))[0]);
 });
@@ -142,10 +152,10 @@ function beginDeath(){
   musicStop();
   silenceSoundscape();
   const improved=saveResult();
-  const best=bests[state.arena];
-  document.getElementById('recordResult').textContent=(improved?'New high score!':'Personal bests')+
+  const best=(squad.active?commandBests:bests)[state.arena];
+  document.getElementById('recordResult').textContent=(improved?'New high score!':squad.active?'Squad bests':'Personal bests')+
     ' · '+best.score.toLocaleString('en-US')+' pts · Wave '+best.wave+' · '+best.kills+' kills';
-  document.getElementById('mapResult').textContent=arenaName()+' · Seed '+seedCode(state.seed);
+  document.getElementById('mapResult').textContent=(squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
   hideCue();
   state.mode='dying';
   syncTouchControls();
@@ -204,7 +214,8 @@ for(const name of mixChannels){
   const slider=document.getElementById(name+'Level');
   slider.addEventListener('input',()=>setMixLevel(name,slider.valueAsNumber));
 }
-document.getElementById('backMenu').addEventListener('click',()=>{
+document.getElementById('backMenu').addEventListener('click',returnToMenu);
+function returnToMenu(){
   resetRun();
   el.ann.classList.remove('show');
   document.body.classList.remove('playing');
@@ -216,4 +227,4 @@ document.getElementById('backMenu').addEventListener('click',()=>{
   document.getElementById('over').classList.remove('show');
   document.getElementById('menu').classList.add('show');
   document.getElementById('btnStart').focus();
-});
+}

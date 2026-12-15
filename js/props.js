@@ -88,7 +88,7 @@ function scatterProps(x,z,radius){
 }
 
 function updateProps(dt){
-  if(player.alive)scatterProps(player.pos.x,player.pos.z,TANK_R);
+  for(const unit of squad.units)if(unit.alive)scatterProps(unit.pos.x,unit.pos.z,TANK_R);
   for(const e of enemies)if(!e.dead)scatterProps(e.x,e.z,TANK_R*e.scale);
   let changed=false;
   for(const p of timberProps){

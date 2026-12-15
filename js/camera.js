@@ -50,7 +50,7 @@ function cycleCamera(){
 }
 function cameraMarkers(){
   // The hull is easy to see at close range. Keep the chevron out of the shot.
-  const show=cameraRig.mode==='action' || cameraRig.mode==='overhead';
+  const show=!squad.command && (cameraRig.mode==='action' || cameraRig.mode==='overhead');
   for(const part of player.mesh.children)if(part.userData.isMarker)part.visible=show;
 }
 function resetCamera(){
@@ -91,6 +91,7 @@ function cameraClearance(x,z,distance,pitch){
 }
 
 function updateCamera(dt,snap=false){
+  if(squad.command)return updateCommandCamera(dt,snap);
   const rig=cameraRig,view=cameraViews[rig.mode],p=player.pos;
   camTarget.lerp(p,1-Math.pow(.001,dt));
   const chase=rig.mode==='chase';

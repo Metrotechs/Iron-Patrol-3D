@@ -67,7 +67,7 @@ function updateMinimap(){
   let liveBarrels=0;
   if(!enemies.length){
     for(const o of obstacles)if(o.barrel && o.alive)liveBarrels++;
-    if(sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
+    if(!squad.active && sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
        mapSample.h===player.h && mapSample.barrels===liveBarrels && mapSample.yaw===cameraRig.yaw)return;
   }
   mapSample.mode=cameraRig.mode;mapSample.yaw=cameraRig.yaw;
@@ -100,6 +100,10 @@ function drawMinimap(){
       mm.strokeStyle='#fff5cb';
       mm.beginPath();mm.arc(X(e.x),Z(e.z),5.3,0,TAU);mm.stroke();
     }
+  }
+  if(squad.active){
+    drawSquadMap(X,Z,sc);
+    if(squad.command)return;
   }
   // Keep the map north-up and show the camera bearing separately from the hull.
   mm.save();
@@ -176,7 +180,7 @@ function updateEncounter(){
   const boss=state.mode!=='perk' && enemies.find(e=>e.role==='elite' && !e.dead);
   hudHidden(elitePanel,!boss);
   if(boss)updateBossPanel(boss);
-  if(touchMode)hudHidden(touchRepair,!state.reserve);
+  if(touchMode)hudHidden(touchRepair,!state.reserve || (squad.command && !squad.selected.size));
   let status='';
   if(state.perk==='recovery')status=state.reserve?(touchMode?'RECOVERY · KIT READY':'RECOVERY · R TO REPAIR'):'RECOVERY · KIT EMPTY';
   else if(state.perk==='salvage')status='SALVAGE · STREAK ×'+state.streak+(state.clean?'':' · HIT');
@@ -272,7 +276,7 @@ function updateWarnings(){
   if(!hitArc.hidden){
     hitArc.classList.toggle('centered',hit.angle===null);
     hudAngle(hitArc,hit.angle===null?0:hit.angle+yaw);
-    if(mode!=='overhead' && projectContact(player.pos.x,1,player.pos.z)){
+    if((squad.command || mode!=='overhead') && projectContact(player.pos.x,1,player.pos.z)){
       hudPosition(hitArc,(1+screenPos.x)*w/2,(1-screenPos.y)*h/2);
     }else if(hitArc.style.left){
       hitArc.style.left=hitArc.style.top='';
@@ -296,7 +300,7 @@ function updateWarnings(){
     const x=screenPos.x*w/2, y=-screenPos.y*h/2;
     if(Math.abs(x)>w/2-14 || Math.abs(y)>h/2-14){
       if(urgent || d<42) outside.push({x,y,d,role:e.role,urgent});
-    }else if(d<best){
+    }else if(!squad.command && d<best){
       closest={x,y,scale:e.scale,depth};best=d;
     }
   }
@@ -337,6 +341,7 @@ function updateWarnings(){
       const bannerX=w<=1070?w*.56:w/2;
       if(Math.abs(x-bannerX)<246)y=Math.max(y,elitePanel.hidden?112:192);
       if(Math.abs(x-w/2)<112 && y>h-82) y=h-82;
+      if(squad.command && Math.abs(x-w/2)<360)y=Math.min(y,h-142);
     }
     if(shown.some(p=>Math.hypot(p.x-x,p.y-y)<44)) continue;
     const mark=edges[shown.length];
@@ -351,6 +356,7 @@ function updateWarnings(){
 }
 let armorPaint='';
 function updateHUD(){
+  if(squad.active)updateCommandHUD();
   updateEncounter();
   updateWarnings();
   hudText(healthText,Math.ceil(player.hp));
@@ -364,7 +370,7 @@ function updateHUD(){
   hudText(el.kills,state.kills);
   hudMeter(el.reload,1-clamp(player.cd/(player.cdMax*player.cdMul),0,1));
   updateLoadout();
-  el.vig.classList.toggle('low',player.alive&&player.hp<=30);
+  el.vig.classList.toggle('low',!squad.command && player.alive&&player.hp<=30);
   updateMinimap();
 }
 

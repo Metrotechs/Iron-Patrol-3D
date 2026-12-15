@@ -232,5 +232,5 @@ function resetTrails(){
   settledTracks.count=settledCursor=trailTime.value=0;
   wakeCount=wakeMesh.count=0;
   wakeRandom=seededVisuals(329);
-  player.lastTrack=null;
+  for(const unit of squad.units)unit.lastTrack=null;
 }

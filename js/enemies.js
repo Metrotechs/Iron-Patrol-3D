@@ -67,7 +67,7 @@ function spawnEnemy(wave,role,position){
     for(let tries=0;tries<40;tries++){
       const side=rndi(0,3), a=rnd(-ARENA+5,ARENA-5), edge=(side%2?1:-1)*(ARENA-4);
       const x=side<2?a:edge, z=side<2?edge:a;
-      if(Math.hypot(x-player.pos.x,z-player.pos.z)<22 || !openPoint(x,z,TANK_R*scale)) continue;
+      if(squad.units.some(unit=>unit.alive && Math.hypot(x-unit.pos.x,z-unit.pos.z)<22) || !openPoint(x,z,TANK_R*scale)) continue;
       if(enemies.some(e=>Math.hypot(x-e.x,z-e.z)<TANK_R*(scale+e.scale))) continue;
       position={x,z}; break;
     }
@@ -119,15 +119,21 @@ function projectContact(x,y,z){
 function updateEnemies(dt){
   for(const e of enemies){
     if(e.dead) continue;
-    const dx=player.pos.x-e.x, dz=player.pos.z-e.z;
+    const target=squad.active?patrolTarget(e):player;
+    if(!target.alive)break;
+    if(e.target!==target){
+      e.target=target;
+      e.routeT=e.visibleTime=0;
+    }
+    const dx=target.pos.x-e.x, dz=target.pos.z-e.z;
     const dist=Math.hypot(dx,dz);
     const nx=dx/(dist||1), nz=dz/(dist||1);
     const rival=e.role==='rival', elite=e.role==='elite';
-    const blocked=losBlocked(e.x,e.z,player.pos.x,player.pos.z);
+    const blocked=losBlocked(e.x,e.z,target.pos.x,target.pos.z);
     e.routeT-=dt;
     if(!blocked) e.waypoint=null;
     else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
-      e.waypoint=detour(e,player.pos);
+      e.waypoint=detour(e,target.pos);
       e.routeT=.65;
     }
     e.strafeT-=dt;
@@ -167,9 +173,11 @@ function updateEnemies(dt){
     // Use the last rendered view to give the player a moment to see each rival.
     const inView=projectContact(e.mesh.position.x,1,e.mesh.position.z)>0 &&
       Math.abs(screenPos.x)<.96 && Math.abs(screenPos.y)<.96;
-    e.visibleTime=inView && !blocked?e.visibleTime+dt:0;
+    // A squad can see nearby contacts even when the commander pans away.
+    const spotted=squad.active?dist<23:inView;
+    e.visibleTime=spotted && !blocked?e.visibleTime+dt:0;
     const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
-      !losBlocked(e.x,e.z,player.pos.x,player.pos.z);
+      !losBlocked(e.x,e.z,target.pos.x,target.pos.z);
     if(elite)eliteCycle(e,dt,ready);
     else if(ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5){
       e.cd=e.cdMax*rnd(.85,1.25);

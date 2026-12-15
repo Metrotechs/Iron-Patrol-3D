@@ -140,5 +140,14 @@ test('a nested installation updates between runs and can launch offline',async t
   assert.deepEqual(await offline.evaluate(()=>[perkLevels.guard,eliteName.textContent,window.__errors]),[1,'SWITCHBACK',[]]);
   await offline.tap('#touchPause');
   assert.equal(await offline.isVisible('#resume'),true);
+  await offline.evaluate(()=>returnToMenu());
+  await offline.tap('input[value=commander]+span');
+  await offline.tap('#btnStart');
+  await offline.waitForFunction(()=>squad.command && squad.units.length===3);
+  await offline.tap('#squadRoster button:nth-child(2)');
+  await offline.tap('#commandSwitch');
+  assert.deepEqual(await offline.evaluate(()=>[squad.command,player.id,window.__errors]),[false,2,[]]);
+  await offline.tap('#commandSwitch');
+  assert.equal(await offline.isVisible('#commandAll'),true);
   assert.deepEqual(errors,[]);
 });

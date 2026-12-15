@@ -60,6 +60,7 @@ function createStick(id){
 const driveStick=createStick('driveStick'),aimStick=createStick('aimStick');
 
 function syncTouchControls(){
+  syncCommandControls();
   if(!touchMode)return;
   touchControls.hidden=state.mode!=='play' || state.paused;
   if(!touchControls.hidden)mouseAiming=false;
@@ -98,6 +99,7 @@ if(touchMode){
 }
 
 function clearInput(){
+  clearCommandGesture();
   driveStick.reset();aimStick.reset();
   for(const k in keys) keys[k]=false;
   firing=false;
@@ -122,6 +124,7 @@ addEventListener('keydown',e=>{
   if(state.mode!=='play') return; // preserve native menu button activation
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;
+  if(squad.active && commandKey(e))return;
   if(e.code==='KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey)return cycleCamera();
   if(e.code==='KeyR') return useReserve();
   if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
@@ -129,13 +132,13 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse' && e.target===canvas && state.mode==='play' && !state.paused){
+  if(e.pointerType==='mouse' && e.target===canvas && !squad.command && state.mode==='play' && !state.paused){
     mouseAiming=true;
     setAimCursor(e.clientX,e.clientY);
   }
 });
 addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch' && e.target===canvas && e.button===0 && state.mode==='play' && !state.paused){
+  if(e.pointerType!=='touch' && e.target===canvas && !squad.command && e.button===0 && state.mode==='play' && !state.paused){
     setAimCursor(e.clientX,e.clientY);
     mouseAiming=true;
     firing=true;
