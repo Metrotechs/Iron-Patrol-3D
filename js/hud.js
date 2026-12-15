@@ -85,6 +85,7 @@ function drawMinimap(){
   const X=x=>(x+ARENA+4)*sc, Z=z=>(z+ARENA+4)*sc;
   mm.clearRect(0,0,W,W);
   if(squad.active)recon.drawMap(mm,X,Z,sc);
+  if(strategy.active)baseUI.map(mm,X,Z,sc);
   for(const o of obstacles){
     if(!o.alive) continue;
     if(o.kind==='wall') continue;
@@ -245,7 +246,9 @@ function showPauseDetails(){
     state.loadout.length?'Latest · '+latestUpgrade():'Stock loadout',
     state.perk?.toUpperCase(),upgradeSummary()
   ].filter(Boolean).join(' / ');
-  document.getElementById('pauseHit').textContent=hitSummary() || 'No damage taken';
+  document.getElementById('pauseHit').textContent=strategy.active?
+    'Protect HQ and keep a tank alive. Build on cyan ore, add a plant for power and park near Repair to restore armor.':
+    hitSummary() || 'No damage taken';
   document.getElementById('resume').focus();
 }
 

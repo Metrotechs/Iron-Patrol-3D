@@ -1,14 +1,39 @@
 # Iron Patrol 3D
 
-Lead a three-tank squad or drive solo in four camera views. Built with **WebGL + three.js**.
+Build a base, lead a three-tank squad or drive solo in four camera views. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Strategy mode
+
+Choose **Strategy** and deploy to defend a headquarters with three tanks and two construction rigs. Your base has **350 ore**, **4 power** and **40 seconds** before wave one. Choose **Start** on the base panel to call the wave early. Keep HQ and at least one tank alive.
+
+### Your first base
+
+1. Choose **Build** or press **B**. Pick **Extractor** and look for the cyan crystals. An extractor snaps to a deposit. On desktop, click the site. On a phone, tap a spot to preview it and then tap **Place**.
+2. Place a **Plant** on open ground to increase your power supply. Add a **Sentry** to cover an approach to HQ. The power meter shows demand on the left and available supply on the right. Demand includes queued sites. Completed buildings receive power in placement order as long as their full demand fits. A building marked **POWER** resumes operation automatically when enough supply returns.
+3. Use the squad controls below to explore. Discovered ore stays on the minimap. Tanks, rigs and completed structures share sight. Select the HQ bar or press **Home** to return the camera to your base. You can still drive any tank while the rigs work.
+
+| Structure | Ore | Power | Function |
+| --- | ---: | ---: | --- |
+| HQ | Starting base | +4 | Provides 1 ore per second, even if all extractors are lost |
+| Extractor | 80 | −2 | Adds 4 ore per second on a cyan deposit |
+| Plant | 95 | +8 | Supplies power anywhere on the map |
+| Sentry | 110 | −3 | Automatically defends nearby ground |
+| Repair | 100 | −3 | Restores 6 armor per second to each tank within the service circle |
+| Wall | 12 | 0 | Blocks movement and incoming shots. Stays selected for placing a row |
+
+**Construction.** A green preview marks a valid site. Red shows a blocked or unaffordable site. Choose **×**, right-click or press **Esc** to close construction. Each base can have 36 structures including HQ. Leave room for vehicles and an approach for each rig. The two rigs take the oldest jobs first, then automatically repair buildings after three seconds without new damage.
+
+**Change a job.** Select a structure to see its health and status. Choose **Send rig** to prioritize an eligible waiting job. Choose **Recycle** and confirm to remove a structure. An untouched site returns its full cost. A started or finished structure returns half. Recycling an extractor frees the deposit. HQ stays in place.
+
+**Survive the waves.** New arrivals enter along the perimeter. Use the breaks between waves to expand or replace lost buildings. Upgrades still arrive every three waves and bosses every five. Each arena has separate Strategy records.
+
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. Both modes are single-player. Commander expands all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. All three modes are single-player. Commander and Strategy expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
@@ -141,7 +166,7 @@ The minimap samples motion at 15 Hz. Classic skips identical views between waves
 
 Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. Use **New map** to shuffle the layout or enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
 
-Classic and Commander keep separate records. Each arena and mode tracks its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
+Classic, Commander and Strategy keep separate records. Each arena and mode tracks its own highest score, furthest wave and most kills across completed runs. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
 
 Your records, settings and last deployed map live in browser storage on this device. Use the same browser profile and web address to see them again. If storage is unavailable the game keeps working in the current tab. Reloading starts at the menu.
 
@@ -203,6 +228,10 @@ js/
   soundscape.js engine, drivetrain, terrain, weather and arena audio
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
+  base-models.js     animated buildings, ore and rig models
+  base-ui.js         construction controls, site previews and resource display
+  builders.js        rig assignment, access checks and repairs
+  strategy.js        base economy, power, structures and shared services
   command-camera.js  tactical camera, mouse selection and touch gestures
   command-hud.js     unit cards, order markers, minimap and shortcuts
   navigation.js      A* routes around obstacles, cached by vehicle size
@@ -252,10 +281,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 12 results](tests/phase12-results.md) cover Strategy construction, power, base defense, repairs, touch controls and offline play.
 
 The [Phase 11 results](tests/phase11-results.md) cover expanded maps, route planning, formations, shared sight and minimap controls. The [Phase 10 results](tests/phase10-results.md) cover the original Commander controls and squad progression.
 

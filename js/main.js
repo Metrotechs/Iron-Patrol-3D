@@ -62,9 +62,10 @@ function frame(timestamp){
     if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
     if(squad.active)updateSquad(dt);
     else updatePlayer(dt);
+    if(strategy.active)strategy.update(dt);
     updateEnemies(dt);
     updateBullets(dt);
-    if(player.alive){
+    if(player.alive && state.mode==='play'){
       updatePickups(dt);
       updateWaves(dt);
     }

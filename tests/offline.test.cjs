@@ -156,5 +156,14 @@ test('a nested installation updates between runs and can launch offline',async t
     return [ARENA,squad.formation,moved,squad.units.every(u=>u.order?.route.length),
       !!scene.getObjectByName('Exploration'),window.__errors];
   }),[82,'column',true,true,true,[]]);
+  await offline.evaluate(()=>returnToMenu());
+  await offline.tap('input[value=strategy]+span');
+  await offline.tap('#btnStart');
+  await offline.tap('#openBuild');
+  await offline.tap('#placeSite');
+  await offline.waitForFunction(()=>strategy.buildings.length===2);
+  assert.deepEqual(await offline.evaluate(()=>[
+    strategy.hq.alive,strategy.buildings[1].type,builders.units.length,window.__errors
+  ]),[true,'extractor',2,[]]);
   assert.deepEqual(errors,[]);
 });

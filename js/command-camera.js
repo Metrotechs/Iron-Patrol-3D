@@ -15,7 +15,8 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
   function enabled(){
     return squad.active && squad.command && state.mode==='play' && !state.paused && rotatePrompt.hidden;
   }
-  function centerCommand(x,z){
+  function centerCommand(x,z,height){
+    if(height!==undefined)goal.height=clamp(height,19,72);
     // Keep enough space past a wall for units along it to clear the corner HUD.
     const wx=Math.max(0,ARENA-goal.height*camera.aspect*.25);
     const wz=ARENA-goal.height*.22;
@@ -24,6 +25,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
   }
   function resetCommandCamera(){
     clearCommandGesture();
+    if(state.time===0 && !strategy.active)goal.height=touchMode?37:45;
     centerCommand(player.pos.x,player.pos.z);
     updateCommandCamera(0,true);
   }
@@ -139,7 +141,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     if(!enabled() || drag)return;
     const point=mapPosition(e);
     if(!point)return;
-    if(right || (hold && e.timeStamp-time>=420))orderSquad(point.x,point.z);
+    if(!baseUI.open && (right || (hold && e.timeStamp-time>=420)))orderSquad(point.x,point.z);
     else centerCommand(point.x,point.z);
   });
   for(const type of ['pointercancel','lostpointercapture']){
@@ -159,7 +161,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     const touch=e.pointerType==='touch',x=e.clientX,y=e.clientY;
     if(pointers.size && (!touch || pointers.size>=2 || !pointers.values().next().value.touch))return;
     const p={touch,x,y,x0:x,y0:y,button:e.button,shift:e.shiftKey,drag:false,
-      unit:e.button===0?pickUnit(x,y,touch):null};
+      unit:e.button===0 && !baseUI.open?pickUnit(x,y,touch):null};
     pointers.set(e.pointerId,p);
     canvas.setPointerCapture(e.pointerId);
     if(pointers.size===2){
@@ -178,7 +180,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
       const d0=Math.max(12,Math.hypot(p.x-q.x,p.y-q.y));
       const d1=Math.max(12,Math.hypot(x-q.x,y-q.y));
       pan((p.x+q.x)/2,(p.y+q.y)/2,(x+q.x)/2,(y+q.y)/2,goal.height*d0/d1);
-    }else if(p.touch || p.button===1){
+    }else if(p.touch || p.button===1 || baseUI.open){
       pan(p.x,p.y,x,y,goal.height);
     }else if(p.button===0){
       box.hidden=false;
@@ -192,6 +194,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
   canvas.addEventListener('pointermove',e=>{
     const p=pointers.get(e.pointerId);
     if(p && enabled())move(e,p);
+    else if(baseUI.open && enabled() && e.pointerType==='mouse')baseUI.hover(commandGround(e.clientX,e.clientY));
   });
   canvas.addEventListener('pointerup',e=>{
     const p=pointers.get(e.pointerId);
@@ -201,7 +204,12 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     pointers.delete(e.pointerId);
     box.hidden=true;
     if(p.drag){
-      if(!p.touch && p.button===0)selectBox(p);
+      if(!p.touch && p.button===0 && !baseUI.open)selectBox(p);
+      return;
+    }
+    if(strategy.active && (baseUI.open || !p.unit) &&
+       baseUI.tap(commandGround(e.clientX,e.clientY),p.touch,p.button)){
+      lastTap=null;
       return;
     }
     if(p.unit && !p.shift && lastTap?.unit===p.unit && e.timeStamp-lastTap.time<350){

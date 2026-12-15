@@ -40,7 +40,9 @@ function startWave(n){
   const next=openingFor(n);
   const upgrade=n>1 ? unlockNextWeapon(n) : null;
   state.rewardUntil=upgrade?state.time+3:0;
-  const message=[upgrade?.name,squad.active && n===1?'Your squad defends automatically':next?.hint].filter(Boolean).join('  ·  ');
+  let hint=squad.active && n===1?'Your squad defends automatically':next?.hint;
+  if(strategy.active && n<=2)hint=n===1?'Defend the HQ':'Watch the perimeter';
+  const message=[upgrade?.name,hint].filter(Boolean).join('  ·  ');
   announce('WAVE '+n,message);
   sfxWave(upgrade);
 }
@@ -117,7 +119,7 @@ function clearWave(){
     state.split=state.score;
     detail='Waves '+(wave-4)+'–'+wave+'  +'+earned+'  ·  Total '+state.score;
   }else if(state.streak) detail+='  ·  Clean streak ×'+state.streak;
-  state.waveClearTimer=wave%5===0?4:3.2;
+  state.waveClearTimer=strategy.active?(wave%5===0?10:7):(wave%5===0?4:3.2);
   announce('WAVE '+wave+' CLEARED',detail);
   hideCue();
   clearAccent();
@@ -133,12 +135,14 @@ function updateWaves(dt){
     const index=waveSize(state.wave)-state.spawnQueue;
     const first=index===0;
     const next=first && openingFor(state.wave);
-    if(next && deployOpening(next)){
+    // Strategy waves approach from the boundary. The close-range tutorial
+    // encounters would otherwise appear inside a protected base.
+    if(next && !strategy.active && deployOpening(next)){
       state.spawnTimer=state.wave===1?1.9:1.5;
     }else{
       const role=next?next.roles[0]:late?formationRole(state.wave,index):
         state.wave<=4?'standard':(Math.random()<.18?'rival':undefined);
-      const arrival=spawnEnemy(state.wave,role,nextArrival());
+      const arrival=spawnEnemy(state.wave,role,strategy.active?undefined:nextArrival());
       if(arrival){
         state.spawnQueue--;
         if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();}

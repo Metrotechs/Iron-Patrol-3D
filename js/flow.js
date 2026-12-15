@@ -31,7 +31,8 @@ function syncMute(){
 restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
-function resetRun(commander=false){
+function resetRun(commander=false,base=false){
+  strategy.reset(base);
   resetSquad();
   ARENA=commander?COMMANDER_RADIUS:CLASSIC_RADIUS;
   clearSounds();
@@ -90,30 +91,35 @@ function resetRun(commander=false){
 }
 function startGame(){
   const commander=commanderChosen();
-  resetRun(commander);
+  resetRun(commander,strategyChosen());
   if(commander)deploySquad();
+  if(strategy.active)strategy.deploy();
+  startWaveAfterDelay();
   writeSave('map',{arena:state.arena,seed:state.seed});
   updateHUD();
-  if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');
+  if(strategy.active)announce('DEFEND HQ','Build an extractor on cyan ore');
+  else if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');
   else announce('DEPLOYING','wave 1 incoming');
   musicStart();
-  startWaveAfterDelay();
 }
 const mapSeed=document.getElementById('mapSeed');
 const bestMap=document.getElementById('bestMap');
 function arenaName(){
   return arenaNames[state.arena];
 }
+function strategyChosen(){
+  return document.querySelector('input[value=strategy]').checked;
+}
 function commanderChosen(){
-  return document.querySelector('input[name=patrolMode]:checked')?.value==='commander';
+  return strategyChosen() || document.querySelector('input[value=commander]').checked;
 }
 function menuRecord(){
-  return (commanderChosen()?commandBests:bests)[state.arena];
+  return (strategyChosen()?strategyBests:commanderChosen()?commandBests:bests)[state.arena];
 }
 for(const radio of document.querySelectorAll('input[name=patrolMode]'))radio.addEventListener('change',showRecords);
 function showRecords(){
   const best=menuRecord();
-  document.getElementById('bestHeading').textContent=arenaName()+(commanderChosen()?' · Squad bests':' · Personal bests');
+  document.getElementById('bestHeading').textContent=arenaName()+(strategyChosen()?' · Base bests':commanderChosen()?' · Squad bests':' · Personal bests');
   document.getElementById('bestScore').textContent=best?.score.toLocaleString('en-US') ?? '—';
   document.getElementById('bestWave').textContent=best?.wave ?? '—';
   document.getElementById('bestKills').textContent=best?.kills ?? '—';
@@ -150,16 +156,16 @@ for(const option of document.querySelectorAll('input[name="arena"]')){
   });
 }
 let waveDelayT=0;
-function startWaveAfterDelay(){ waveDelayT=1.6; }
+function startWaveAfterDelay(){ waveDelayT=strategy.active?40:1.6; }
 
 function beginDeath(){
   musicStop();
   silenceSoundscape();
   const improved=saveResult();
-  const best=(squad.active?commandBests:bests)[state.arena];
-  document.getElementById('recordResult').textContent=(improved?'New high score!':squad.active?'Squad bests':'Personal bests')+
+  const best=runBests()[state.arena];
+  document.getElementById('recordResult').textContent=(improved?'New high score!':strategy.active?'Base bests':squad.active?'Squad bests':'Personal bests')+
     ' · '+best.score.toLocaleString('en-US')+' pts · Wave '+best.wave+' · '+best.kills+' kills';
-  document.getElementById('mapResult').textContent=(squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
+  document.getElementById('mapResult').textContent=(strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
   hideCue();
   state.mode='dying';
   syncTouchControls();
@@ -179,7 +185,7 @@ function gameOver(){
   document.getElementById('finalScore').textContent=state.score;
   document.getElementById('finalWave').textContent=state.wave;
   document.getElementById('finalKills').textContent=state.kills;
-  document.getElementById('lossCause').textContent=hitSummary();
+  document.getElementById('lossCause').textContent=strategy.active && !strategy.hq.alive?'Headquarters destroyed':hitSummary();
   document.getElementById('lastSplit').textContent=state.split?'Last five-wave checkpoint · '+state.split+' pts':'';
   document.getElementById('over').classList.add('show');
   document.getElementById('btnRestart').focus();

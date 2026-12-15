@@ -109,6 +109,7 @@ function syncCommandControls(){
   }
   hudHidden(commandOverlay,!shown);
   hudHidden(commandDock,!shown);
+  baseUI.sync(shown && squad.command);
   if(!shown)return;
   feedbackUntil=0;
   hudText(commandSwitch.querySelector('span'),squad.command?'Drive '+player.id:'Command');
@@ -233,7 +234,8 @@ function updateCommandHUD(){
     markers.setTransform(scale,0,0,scale,0,0);
   }
   markers.clearRect(0,0,innerWidth,innerHeight);
-  if(squad.command)for(const unit of squad.selected)if(unit.order)paintRoute(unit);
+  if(strategy.active)baseUI.draw(markers);
+  if(squad.command && !baseUI.open)for(const unit of squad.selected)if(unit.order)paintRoute(unit);
   for(const unit of squad.units){
     const {button,hp,meter}=unitCards[unit.id-1];
     if(button.disabled===unit.alive)button.disabled=!unit.alive;

@@ -32,12 +32,48 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <span>Drive</span><kbd>Q</kbd></button>
 </div>
 
+<section id="basePanel" aria-label="Base resources" hidden>
+  <button id="findHQ" type="button" title="Center on headquarters (Home)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-6 9 6v11h-6v-7H9v7z"/></svg>
+    <b>HQ</b><i><i id="baseMeter"></i></i><span id="baseHP"></span>
+  </button>
+  <div id="baseResources">
+    <span title="Ore in storage and income per second">
+      <svg viewBox="0 0 24 24" aria-label="Ore"><path d="M12 1 22 9 16 21 7 21 2 9ZM3 9h18M12 2 8 9l4 12 4-12Z"/></svg>
+      <b id="oreCount"></b><small id="oreRate"></small>
+    </span>
+    <span id="powerStatus" title="Power needed / supplied">
+      <svg viewBox="0 0 24 24" aria-label="Power"><path d="M14 1 4 14h6l-1 9 11-14h-7z"/></svg>
+      <b id="powerCount"></b>
+    </span>
+  </div>
+  <div id="baseActions">
+    <button id="openBuild" type="button" aria-expanded="false" aria-controls="baseDock" title="Construction (B)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 5-4 6 4 2 3 3-1 4 4-6 6-4-4 1-2-3-2-8 1zm6 6 4 3-8 9-4-4z"/></svg>
+      Build
+    </button>
+    <button id="launchWave" type="button" title="Start wave one now"></button>
+    <span id="baseWave"></span>
+  </div>
+  <div id="baseStatus" role="status"></div>
+</section>
+<div id="baseDock" role="group" aria-label="Construction" hidden>
+  <div id="buildHint" aria-live="polite"></div>
+  <div id="basePlans"></div>
+  <div id="siteInfo" hidden></div>
+  <button id="sendRig" type="button" hidden>Send rig</button>
+  <button id="recycleSite" type="button" hidden>Recycle</button>
+  <button id="placeSite" type="button" hidden>Place</button>
+  <button id="cancelBuild" type="button" title="Close (Esc)" aria-label="Close construction">×</button>
+</div>
+
 <div id="topleft" class="hud">
   <div class="barlabel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v7q1 6 9 10 8-4 9-10V5zM12 6v12"/></svg>ARMOR<span id="armorOwner" hidden></span><b id="healthText">100</b></div>
   <div class="barwrap"><div id="hpfill"></div></div>
   <div id="waveinfo">WAVE <b id="wavenum">1</b> &nbsp;·&nbsp; HOSTILES <b id="foesleft">0</b></div>
   <div id="loadout">LOADOUT <span id="loadoutnames">MAIN GUN</span></div>
   <div id="gear" hidden><span id="tier"></span><span id="gearIcons"></span></div>
+  <div id="driverHQ" hidden></div>
   <div id="perkStatus"></div>
 </div>
 <div id="elite" class="hud" hidden>
@@ -162,9 +198,13 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <label><input type="radio" name="patrolMode" value="commander"><span>
         <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M16 0 22 13 16 10 10 13zM7 10 13 23 7 20 1 23zM25 10 31 23 25 20 19 23z"/></svg>
         Commander</span></label>
+      <label><input type="radio" name="patrolMode" value="strategy"><span>
+        <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M15 0h2v4h-2zM5 12l4-6h14l4 6v10h-8v-7h-6v7H5zm-4 2h3v8H1zm27 0h3v8h-3z"/></svg>
+        Strategy</span></label>
     </fieldset>
     <p class="modeNote classicOnly">Upgrade every three waves. Face a boss every five.</p>
     <p class="modeNote commandOnly">Explore larger maps. Lead three tanks or drive one.</p>
+    <p class="modeNote strategyOnly">Mine ore, power your base and protect HQ.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
@@ -196,6 +236,11 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <div><kbd>Click</kbd> Select</div><div><kbd>Right click</kbd> Move</div>
       <div><kbd>Double click</kbd> Drive</div><div><kbd>Q</kbd> Command view</div>
     </div>
+    <div class="ctl strategyOnly">
+      <div><kbd>B</kbd> Build</div><div><kbd>Click</kbd> Place</div>
+      <div><kbd>Home</kbd> Find HQ</div><div><kbd>Q</kbd> Drive</div>
+    </div>
+    <div class="touchGuide strategyOnly"><span>Build on cyan ore</span><span>Protect HQ</span></div>
     <div class="touchGuide classicOnly"><span>Left · Drive</span><span>Right · Aim &amp; fire</span></div>
     <div class="touchGuide commandOnly"><span>Tap to select &amp; move</span><span>Tap twice to drive</span></div>
     <p class="storageWarning" hidden>Storage unavailable. Records and settings last only in this tab.</p>
@@ -312,6 +357,10 @@ if(!window.THREE){
 <script src="js/navigation.js"></script>
 <script src="js/squad.js"></script>
 <script src="js/command-hud.js"></script>
+<script src="js/base-models.js"></script>
+<script src="js/builders.js"></script>
+<script src="js/strategy.js"></script>
+<script src="js/base-ui.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>

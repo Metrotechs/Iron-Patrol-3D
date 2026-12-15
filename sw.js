@@ -1,6 +1,6 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v11-1';
+const RELEASE='v12-1';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;
@@ -14,7 +14,8 @@ const paths=[
   'js/physics.js','js/particles.js','js/trails.js','js/wreckage.js','js/props.js',
   'js/environment.js','js/bullets.js','js/pickups.js','js/input.js','js/camera.js','js/command-camera.js',
   'js/waves.js','js/armory.js','js/recon.js','js/hud.js','js/upgrades.js',
-  'js/navigation.js','js/squad.js','js/command-hud.js','js/flow.js','js/performance.js',
+  'js/navigation.js','js/squad.js','js/command-hud.js',
+  'js/base-models.js','js/builders.js','js/strategy.js','js/base-ui.js','js/flow.js','js/performance.js',
   'js/install.js','js/main.js'
 ];
 const assets=new Set(paths.map(path=>new URL(path,scope).href));

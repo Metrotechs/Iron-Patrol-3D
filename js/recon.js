@@ -7,12 +7,24 @@ const recon=(()=>{
   const lastStamp=positions.map(p=>p.clone());
   let layer=null,history=null,terrain=null,stamp=null,nextSample=0;
 
+  let baseSight=null,baseRevision=-1;
+  const rigStamps=[new THREE.Vector2(),new THREE.Vector2()];
+  function coverage(b){return b.progress<1?6:b===strategy.hq?range:23;}
   function nearby(x,z,checkCover=false){
     for(const unit of squad.units){
       if(!unit.alive)continue;
       const p=unit.pos;
       if((x-p.x)**2+(z-p.z)**2<=range*range &&
          (!checkCover || !losBlocked(p.x,p.z,x,z)))return true;
+    }
+    if(strategy.active){
+      for(const b of strategy.buildings){
+        if(!b.progress || (x-b.x)**2+(z-b.z)**2>coverage(b)**2)continue;
+        if(!checkCover || !losBlocked(b.x,b.z,x,z,b))return true;
+      }
+      for(const rig of builders.units){
+        if((x-rig.x)**2+(z-rig.z)**2<=14*14 && (!checkCover || !losBlocked(rig.x,rig.z,x,z)))return true;
+      }
     }
     return false;
   }
@@ -38,7 +50,7 @@ const recon=(()=>{
     memory.flipY=false;
     const mat=new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,depthTest:false,
-      uniforms:{memory:{value:memory},units:{value:positions},span:{value:side},
+      uniforms:{facilities:{value:null},hasBase:{value:false},memory:{value:memory},units:{value:positions},span:{value:side},
         sight:{value:range},topDown:{value:1}},
       vertexShader:`
         varying vec2 ground;
@@ -49,7 +61,8 @@ const recon=(()=>{
         }`,
       fragmentShader:`
         varying vec2 ground;
-        uniform sampler2D memory;
+        uniform sampler2D memory,facilities;
+        uniform bool hasBase;
         uniform vec2 units[3];
         uniform float span,sight,topDown;
         void main(){
@@ -58,6 +71,7 @@ const recon=(()=>{
           float veil=smoothstep(sight-4.,sight+2.,dist);
           vec2 uv=ground/span+.5;
           float edge=max(abs(ground.x),abs(ground.y))-.5*span;
+          if(hasBase && edge<0.)veil*=1.-texture2D(facilities,uv).a;
           float seen=texture2D(memory,uv).a*(1.-smoothstep(0.,4.,edge));
           vec2 cell=abs(fract(ground/10.+.5)-.5)*10.;
           float grid=1.-smoothstep(.02,.14,min(cell.x,cell.y));
@@ -101,7 +115,37 @@ const recon=(()=>{
       g.fillRect(o.x-o.hw,o.z-o.hd,o.hw*2,o.hd*2);
     }
   }
+  // Cache the base footprint separately from explored terrain. Stationary
+  // structures require no texture uploads while both rigs are parked.
+  function refreshBase(sample){
+    let dirty=baseRevision!==strategy.revision;
+    if(!dirty && !sample)return false;
+    for(const [i,rig] of builders.units.entries()){
+      if((rigStamps[i].x-rig.x)**2+(rigStamps[i].y-rig.z)**2>=.16)dirty=true;
+    }
+    if(!dirty)return false;
+    baseRevision=strategy.revision;
+    baseSight.clearRect(0,0,side*2,side*2);
+    function reveal(p,r){
+      const radius=2*(r+2);
+      baseSight.drawImage(stamp.canvas,p.x*2+side-radius,p.z*2+side-radius,radius*2,radius*2);
+    }
+    for(const b of strategy.buildings)if(b.progress>0)reveal(b,coverage(b));
+    for(const [i,rig] of builders.units.entries()){
+      rigStamps[i].set(rig.x,rig.z);
+      reveal(rig,14);
+    }
+    history.drawImage(baseSight.canvas,0,0);
+    layer.material.uniforms.facilities.value.needsUpdate=true;
+    return true;
+  }
   function reset(active){
+    if(baseSight){
+      layer.material.uniforms.facilities.value.dispose();
+      layer.material.uniforms.facilities.value=null;
+      layer.material.uniforms.hasBase.value=false;
+      baseSight=null;
+    }
     if(!active){
       if(layer){
         scene.remove(layer);
@@ -113,6 +157,15 @@ const recon=(()=>{
       return;
     }
     if(!layer)buildLayer();
+    if(strategy.active){
+      baseRevision=-1;
+      baseSight=canvas2d(side*2);
+      const map=new THREE.CanvasTexture(baseSight.canvas);
+      map.generateMipmaps=map.flipY=false;
+      map.minFilter=THREE.LinearFilter;
+      layer.material.uniforms.facilities.value=map;
+      layer.material.uniforms.hasBase.value=true;
+    }
     history.clearRect(0,0,side*2,side*2);
     for(const p of lastStamp)p.set(999,999);
     nextSample=0;
@@ -120,7 +173,7 @@ const recon=(()=>{
   }
   function update(){
     const sample=state.time>=nextSample;
-    let changed=false;
+    let changed=baseSight && refreshBase(sample);
     for(const unit of squad.units){
       const i=unit.id-1,p=positions[i];
       if(!unit.alive){p.set(999,999);continue;}
@@ -173,6 +226,15 @@ const recon=(()=>{
       if(!unit.alive)continue;
       const x=X(unit.pos.x),y=Z(unit.pos.z);
       g.moveTo(x+range*k,y);g.arc(x,y,range*k,0,TAU);
+    }
+    if(strategy.active){
+      for(const b of strategy.buildings)if(b.progress>0){
+        const r=coverage(b)*k;
+        g.moveTo(X(b.x)+r,Z(b.z));g.arc(X(b.x),Z(b.z),r,0,TAU);
+      }
+      for(const rig of builders.units){
+        g.moveTo(X(rig.x)+14*k,Z(rig.z));g.arc(X(rig.x),Z(rig.z),14*k,0,TAU);
+      }
     }
     g.fillStyle='#9edbd02b';g.fill();
     g.restore();

@@ -37,7 +37,7 @@ function clearBullets(){
   bullets.length=0;
 }
 function updateBullets(dt){
-  for(let i=bullets.length-1;i>=0 && player.alive;i--){
+  for(let i=bullets.length-1;i>=0 && player.alive && state.mode!=='dying';i--){
     const b=bullets[i];
     b.ttl-=dt;
     const steps=Math.ceil((Math.abs(b.vx)+Math.abs(b.vz))*dt/0.4)||1;
@@ -49,11 +49,12 @@ function updateBullets(dt){
       if(Math.abs(b.x)>ARENA||Math.abs(b.z)>ARENA){ dead=true; break; }
       // obstacles
       for(const o of obstacles){
-        if(!o.alive||!o.block) continue;
+        if(!o.alive || !o.block || o===b.owner) continue;
         if(b.x>o.x-o.hw-0.05&&b.x<o.x+o.hw+0.05&&b.z>o.z-o.hd-0.05&&b.z<o.z+o.hd+0.05){
           if(o.barrel){ damageBarrel(o); dead=true; }
           else {
-            sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building');
+            if(o.kind==='base' && !b.fromPlayer)strategy.hit(o,b.dmg);
+            sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base');
             burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
             dead=true;
           }
@@ -67,7 +68,7 @@ function updateBullets(dt){
           if(e.dead||e===b.lastE) continue;
           const rr=TANK_R*e.scale*0.9+b.size*0.12;
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
-            const bonus=b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
+            const bonus=b.owner.kind!=='base' && b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
             damageEnemy(e,b.dmg*(1+bonus));
             if(!e.dead)sfxImpact(b.x,b.z,true);
             if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }

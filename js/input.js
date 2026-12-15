@@ -122,6 +122,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(state.mode!=='play') return; // preserve native menu button activation
+  if(strategy.active && !state.paused && baseUI.key(e))return;
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;
   if(squad.active && commandKey(e))return;

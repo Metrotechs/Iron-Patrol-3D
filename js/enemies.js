@@ -69,6 +69,10 @@ function spawnEnemy(wave,role,position){
       const x=side<2?a:edge, z=side<2?edge:a;
       if(squad.units.some(unit=>unit.alive && Math.hypot(x-unit.pos.x,z-unit.pos.z)<22) || !openPoint(x,z,TANK_R*scale)) continue;
       if(enemies.some(e=>Math.hypot(x-e.x,z-e.z)<TANK_R*(scale+e.scale))) continue;
+      // Keep arrivals clear of the base. A ring of outposts at the extreme
+      // edge must still leave room for the wave to enter.
+      if(strategy.active && strategy.buildings.some(b=>b.alive &&
+         Math.hypot(x-b.x,z-b.z)<(tries<30?18:b.hw+4)))continue;
       position={x,z}; break;
     }
     if(!position) return null; // retry the queued entry on a later frame
@@ -78,7 +82,8 @@ function spawnEnemy(wave,role,position){
   const {mesh,turret,ring}=takeEnemyModel(role,boss);
   // Keep late encounters finite once the player's upgrades have topped out.
   const baseHp=26+Math.min(wave,30)*5;
-  const heading=Math.atan2(player.pos.x-x,player.pos.z-z);
+  const focus=strategy.active?strategy.hq:player;
+  const heading=Math.atan2(focus.pos.x-x,focus.pos.z-z);
   const e={
     x,z,role,boss,scale,heavy,h:heading,aimH:heading,vel:new THREE.Vector3(),
     hp: elite?baseHp*(wave<=5?16:boss.hp) : heavy?baseHp*2.6:rival?baseHp*.85:baseHp,
@@ -117,10 +122,51 @@ function projectContact(x,y,z){
   screenPos.applyMatrix4(camera.projectionMatrix);
   return depth;
 }
+// A raider advances on the HQ until a defender or a structure is within
+// reach. Changing the selected tank or moving the camera never diverts it.
+function strategyTarget(e){
+  if(e.phase==='charge' || e.phase==='salvo')return e.target?.alive?e.target:strategy.hq;
+  let best=strategy.hq,rank=Infinity,visible;
+  for(const group of [squad.units,strategy.buildings]){
+    for(const t of group){
+      if(!t.alive)continue;
+      const {x,z}=t.pos;
+      const d=Math.hypot(x-e.x,z-e.z);
+      if(d>=23)continue;
+      const site=t.kind==='base' && t.progress<1;
+      // Construction sites have limited sight until the rigs finish.
+      if(site && !(visible??=recon.nearby(e.x,e.z,true)))continue;
+      const cost=d-(t===e.target?2:0)-(t.kind==='base'?0:3)+(site?12:0);
+      if(cost>=rank || losBlocked(e.x,e.z,x,z,t))continue;
+      best=t;rank=cost;
+    }
+  }
+  return best;
+}
+
+// The HQ is solid, so a route to its center could never finish. Approach
+// open ground with a view of the base, even if walls enclose the HQ.
+function baseApproach(e){
+  const hq=strategy.hq,r=TANK_R*e.scale;
+  const angle=Math.atan2(e.x-hq.x,e.z-hq.z);
+  for(const radius of [11,18,22]){
+    for(let i=0;i<16;i++){
+      const a=angle+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/8;
+      const x=hq.x+Math.sin(a)*radius,z=hq.z+Math.cos(a)*radius;
+      if(!openPoint(x,z,r))continue;
+      if(!strategy.buildings.some(b=>b.alive && b.progress===1 && Math.hypot(x-b.x,z-b.z)<23 &&
+         !losBlocked(x,z,b.x,b.z,b)))continue;
+      const path=patrolRoutes.plan(e,{x,z},r);
+      if(path)return path[0];
+    }
+  }
+  return null;
+}
+
 function updateEnemies(dt){
   for(const e of enemies){
     if(e.dead) continue;
-    const target=squad.active?patrolTarget(e):player;
+    const target=strategy.active?strategyTarget(e):squad.active?patrolTarget(e):player;
     if(!target.alive)break;
     if(e.target!==target){
       e.target=target;
@@ -130,11 +176,12 @@ function updateEnemies(dt){
     const dist=Math.hypot(dx,dz);
     const nx=dx/(dist||1), nz=dz/(dist||1);
     const rival=e.role==='rival', elite=e.role==='elite';
-    const blocked=losBlocked(e.x,e.z,target.pos.x,target.pos.z);
+    const blocked=losBlocked(e.x,e.z,target.pos.x,target.pos.z,target);
     e.routeT-=dt;
     if(!blocked && (!squad.active || dist<=23))e.waypoint=null;
     else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
-      e.waypoint=squad.active?patrolRoutes.waypoint(e,target.pos):detour(e,target.pos);
+      if(target.kind==='base')e.waypoint=baseApproach(e);
+      else e.waypoint=squad.active?patrolRoutes.waypoint(e,target.pos):detour(e,target.pos);
       e.routeT=.65;
     }
     e.strafeT-=dt;
@@ -185,12 +232,14 @@ function updateEnemies(dt){
     const spotted=squad.active?dist<23:inView;
     e.visibleTime=spotted && !blocked?e.visibleTime+dt:0;
     const ready=player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
-      !losBlocked(e.x,e.z,target.pos.x,target.pos.z);
+      !losBlocked(e.x,e.z,target.pos.x,target.pos.z,target);
     if(elite)eliteCycle(e,dt,ready);
     else if(ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5){
       e.cd=e.cdMax*rnd(.85,1.25);
       const h=e.aimH+rnd(-.045,.045);
-      const mx=e.x+Math.sin(h)*2.4*e.scale, mz=e.z+Math.cos(h)*2.4*e.scale;
+      let mx=e.x+Math.sin(h)*2.4*e.scale, mz=e.z+Math.cos(h)*2.4*e.scale;
+      // Start before close cover so even a thin wall absorbs the shot.
+      if(strategy.active && losBlocked(e.x,e.z,mx,mz)){mx=e.x;mz=e.z;}
       fireBullet(mx,mz,h,24,e.dmg,false,{role:e.role});
       muzzleFlash(mx,mz,h);
       sfxEShoot(e);

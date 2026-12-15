@@ -89,7 +89,7 @@ function saveSettings(){
   writeSave('settings',{...settings,muted:AU.muted});
 }
 function resultKey(arena,command){
-  return (command?'command.best.':'best.')+arena;
+  return (command==='strategy'?'strategy.best.':command?'command.best.':'best.')+arena;
 }
 function readBest(arena,command=false){
   const record=readSave(resultKey(arena,command));
@@ -99,12 +99,17 @@ function readBest(arena,command=false){
 }
 const bests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id)]));
 const commandBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,true)]));
+const strategyBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,'strategy')]));
+function runBests(){
+  return strategy.active?strategyBests:squad.active?commandBests:bests;
+}
 function saveResult(){
-  const records=squad.active?commandBests:bests;
+  const mode=strategy.active?'strategy':squad.active;
+  const records=runBests();
   const {arena,seed,score,wave,kills}=state;
   const previous=records[arena];
   // Another tab may have finished a run since this one started.
-  const stored=readBest(arena,squad.active);
+  const stored=readBest(arena,mode);
   const oldScore=Math.max(previous?.score || 0,stored?.score || 0);
   const oldSeed=stored?.score===oldScore?stored.seed:previous?.seed;
   const best=records[arena]={
@@ -113,6 +118,6 @@ function saveResult(){
     kills:Math.max(kills,previous?.kills || 0,stored?.kills || 0),
     seed:score>oldScore?seed:oldSeed ?? seed
   };
-  writeSave(resultKey(arena,squad.active),best);
+  writeSave(resultKey(arena,mode),best);
   return score>oldScore;
 }

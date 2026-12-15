@@ -59,6 +59,12 @@ function bossPulse(e,step){
       if(unit.alive && Math.hypot(unit.pos.x-e.lockX,unit.pos.z-e.lockZ)<=frostRadius &&
          !losBlocked(e.x,e.z,unit.pos.x,unit.pos.z))damagePlayer(e.dmg,{kind:id,x:e.x,z:e.z},unit);
     }
+    if(strategy.active)for(const b of strategy.buildings.slice()){
+      if(state.mode!=='play')break;
+      const dx=Math.max(0,Math.abs(e.lockX-b.x)-b.hw);
+      const dz=Math.max(0,Math.abs(e.lockZ-b.z)-b.hd);
+      if(b.alive && Math.hypot(dx,dz)<=frostRadius && !losBlocked(e.x,e.z,b.x,b.z,b))strategy.hit(b,e.dmg);
+    }
     return;
   }
   const count=id==='tempest'?10:1;
@@ -66,9 +72,12 @@ function bossPulse(e,step){
   const angle=e.aimH+offset;
   for(let i=0;i<count;i++){
     const h=angle+TAU*i/count;
-    const mx=e.x+Math.sin(h)*2.4*e.scale,mz=e.z+Math.cos(h)*2.4*e.scale;
+    let mx=e.x+Math.sin(h)*2.4*e.scale,mz=e.z+Math.cos(h)*2.4*e.scale;
     // A pulse must not appear on the far side of cover.
-    if(losBlocked(e.x,e.z,mx,mz))continue;
+    if(losBlocked(e.x,e.z,mx,mz)){
+      if(!strategy.active)continue;
+      mx=e.x;mz=e.z;
+    }
     fireBullet(mx,mz,h,count>1?13:24,e.dmg,false,
       {role:id==='foundry'?'elite':id,color:accent,size:count>1?2.35:1.85});
   }

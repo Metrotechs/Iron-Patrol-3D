@@ -78,6 +78,8 @@ const BUILD_COLS=[0x8d939c,0x9a8f78,0x7d8071,0x96776a,0x6f7683];
 const roofMat = weatherRoof(enamel(0x5f646c,.22,.79));
 
 function placeClear(x,z,r){
+  // Reserve the landing zone and first ore seam in Strategy's seeded field.
+  if(strategy.active && Math.abs(x)<9+r && Math.abs(z)<20+r)return false;
   if(state.arena==='yard'){
     // Keep the crossing, center road, tracks and outer spawn belt clear.
     if(Math.min(Math.abs(x),Math.abs(z))<6+r || Math.max(Math.abs(x),Math.abs(z))>46-r) return false;
