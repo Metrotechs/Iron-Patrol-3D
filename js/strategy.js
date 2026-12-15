@@ -8,11 +8,13 @@ const strategy=(()=>{
     plant:    {name:'Plant',    size:6,h:5, cost:95, power: 8,hp:180,seconds:6},
     sentry:   {name:'Sentry',   size:4,h:4, cost:110,power:-3,hp:160,seconds:5,range:19},
     repair:   {name:'Repair',   size:6,h:4, cost:100,power:-3,hp:175,seconds:6,range:10},
+    factory:  {name:'Factory',  size:6,h:4.5,cost:105,power:-3,hp:200,seconds:7},
+    lab:      {name:'Lab',      size:6,h:4.5,cost:85, power:-2,hp:155,seconds:6},
     wall:     {name:'Wall',     size:2,h:2, cost:12, power: 0,hp:130,seconds:1.2}
   };
   const buildings=[],ore=[];
   const api={active:false,plans,buildings,ore,hq:null,credits:0,capacity:0,demand:0,income:0,
-    revision:0,limit:36,deploy,reset,update,check,place,work,canRepair,hit,recycle,notify,refund};
+    revision:0,limit:36,refreshGrid:grid,deploy,reset,update,check,place,work,canRepair,hit,recycle,notify,refund};
   function notify(text){
     api.notice=text;
     api.noticeUntil=state.time+2.8;
@@ -23,6 +25,7 @@ const strategy=(()=>{
       builders.reset();
       for(const b of [...buildings,...ore])baseArt.dispose(b.mesh);
     }
+    industry.reset();
     buildings.length=ore.length=0;
     Object.assign(api,{active,hq:null,credits:350,capacity:0,demand:0,income:0,notice:'',noticeUntil:0});
     api.revision++;
@@ -31,7 +34,9 @@ const strategy=(()=>{
   function grid(){
     let available=0,demand=0,income=1;
     for(const b of buildings){
-      if(b.progress===1)available+=Math.max(0,plans[b.type].power);
+      if(b.progress<1)continue;
+      available+=Math.max(0,plans[b.type].power);
+      if(b.type==='plant' && industry.has('grid'))available+=4;
     }
     api.capacity=available;
     // Allocate whole loads in completion-independent placement order.
@@ -41,7 +46,7 @@ const strategy=(()=>{
       b.powered=b.progress===1 && available>=use;
       if(b.powered){
         available-=use;
-        if(b.type==='extractor')income+=4;
+        if(b.type==='extractor')income+=industry.has('refining')?6:4;
       }
     }
     api.income=income;
@@ -54,6 +59,7 @@ const strategy=(()=>{
       pos:new THREE.Vector3(x,0,z),mesh,block:true,alive:true,maxHp:spec.hp,
       hp:hq?spec.hp:spec.hp*.25,progress:hq?1:0,deposit,heading:0,cd:0,
       powered:hq,damagedAt:-Infinity};
+    if(industry.facility(b))b.queue=[];
     if(deposit){deposit.owner=b;deposit.mesh.visible=false;}
     mesh.position.copy(b.pos);
     scene.add(mesh);
@@ -134,7 +140,8 @@ const strategy=(()=>{
     if(!b?.alive || dt<=0)return;
     if(b.progress<1){
       if(!b.progress)api.revision++;
-      const step=Math.min(1-b.progress,dt/plans[b.type].seconds);
+      const rate=industry.has('assembly')?1.5:1;
+      const step=Math.min(1-b.progress,dt*rate/plans[b.type].seconds);
       b.progress+=step;
       b.hp=Math.min(b.maxHp,b.hp+.75*b.maxHp*step);
       if(b.progress>=1){
@@ -148,6 +155,7 @@ const strategy=(()=>{
   }
   function remove(b){
     b.alive=false;
+    industry.release(b);
     buildings.splice(buildings.indexOf(b),1);
     const index=obstacles.indexOf(b);
     if(index!==-1)obstacles.splice(index,1);
@@ -181,6 +189,7 @@ const strategy=(()=>{
   }
   function operate(b,dt){
     if(!b.powered)return false;
+    if(industry.facility(b))return industry.tick(b,dt);
     if(b.type==='repair'){
       let working=false;
       for(const u of squad.units){

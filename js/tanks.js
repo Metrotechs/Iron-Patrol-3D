@@ -128,6 +128,11 @@ function treadGeometry(detailed){
 
 const headlightGlow=new THREE.SpriteMaterial({map:glowTex,color:0xffe6ae,
   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const headlight=new THREE.Sprite(headlightGlow);
+function disposePatrolModel(unit){
+  // The headlight sprites share a quad and glow material across the squad.
+  disposeObj(unit.mesh,[headlight.geometry,headlight.material]);
+}
 
 // Small fittings on the lead vehicle are batched by finish and parent.
 function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
@@ -209,7 +214,7 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   partsBatch(turret,rubber,rubberSeal,false);
   partsBatch(turret,new THREE.MeshStandardMaterial({color:0x16242a,emissive:0x375967,roughness:.15}),glass,false);
   for(const side of [-1,1]){
-    const light=new THREE.Sprite(headlightGlow);
+    const light=headlight.clone();
     light.position.set(side*.62,.834,1.625);
     light.scale.set(.67,.47,1);
     chassis.add(light);
@@ -383,7 +388,7 @@ function identifyPlayer(m){
 
 // Merge the static fittings for each moving parent into a painted mesh and
 // a luminous mesh. A model owns both, so normal pool eviction disposes them.
-function bossFittings(parent){
+function vehicleFittings(parent){
   const p=new THREE.Vector3(),pose=new THREE.Object3D(),tint=new THREE.Color();
   function batch(lit){
     const points=[],uv=[],colors=[];
@@ -423,8 +428,59 @@ function bossFittings(parent){
   };
 }
 
+// The factory variants keep the squad's olive paint and lime markings.
+// A color band and high-contrast roof badge identify the role at a distance.
+function fitPatrolModel(unit){
+  const kind=unit.modelType;
+  if(kind!=='scout' && kind!=='guardian')return;
+  const body=vehicleFittings(unit.mesh.userData.chassis),top=vehicleFittings(unit.turretMesh);
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const dark=0x24313b,white=0xfff6cf;
+  if(kind==='scout'){
+    const mint=0x38e9da,teal=0x10a395;
+    const trim=plateGeometry([[-.06,.23,.73,.12],[.055,.18,.68,.11]]);
+    for(const s of [-1,1]){
+      const x=1.095*s;
+      body.part(teal,trim,x,1.012,.46,.05);
+      body.glow(mint,box(.13,.029,1.05),x,1.083,.45,.05);
+      for(const z of [-1.05,-.72]){
+        body.part(teal,box(.52,.05,.2),x,1.264,z,0,-s*.2);
+        body.part(white,box(.51,.029,.048),x,1.294,z,0,-s*.2);
+      }
+      body.glow(mint,box(.042,.095,1.19),s*1.39,.78,-.04);
+    }
+    top.part(dark,plateGeometry([[.29,.5,.48,.16,-.04],[.535,.45,.41,.14,-.04]]));
+    for(const z of [-.164,.149])for(const s of [-1,1]){
+      top.glow(mint,box(.43,.044,.135),s*.165,.559,z,0,s*.51);
+    }
+    // Slanted radio aerial with a bright, diamond-shaped locator.
+    top.part(teal,box(.19,.18,.25),-.66,.28,-.34);
+    top.part(dark,new THREE.CylinderGeometry(.023,.045,1.08,6),-.66,.85,-.49,-.25);
+    top.glow(mint,new THREE.OctahedronGeometry(.113),-.66,1.4,-.63);
+  }else{
+    const orange=0xf58824,sun=0xffcc51;
+    const tile=plateGeometry([[.72,.344,.432,.095],[1.13,.344,.432,.095],[1.293,.268,.37,.084]]);
+    for(const s of [-1,1]){
+      const x=1.109*s;
+      for(const z of [-.96,-.06,.84]){
+        body.part(orange,tile,x,0,z);
+        body.part(dark,box(.29,.045,.45),x,1.306,z);
+        for(const k of [-1,0,1])body.part(sun,box(.234,.026,.07),x,1.336,z+k*.14);
+        body.part(dark,box(.028,.235,.48),s*1.458,.963,z);
+        body.glow(sun,box(.032,.087,.42),s*1.466,.983,z);
+      }
+    }
+    top.part(orange,plateGeometry([[.29,.58,.51,.17,-.05],[.54,.49,.42,.13,-.05]]));
+    const badge=new THREE.ShapeGeometry(new THREE.Shape(
+      [[0,.38],[.36,.27],[.31,-.135],[0,-.35],[-.31,-.135],[-.36,.27]].map(([x,y])=>new THREE.Vector2(x,y))));
+    top.part(dark,badge,0,.556,-.05,-Math.PI/2);
+    top.glow(white,badge.clone().scale(.75,.75,1),0,.566,-.05,-Math.PI/2);
+  }
+  body.build();top.build();
+}
+
 function bossProfile(m,boss){
-  const body=bossFittings(m.group.userData.chassis),top=bossFittings(m.turret);
+  const body=vehicleFittings(m.group.userData.chassis),top=vehicleFittings(m.turret);
   const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
   const shape=points=>new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
   const symbol=points=>new THREE.ShapeGeometry(shape(points));

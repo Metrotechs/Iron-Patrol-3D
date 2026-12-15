@@ -165,5 +165,18 @@ test('a nested installation updates between runs and can launch offline',async t
   assert.deepEqual(await offline.evaluate(()=>[
     strategy.hq.alive,strategy.buildings[1].type,builders.units.length,window.__errors
   ]),[true,'extractor',2,[]]);
+  await offline.evaluate(()=>{
+    state.seed=42;
+    startGame();
+    waveDelayT=999;
+    strategy.work(strategy.place('factory',20,0),10);
+    updateHUD();
+  });
+  await offline.tap('#showFactory');
+  await offline.tap('[data-project=patrol]');
+  assert.deepEqual(await offline.evaluate(()=>{
+    industry.tick(strategy.buildings[1],9);
+    return [industry.living(),industry.reserved(),window.__errors];
+  }),[4,0,[]]);
   assert.deepEqual(errors,[]);
 });

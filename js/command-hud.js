@@ -11,8 +11,9 @@ const commandOverlay=document.getElementById('commandOverlay');
 const markers=commandOverlay.getContext('2d');
 const unitCards=[];
 let feedbackUntil=0;
-const squadColors=['#c1f653','#7fe3ff','#ffbe61'];
-for(let i=0;i<3;i++){
+const squadColors=['#c1f653','#7fe3ff','#ffbe61','#ffa4df','#68ffcb','#cab1ff'];
+const squadRoster=document.getElementById('squadRoster');
+function createUnitCard(i){
   const button=document.createElement('button');
   button.type='button';
   button.style.setProperty('--unit',squadColors[i]);
@@ -39,10 +40,25 @@ for(let i=0;i<3;i++){
     selectSquad([unit],toggle);
     if(!toggle && only)centerCommand(unit.pos.x,unit.pos.z);
   });
-  button.title='Select unit '+(i+1)+' · Select again to center';
-  button.setAttribute('aria-label','Select unit '+(i+1));
-  document.getElementById('squadRoster').append(button);
+  squadRoster.append(button);
   unitCards.push({button,hp:button.querySelector('span'),meter:button.querySelector('i')});
+}
+function syncUnitCards(){
+  const count=squad.active?squad.units.length:0;
+  if(unitCards.length!==count){
+    while(unitCards.length<count)createUnitCard(unitCards.length);
+    while(unitCards.length>count)unitCards.pop().button.remove();
+    squadRoster.dataset.count=count;
+    document.body.classList.toggle('expandedSquad',count>3);
+  }
+  for(let i=0;i<count;i++){
+    const {button}=unitCards[i],unit=squad.units[i];
+    if(button.dataset.model===unit.modelType)continue;
+    const name=patrolModels[unit.modelType].name;
+    button.dataset.model=unit.modelType;
+    button.title=name+' · Unit '+unit.id+' · Select again to center';
+    button.setAttribute('aria-label','Select unit '+unit.id+' · '+name);
+  }
 }
 const formationButton=document.getElementById('commandFormation');
 const formationNames=['line','column','wedge'];
@@ -97,6 +113,7 @@ function hideSquadMarkers(){
   commandOverlay.hidden=commandDock.hidden=true;
 }
 function syncCommandControls(){
+  syncUnitCards();
   const shown=squad.active && state.mode==='play' && !state.paused;
   document.body.classList.toggle('squadRun',squad.active);
   document.body.classList.toggle('commanding',squad.command);
@@ -125,7 +142,8 @@ function syncCommandControls(){
 }
 function showOrderHint(){
   const n=squad.selected.size;
-  const label=n===1?'Unit '+player.id:n+' selected';
+  const name=strategy.active?patrolModels[player.modelType].name:'Unit';
+  const label=n===1?name+' '+player.id:n+' selected';
   hudText(orderHint,!n?'Select a unit':label+(touchMode?' · Tap to move · Hold number to group':' · Click to move · Drag to select · Space to center'));
 }
 function commandFeedback(verb,count){

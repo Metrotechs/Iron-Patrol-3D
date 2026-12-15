@@ -11,6 +11,8 @@ const baseUI=(()=>{
   const descriptions={
     extractor:'+4 ore/s · Choose a cyan deposit',
     plant:'+8 power for your base',
+    factory:'Select after building to produce tanks',
+    lab:'Select after building to research upgrades',
     sentry:'Automatic defense · 19 range',
     repair:'Park nearby for +6 armor/s',
     wall:'Blocks movement · Build a row'
@@ -18,6 +20,8 @@ const baseUI=(()=>{
   const icons={
     extractor:'M2 22h20v-3H2zM5 17 9 2h6l4 15h-3l-1-4H9l-1 4zm5-7h4l-1-5h-2zm0 5h4v3h-4z',
     plant:'M14 1 3 14h7l-1 9L21 9h-8z',
+    factory:'M2 20V9l6 3V8l7 4V7l3 2V3h4v17H2zm3-3h3v-2H5zm5 0h3v-2h-3zm5 0h4v-2h-4z',
+    lab:'M7 2h10v3h-2v5l7 10v2H2v-2l7-10V5H7zm4 3v6l-3 4h8l-3-4V5z',
     sentry:'M10 2h4v5h-4zM5 9l4-3v3h6V6l4 3v6H5zM3 17h18l2 5H1z',
     repair:'M8 2h8v6h6v8h-6v6H8v-6H2V8h6z',
     wall:'M1 4h6v7H1zm8 0h11v7H9zM4 13h11v7H4zm13 0h6v7h-6z'
@@ -46,6 +50,7 @@ const baseUI=(()=>{
     cursor=preview=null;
   }
   function close(){
+    workshop.hide();
     disposeGhost();
     selected=site=null;
     confirm=false;
@@ -113,7 +118,8 @@ const baseUI=(()=>{
     }
     place.disabled=!preview || !!reason;
     hint.classList.toggle('blocked',!!reason);
-    const desc=descriptions[selected];
+    const desc=selected==='plant' && industry.has('grid')?'+12 power for your base':
+      selected==='extractor' && industry.has('refining')?'+6 ore/s · Choose a cyan deposit':descriptions[selected];
     const need=strategy.plans[selected].power+strategy.capacity-strategy.demand<0;
     const note=need?' · Needs power':'';
     hudText(hint,reason || (!preview && touchMode?'Tap ground · ':'')+desc+note);
@@ -132,6 +138,7 @@ const baseUI=(()=>{
     close();
     site=b;
     open();
+    if(industry.facility(b))workshop.show(b);
     hint.classList.remove('blocked');
     hudText(hint,site===strategy.hq?'Defend HQ · Keep at least one tank alive':descriptions[b.type]);
   }
@@ -157,6 +164,16 @@ const baseUI=(()=>{
     if(dock.hidden || site)choose(strategy.buildings.some(b=>b.type==='extractor')?'plant':'extractor');
     else close();
   }
+  function visit(type){
+    if(!active())return;
+    const facilities=strategy.buildings.filter(b=>b.type===type);
+    if(!facilities.length){strategy.notify(type==='lab'?'Build a lab first':'Build a factory first');return;}
+    const next=facilities[(facilities.indexOf(site)+1)%facilities.length];
+    inspect(next);
+    centerCommand(next.x,next.z+8);
+  }
+  byId('showFactory').addEventListener('click',()=>visit('factory'));
+  byId('showLab').addEventListener('click',()=>visit('lab'));
   function home(){
     if(!active())return;
     close();
@@ -166,6 +183,8 @@ const baseUI=(()=>{
     if(!active() || e.ctrlKey || e.altKey || e.metaKey)return false;
     if(e.code==='KeyB')toggle();
     else if(e.code==='Home')home();
+    else if(e.code==='KeyY')visit('factory');
+    else if(e.code==='KeyT')visit('lab');
     else if(e.code==='Escape' && !dock.hidden)close();
     else return false;
     e.preventDefault();
@@ -207,6 +226,7 @@ const baseUI=(()=>{
     hudHidden(wave,waveDelayT>0);
     if(waveDelayT>0)hudText(start,'Start '+Math.ceil(waveDelayT)+'s');
     else hudText(wave,'W'+state.wave+' · '+(enemies.length+state.spawnQueue)+' foes');
+    workshop.shortcuts();
     const jobs=strategy.buildings.reduce((total,b)=>total+(b.progress<1),0);
     const busy=builders.units.filter(u=>u.job).length;
     const notice=strategy.noticeUntil>state.time?strategy.notice:outage?'Low power · Add plant':
@@ -218,7 +238,11 @@ const baseUI=(()=>{
       hudHidden(send,(site.progress===1 && !strategy.canRepair(site)) || builders.units.some(u=>u.job===site));
       const label=site.progress<1?'Building '+Math.floor(site.progress*100)+'%':site.powered?'Online':'Low power';
       hudText(info,strategy.plans[site.type].name+' · '+label+' · '+Math.ceil(site.hp)+' HP');
-      if(!confirm)hudText(recycle,'Recycle +'+strategy.refund(site));
+      if(industry.facility(site))workshop.update();
+      if(!confirm){
+        const pending=site.queue?.reduce((sum,job)=>sum+industry.refund(job),0) || 0;
+        hudText(recycle,'Recycle +'+(strategy.refund(site)+pending));
+      }
     }
     if(selected){
       for(const b of buttons)b.classList.toggle('short',strategy.credits<strategy.plans[b.dataset.plan].cost);
@@ -297,17 +321,18 @@ const baseUI=(()=>{
     g.font='bold 11px monospace';g.textAlign='center';
     for(const b of strategy.buildings){
       const constructing=b.progress<1,damaged=b.hp<b.maxHp;
-      if(!constructing && !damaged && b.powered && b!==site)continue;
+      const job=b.queue?.[0];
+      if(!constructing && !damaged && !job && b.powered && b!==site)continue;
       const location=project(b.x,Math.max(1,b.h*b.progress)+1,b.z-b.hd);
       if(!location)continue;
       const [x,y]=location;
       const assigned=builders.units.some(u=>u.job===b);
       const label=constructing?(b.progress?Math.floor(100*b.progress)+'%':assigned?'RIG':'WAIT'):
-        !b.powered?'POWER':Math.ceil(b.hp)+' HP';
+        !b.powered?'POWER':job?(job.progress===1?'EXIT':Math.floor(job.progress*100)+'%'):Math.ceil(b.hp)+' HP';
       const color=constructing?'#77dcff':!b.powered?'#ffba53':b.hp<b.maxHp*.35?'#ff8069':'#caff60';
       g.fillStyle='#071315ef';g.fillRect(x-26,y-15,52,20);
       g.fillStyle=color;g.fillText(label,x,y-4);
-      g.fillRect(x-24,y,48*(constructing?b.progress:b.hp/b.maxHp),3);
+      g.fillRect(x-24,y,48*(constructing?b.progress:job?job.progress:b.hp/b.maxHp),3);
     }
     if(preview)paintGrid(g);
     g.restore();

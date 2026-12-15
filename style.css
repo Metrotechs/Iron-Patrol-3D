@@ -887,3 +887,132 @@ body.constructing #mapGuide,body.constructing #announce{display:none!important}
   #siteInfo{padding-inline:4px}
   #buildHint{font-size:11px}
 }
+
+/* Industry panels use the same dock as construction, with the battlefield
+   still visible and the camera available during production. */
+#baseShortcuts{display:flex;gap:4px;padding:0 7px 7px}
+#baseShortcuts button{flex:1;min-height:44px;border:1px solid #e2b4677a;color:#ffcc72;background:#34291e}
+#baseShortcuts #showLab{border-color:#68eaff77;color:var(--cyan);background:#10323d}
+#basePlans [data-plan=factory] svg{color:#ffcc72}
+#basePlans [data-plan=lab] svg{color:var(--cyan)}
+#baseDock button:focus-visible{outline-offset:1px}
+body.managing #buildHint{display:none}
+body.managing #baseDock{width:min(654px,100vw - 2 * max(var(--inset-r,10px),var(--inset-l,10px)));border-top:0}
+body.managing #siteInfo{flex:1;font-size:13px;padding-inline:6px}
+#workshop{
+  position:absolute;left:-1px;right:-1px;bottom:100%;padding:10px 10px 0;
+  border:1px solid #79dbee6e;border-bottom:0;border-top:3px solid var(--facility);
+  background:#091519f7;box-shadow:0 -8px 22px #0003;--facility:#ffca6a
+}
+#workshop[data-type=lab]{--facility:var(--cyan)}
+.workHeader{display:flex;align-items:center;gap:14px;margin:0 3px 10px;line-height:19px}
+.workHeader b{text-transform:uppercase;color:var(--facility);letter-spacing:.09em}
+#workStatus{font-size:12px;color:#d7e5e5}
+#workOre{margin-left:auto;color:var(--cyan)}
+#workOptions,#workQueue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#baseDock #workOptions button{
+  display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;min-width:0;
+  text-align:left;gap:3px 8px;padding:9px 10px;background:#203338;border:1px solid #61878a;
+  position:relative;line-height:1.18
+}
+#workOptions svg{grid-row:span 3;fill:currentColor;color:var(--facility);width:28px;height:28px}
+#workOptions b{font-size:14px}
+#workOptions span,#workOptions small{font-size:12px;text-transform:none;white-space:nowrap;color:#d2e4e7}
+#workOptions small{color:var(--cyan)}
+#baseDock #workOptions button[data-state=ready]:hover{border-color:var(--accent);background:#294635}
+#baseDock #workOptions button[aria-disabled=true]{background:#152428;border-color:#42585e;cursor:default}
+#workOptions [data-state=unavailable] small{color:#ffc780}
+#workOptions [data-state=locked] :is(svg,b){color:#91a3a7}
+#workOptions [data-state=locked] small{color:#b5c2c8}
+#baseDock #workOptions button[data-state=done]{background:#233926;border-color:#86bb4e80}
+#workOptions [data-state=done] :is(svg,small){color:var(--accent)}
+#baseDock #workOptions button[data-state=active]{border-color:var(--facility);background:#173b46}
+#workshop[data-type=lab] #workOptions{column-gap:22px}
+#workshop[data-type=lab] #workOptions button:not(:nth-child(3n+1)):before{
+  content:"";position:absolute;left:-18px;top:50%;transform:translateY(-50%);
+  background:#7197a0;width:12px;height:10px;clip-path:polygon(0 35%,55% 35%,55% 0,100% 50%,55% 100%,55% 65%,0 65%)
+}
+#workshop[data-type=lab] #workOptions button[data-state=done]+button:before{background:var(--accent)}
+#workQueue{margin-top:7px}
+#workshop[data-type=lab] #workQueue{grid-template-columns:1fr}
+#baseDock #workQueue button{
+  font-size:12px;position:relative;display:flex;justify-content:space-between;
+  min-height:44px;line-height:1.2;text-transform:none;background:#182d32;isolation:isolate
+}
+#workQueue i{position:absolute;left:0;bottom:0;height:100%;background:#5ed9e735;z-index:-1}
+#workQueue b{font-size:20px;color:var(--amber)}
+#baseDock #workQueue button:disabled{background:#081317;color:#9ab1b5;border-style:dashed;justify-content:center;cursor:default}
+#workQueue button:disabled b{display:none}
+#baseDock #workQueue button:not(:disabled):hover{border-color:var(--amber)}
+body.expandedSquad #commandDock kbd{display:none}
+body.expandedSquad #commandHalt{min-width:44px}
+body.expandedSquad #squadRoster button{min-width:77px;gap:4px;padding-inline:6px}
+body.expandedSquad #squadRoster svg{width:20px}
+body.expandedSquad #commandDock #commandFormation{width:105px}
+@media(max-width:1370px){
+  #basePlans button{min-width:95px;padding:5px 7px}
+  #basePlans button svg{width:20px;margin-right:1px}
+}
+@media(max-width:1240px){
+  body.expandedSquad #squadRoster svg{display:none}
+  body.expandedSquad #squadRoster button{min-width:60px}
+  body.expandedSquad #commandDock button{padding-inline:6px}
+  #basePlans button{min-width:79px;display:flex;flex-direction:column;padding:4px;font-size:12px}
+  #basePlans button svg{display:none}
+}
+@media(max-width:1100px),(max-height:580px),(pointer:coarse){
+  #baseShortcuts{gap:3px;padding:0 4px 4px}
+  body.managing #baseDock{width:min(570px,100vw - 2 * max(var(--inset-r,10px),var(--inset-l,10px)))}
+  body.managing #baseDock>button{min-height:44px}
+  #workshop{padding:6px 6px 0}
+  .workHeader{gap:8px;margin:0 0 5px}
+  #baseDock #workOptions button{padding:5px 6px;gap:2px 4px;grid-template-columns:21px minmax(0,1fr)}
+  #workOptions b{font-size:12px}
+  #workOptions span,#workOptions small,#workStatus{font-size:11px}
+  #workOptions svg{width:20px;height:20px}
+  #workshop[data-type=lab] #workOptions{column-gap:15px}
+  #workshop[data-type=lab] #workOptions button:not(:nth-child(3n+1)):before{left:-13px;width:9px}
+  #basePlans button{min-width:68px;font-size:11px;padding:4px}
+  #basePlans button small{font-size:11px}
+  #basePlans button i{margin-left:2px}
+  #baseDock,#basePlans{gap:4px}
+  body.expandedSquad #commandDock{gap:4px}
+  body.expandedSquad #squadRoster{gap:3px}
+  body.expandedSquad #squadRoster button{min-width:52px;padding-inline:4px;font-size:12px}
+}
+@media(max-width:860px),(max-height:500px){
+  body.managing #basePanel,body.managing #topright,body.managing #minimap,body.managing #elite,
+  body.managing #touchControls :is(#touchFull,#touchRepair){display:none!important}
+  body.managing #baseDock{width:min(525px,100vw - 2 * max(var(--inset-r,10px),var(--inset-l,10px)))}
+  body.managing #siteInfo{font-size:11px}
+  #workOptions svg{display:none}
+  #baseDock #workOptions button{display:flex;flex-direction:column;align-items:flex-start;padding:4px 6px;min-height:46px}
+  #baseDock #workQueue button{padding:3px 6px;font-size:11px}
+  #workQueue{margin-top:4px}
+  #workOptions,#workQueue{gap:4px}
+  #basePlans button{min-width:61px}
+  #baseDock .workHeader{font-size:12px}
+  body.expandedSquad #commandDock button{padding-inline:4px}
+  body.expandedSquad #squadRoster button{min-width:46px}
+  body.expandedSquad #squadRoster span{display:none}
+  body.expandedSquad #commandDock #commandFormation{width:65px;flex-direction:column;gap:1px;font-size:11px;padding-block:1px}
+  body.expandedSquad #commandDock #commandFormation svg{height:20px;width:22px}
+}
+@media(max-width:740px){
+  #basePlans button{min-width:52px;font-size:10px;padding:3px}
+  #basePlans button small{font-size:10px}
+  #baseDock,#basePlans{gap:3px}
+  #baseDock #cancelBuild{min-width:44px}
+  body.expandedSquad #commandDock{font-size:12px;gap:3px}
+  #basePlans [data-plan=extractor]{min-width:62px}
+  #basePanel #baseShortcuts button{font-size:11px}
+}
+@media(max-width:600px),(max-height:345px){
+  #basePlans button{min-width:50px}
+  #baseDock #workOptions button{padding:4px}
+  #workshop{padding:4px 4px 0}
+  #workStatus{font-size:10px}
+  #workOptions span,#workOptions small{font-size:10px}
+  #workQueue b{font-size:16px}
+  #baseDock #workQueue button{padding:2px 4px}
+}

@@ -1,14 +1,20 @@
 'use strict';
 // The roster persists through changes of view. "player" is the current focus,
 // never a copy of a vehicle or the owner of another vehicle's orders.
+function releaseUnit(unit){
+  scene.remove(unit.mesh);
+  clearExtras(unit);
+  disposePatrolModel(unit);
+  // The original lead record is reused when the next run starts. Its old
+  // model is gone if the factory has already filled slot one.
+  if(unit===leadUnit)unit.mesh=unit.turretMesh=null;
+}
 function resetSquad(){
   if(!squad.active)return;
-  for(const unit of squad.units.slice(1)){
-    scene.remove(unit.mesh);
-    clearExtras(unit);
-    disposeObj(unit.mesh);
-  }
+  for(const unit of squad.units)if(unit!==leadUnit)releaseUnit(unit);
   squad.units.length=1;
+  squad.units[0]=leadUnit;
+  leadUnit.hullUpgraded=false;
   squad.selected.clear();
   squad.active=squad.command=false;
   player=leadUnit;
@@ -27,6 +33,37 @@ function deploySquad(){
   }
   selectSquad(squad.units);
   setControlMode(true);
+}
+function applyHullResearch(unit){
+  if(!strategy.active || !unit.alive || unit.hullUpgraded || !industry.has('armor'))return;
+  unit.hullUpgraded=true;
+  unit.hp+=20;
+  unit.maxHp+=20;
+}
+function reinforceSquad(kind,x,z){
+  if(!strategy.active || !squad.active || state.mode!=='play' || state.paused ||
+     !Object.hasOwn(patrolModels,kind) || !Number.isFinite(x) || !Number.isFinite(z) ||
+     !openPoint(x,z,TANK_R))return null;
+  const previous=squad.units.find(u=>!u.alive);
+  const id=previous?previous.id:squad.units.length+1;
+  if(id>SQUAD_LIMIT)return null;
+  const unit=createPatrolUnit(id,x,z,kind);
+  unit.maxHp+=15*perkLevels.plating;
+  unit.hp=unit.maxHp;
+  applyHullResearch(unit);
+  // Keep earned team upgrades. Do not copy damage, cooldowns or orders.
+  unit.dmgMul=player.dmgMul;
+  unit.cdMul=player.cdMul;
+  unit.graceT=1;
+  spawnPlayer(unit);
+  fitPatrolModel(unit);
+  for(const child of unit.mesh.children)if(child.userData.isMarker)child.visible=false;
+  for(const key of state.loadout)addLoadoutVisual(key,unit);
+  if(state.apTier)updateAPCrate(unit);
+  if(previous)releaseUnit(previous);
+  squad.units[id-1]=unit;
+  syncCommandControls();
+  return unit;
 }
 function selectSquad(units,additive=false){
   if(!squad.command)return;
@@ -122,7 +159,8 @@ function formationSlots(units,x,z){
     if(squad.formation==='column'){
       side=0;forward=offset;
     }else if(squad.formation==='wedge'){
-      if(n===3)forward=i===1?2.4:-1.2;
+      // Center the V on the destination, with two leaders for even sizes.
+      if(n>=3)forward=(Math.floor(n*n/4)/n-Math.abs(i-(n-1)/2))*3.6;
       if(n===2){side=offset*.78;forward=side;}
     }
     return {x:x+side*sz+forward*sx,z:z-side*sx+forward*sz};
@@ -154,7 +192,7 @@ function formationSlots(units,x,z){
   return result;
 }
 
-// For up to three units try all assignments. Minimizing squared travel
+// For up to six units try all assignments. Minimizing squared travel
 // distances avoids needless crossings and leaves the closest stops to the rear.
 function assignSlots(units,slots){
   let cost=Infinity,best;
@@ -264,6 +302,19 @@ function nextPoint(unit,goal,dt){
   let updated=null;
   if(goal.retries<=3 && openPoint(goal.x,goal.z,TANK_R)){
     updated=patrolRoutes.plan(p,goal,TANK_R,parked);
+    if(!updated && strategy.active && stuck && parked.length){
+      // A unit touching both cover and a parked teammate can be inside
+      // both planning margins. Reverse into the open before detouring.
+      const dx=p.x>goal.x?3.25:-3.25,dz=p.z>goal.z?3.25:-3.25;
+      for(const [x,z] of [[dx,0],[0,dz],[-dx,0],[0,-dz]]){
+        const q={x:p.x+x,z:p.z+z};
+        if(!openPoint(q.x,q.z,TANK_R) || !patrolRoutes.visible(p,q,TANK_R) ||
+           !patrolRoutes.visible(p,q,TANK_R,parked))continue;
+        const path=patrolRoutes.plan(q,goal,TANK_R,parked);
+        if(path)updated=[q,...path];
+        break;
+      }
+    }
     goal.bypass=!!updated && parked.length>0;
     // A moving teammate may temporarily seal a narrow entrance.
     if(!updated && parked.length)updated=patrolRoutes.plan(p,goal);
@@ -286,7 +337,7 @@ function driveOrder(unit,dt){
     const step=dt*(state.perk==='handling'?5.6:4);
     unit.h+=clamp(turn,-step,step);
     const remaining=Math.hypot(point.x-x,point.z-z);
-    speed=Math.min(7.4*speedBonus(),remaining*5)*Math.max(0,Math.cos(turn));
+    speed=Math.min(7.4*speedBonus(unit),remaining*5)*Math.max(0,Math.cos(turn));
   }
   unit.vel.set(Math.sin(unit.h)*speed,0,Math.cos(unit.h)*speed);
   p.addScaledVector(unit.vel,dt);

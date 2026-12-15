@@ -1,6 +1,6 @@
 # Iron Patrol 3D
 
-Build a base, lead a three-tank squad or drive solo in four camera views. Built with **WebGL + three.js**.
+Build a base, research new vehicles, lead up to six tanks or drive solo in four camera views. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
@@ -21,6 +21,8 @@ Choose **Strategy** and deploy to defend a headquarters with three tanks and two
 | HQ | Starting base | +4 | Provides 1 ore per second, even if all extractors are lost |
 | Extractor | 80 | −2 | Adds 4 ore per second on a cyan deposit |
 | Plant | 95 | +8 | Supplies power anywhere on the map |
+| Factory | 105 | −3 | Replaces lost tanks and expands your squad |
+| Lab | 85 | −2 | Researches industry and vehicle upgrades |
 | Sentry | 110 | −3 | Automatically defends nearby ground |
 | Repair | 100 | −3 | Restores 6 armor per second to each tank within the service circle |
 | Wall | 12 | 0 | Blocks movement and incoming shots. Stays selected for placing a row |
@@ -31,6 +33,25 @@ Choose **Strategy** and deploy to defend a headquarters with three tanks and two
 
 **Survive the waves.** New arrivals enter along the perimeter. Use the breaks between waves to expand or replace lost buildings. Upgrades still arrive every three waves and bosses every five. Each arena has separate Strategy records.
 
+### Production and research
+
+Select a **Factory** or **Lab** on the map, or use its button on the base panel. **Y** cycles through factories and **T** cycles through labs. You can close the panel and drive while work continues.
+
+Each Factory builds one vehicle at a time and holds three orders, including the active one. **Six tanks** can be active or on order across the whole base. Replacements take the first empty squad slot. Leave room beside the Factory so your new tanks can get out.
+
+| Vehicle | Ore | Build time | Base armor | Role |
+| --- | ---: | ---: | ---: | --- |
+| Patrol | 70 | 8 s | 100 | Available immediately |
+| Scout | 85 | 9 s | 75 | Moves 28% faster and sees 35 units ahead, up from 27 |
+| Guardian | 135 | 14 s | 155 | Trades 15% of its speed for extra armor |
+
+Each Lab studies one project at a time. Follow the arrows from left to right in either row. Build another Lab to work on both paths at once.
+
+- **Industry** starts with **Refining** (+2 ore per second per powered Extractor). **Grid** then adds 4 power per Plant. **Assembly** speeds up construction and vehicle production by 50%.
+- **Vehicles** starts with **Survey** to unlock the Scout. **Armor** adds 20 current and maximum armor to existing and future tanks. **Heavy duty** unlocks the Guardian.
+
+Orders cost ore up front. Select a queue entry to cancel it and recover the unused ore. A power cut pauses work. Restoring power resumes it. Completed research survives the loss of a Lab and resets when you start a new run.
+
 ## Commander mode
 
 Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. All three modes are single-player. Commander and Strategy expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
@@ -39,7 +60,7 @@ Select a tank or group, then point to open ground. The selected tanks move there
 
 | Action | Desktop | Landscape phone |
 | --- | --- | --- |
-| Select a tank | Click it or press **1**, **2** or **3** | Tap a tank or its number |
+| Select a tank | Click it or press **1–3** in Commander or **1–6** in Strategy | Tap a tank or its number |
 | Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
 | Select everyone | **F** or **All** | **All** |
 | Change formation for the next move | **G** or click the formation name | Tap the formation name |
@@ -52,7 +73,7 @@ Select a tank or group, then point to open ground. The selected tanks move there
 | Take control | **Q**, **Drive** or double-click a tank | **Drive** or double-tap a tank |
 | Return to command | **Q** or **Command** | **Command** |
 
-**Try a formation.** Choose **Line** to spread out side by side, **Column** for single file or **Wedge** for a point with two trailing tanks. Give a move order to see the routes and individual stops on the minimap. Tanks can split around buildings and regroup at the destination. If a spot is blocked, the squad looks for nearby open ground. Changing the formation leaves current orders in place.
+**Try a formation.** Choose **Line** to spread out side by side, **Column** for single file or **Wedge** for a point with tanks trailing on each side. Give a move order to see the routes and individual stops on the minimap. Tanks can split around buildings and regroup at the destination. If a spot is blocked, the squad looks for nearby open ground. Changing the formation leaves current orders in place.
 
 **Scout the map.** The bright areas show what your surviving tanks can see together. Dark grid squares are unexplored. Roads and buildings stay on the map in dim light after you leave. Enemy markers disappear when contacts move out of sight or behind cover. A boss warning already in progress stays visible until it ends. The white outline on the minimap shows the area in your command view. Panning and zooming leave the fog of war in place.
 
@@ -230,6 +251,8 @@ js/
   camera.js     gameplay views, transitions and obstacle clearance
   base-models.js     animated buildings, ore and rig models
   base-ui.js         construction controls, site previews and resource display
+  industry.js        production queues, deployment and research effects
+  workshop.js        Factory and Lab panels
   builders.js        rig assignment, access checks and repairs
   strategy.js        base economy, power, structures and shared services
   command-camera.js  tactical camera, mouse selection and touch gestures
@@ -281,10 +304,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 13 results](tests/phase13-results.md) cover production, research, six-tank squads, replacements and offline orders.
 
 The [Phase 12 results](tests/phase12-results.md) cover Strategy construction, power, base defense, repairs, touch controls and offline play.
 

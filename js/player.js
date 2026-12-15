@@ -1,14 +1,21 @@
 'use strict';
 /* IRON PATROL — player.js */
 // ---------------- player ----------------
-function createPatrolUnit(id,x=0,z=0){
+const SQUAD_LIMIT=6;
+const patrolModels={
+  patrol:{name:'Patrol',armor:100,speed:1,sight:27},
+  scout:{name:'Scout',armor:75,speed:1.28,sight:35},
+  guardian:{name:'Guardian',armor:155,speed:.85,sight:27}
+};
+function createPatrolUnit(id,x=0,z=0,modelType='patrol'){
+  const model=patrolModels[modelType];
   return {
-    id,order:null,
+    id,modelType,hullUpgraded:false,order:null,
     pos:new THREE.Vector3(x,0,z),
     vel:new THREE.Vector3(),
     groundSpeed:0,
     h:0, aimH:0,
-    hp:100, maxHp:100,
+    hp:model.armor, maxHp:model.armor,
     cd:0, cdMax:0.26,
     alive:true,
     graceT:0,
@@ -34,8 +41,8 @@ function spawnPlayer(unit=player){
   identifyPlayer(m);
 }
 
-function speedBonus(){
-  return 1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0);
+function speedBonus(unit=player){
+  return patrolModels[unit.modelType].speed*(1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0));
 }
 
 // ================================================================

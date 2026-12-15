@@ -56,10 +56,19 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <span id="baseWave"></span>
   </div>
   <div id="baseStatus" role="status"></div>
+  <div id="baseShortcuts" hidden>
+    <button id="showFactory" title="Cycle factories (Y)" type="button" hidden>Factory</button>
+    <button id="showLab" title="Cycle labs (T)" type="button" hidden>Lab</button>
+  </div>
 </section>
 <div id="baseDock" role="group" aria-label="Construction" hidden>
   <div id="buildHint" aria-live="polite"></div>
   <div id="basePlans"></div>
+  <section id="workshop" aria-label="Facility orders" hidden>
+    <div class="workHeader"><b id="workTitle"></b><span id="workStatus" role="status"></span><strong id="workOre"></strong></div>
+    <div id="workOptions"></div>
+    <div id="workQueue" aria-label="Current orders"></div>
+  </section>
   <div id="siteInfo" hidden></div>
   <button id="sendRig" type="button" hidden>Send rig</button>
   <button id="recycleSite" type="button" hidden>Recycle</button>
@@ -204,7 +213,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </fieldset>
     <p class="modeNote classicOnly">Upgrade every three waves. Face a boss every five.</p>
     <p class="modeNote commandOnly">Explore larger maps. Lead three tanks or drive one.</p>
-    <p class="modeNote strategyOnly">Mine ore, power your base and protect HQ.</p>
+    <p class="modeNote strategyOnly">Build a base, research upgrades and grow your squad.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
@@ -360,6 +369,8 @@ if(!window.THREE){
 <script src="js/base-models.js"></script>
 <script src="js/builders.js"></script>
 <script src="js/strategy.js"></script>
+<script src="js/industry.js"></script>
+<script src="js/workshop.js"></script>
 <script src="js/base-ui.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>

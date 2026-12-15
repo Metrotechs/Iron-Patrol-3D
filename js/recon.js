@@ -2,8 +2,9 @@
 // The squad shares explored ground. Sight of a moving contact is evaluated
 // separately, so terrain memory never displays the live positions of enemies.
 const recon=(()=>{
-  const range=27,side=2*COMMANDER_RADIUS;
-  const positions=Array.from({length:3},()=>new THREE.Vector2(999,999));
+  const range=patrolModels.patrol.sight,side=2*COMMANDER_RADIUS;
+  // A single uniform array carries each unit's ground position and sight.
+  const positions=Array.from({length:SQUAD_LIMIT},()=>new THREE.Vector3(999,999,0));
   const lastStamp=positions.map(p=>p.clone());
   let layer=null,history=null,terrain=null,stamp=null,nextSample=0;
 
@@ -13,8 +14,8 @@ const recon=(()=>{
   function nearby(x,z,checkCover=false){
     for(const unit of squad.units){
       if(!unit.alive)continue;
-      const p=unit.pos;
-      if((x-p.x)**2+(z-p.z)**2<=range*range &&
+      const p=unit.pos,r=patrolModels[unit.modelType].sight;
+      if((x-p.x)**2+(z-p.z)**2<=r*r &&
          (!checkCover || !losBlocked(p.x,p.z,x,z)))return true;
     }
     if(strategy.active){
@@ -51,7 +52,7 @@ const recon=(()=>{
     const mat=new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,depthTest:false,
       uniforms:{facilities:{value:null},hasBase:{value:false},memory:{value:memory},units:{value:positions},span:{value:side},
-        sight:{value:range},topDown:{value:1}},
+        topDown:{value:1}},
       vertexShader:`
         varying vec2 ground;
         void main(){
@@ -63,12 +64,16 @@ const recon=(()=>{
         varying vec2 ground;
         uniform sampler2D memory,facilities;
         uniform bool hasBase;
-        uniform vec2 units[3];
-        uniform float span,sight,topDown;
+        uniform vec3 units[${SQUAD_LIMIT}];
+        uniform float span,topDown;
         void main(){
-          float dist=min(distance(ground,units[0]),min(distance(ground,units[1]),distance(ground,units[2])));
-          if(dist<sight-4.)discard;
-          float veil=smoothstep(sight-4.,sight+2.,dist);
+          float gap=1000.;
+          for(int i=0;i<${SQUAD_LIMIT};i++){
+            if(i==3 && !hasBase)break;
+            gap=min(gap,distance(ground,units[i].xy)-units[i].z);
+          }
+          if(gap < -4.)discard;
+          float veil=smoothstep(-4.,2.,gap);
           vec2 uv=ground/span+.5;
           float edge=max(abs(ground.x),abs(ground.y))-.5*span;
           if(hasBase && edge<0.)veil*=1.-texture2D(facilities,uv).a;
@@ -167,7 +172,8 @@ const recon=(()=>{
       layer.material.uniforms.hasBase.value=true;
     }
     history.clearRect(0,0,side*2,side*2);
-    for(const p of lastStamp)p.set(999,999);
+    for(const p of positions)p.set(999,999,0);
+    for(const p of lastStamp)p.set(999,999,0);
     nextSample=0;
     buildChart();
   }
@@ -176,12 +182,12 @@ const recon=(()=>{
     let changed=baseSight && refreshBase(sample);
     for(const unit of squad.units){
       const i=unit.id-1,p=positions[i];
-      if(!unit.alive){p.set(999,999);continue;}
-      p.set(unit.pos.x,unit.pos.z);
+      if(!unit.alive){p.set(999,999,0);continue;}
+      p.set(unit.pos.x,unit.pos.z,patrolModels[unit.modelType].sight);
       if(!sample || lastStamp[i].distanceToSquared(p)<.16)continue;
       lastStamp[i].copy(p);
-      const r=stamp.canvas.width/2;
-      history.drawImage(stamp.canvas,Math.round(p.x*2)+side-r,Math.round(p.y*2)+side-r);
+      const r=(p.z+2)*2;
+      history.drawImage(stamp.canvas,Math.round(p.x*2)+side-r,Math.round(p.y*2)+side-r,2*r,2*r);
       changed=true;
     }
     if(sample)nextSample=state.time+.1;
@@ -200,8 +206,9 @@ const recon=(()=>{
     layer.material.uniforms.topDown.value=blend;
     if(blend<1){
       const fog=scene.fog;
-      fog.near=lerp(Math.min(fog.near,17),fog.near,blend);
-      fog.far=lerp(Math.min(fog.far,38),fog.far,blend);
+      const extra=patrolModels[player.modelType].sight-range;
+      fog.near=lerp(Math.min(fog.near,17+extra),fog.near,blend);
+      fog.far=lerp(Math.min(fog.far,38+extra),fog.far,blend);
     }
   }
   function drawMap(g,X,Z,k){
@@ -224,8 +231,8 @@ const recon=(()=>{
     g.beginPath();
     for(const unit of squad.units){
       if(!unit.alive)continue;
-      const x=X(unit.pos.x),y=Z(unit.pos.z);
-      g.moveTo(x+range*k,y);g.arc(x,y,range*k,0,TAU);
+      const x=X(unit.pos.x),y=Z(unit.pos.z),r=patrolModels[unit.modelType].sight*k;
+      g.moveTo(x+r,y);g.arc(x,y,r,0,TAU);
     }
     if(strategy.active){
       for(const b of strategy.buildings)if(b.progress>0){

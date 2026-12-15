@@ -202,6 +202,114 @@ const baseArt=(()=>{
       box(gold,0,5.09,0,.48,.11,.38);
       box(red,0,5.16,.16,.41,.14,.13);
     }
+    if(kind==='factory'){
+      // Amber loading bay. The exposed gear turns with production and the
+      // scanner travels across the striped workshop door.
+      pad(6);
+      const brick=0xbc5422;
+      shell(black,0,.38,-.13,5.56,.57,5.22,.29,.12);
+      shell(brick,0,.95,-.13,5.21,1.76,5.05,.27,.09);
+      shell(black,0,2.71,-.13,5.36,.21,5.18,.37,.1);
+      shell(orange,0,2.92,-.13,5.24,.18,5.06,.36,.13);
+      gate(2.46,3.55,1.84);
+      for(const s of sides){
+        const x=s*2.28;
+        box(steel,x,1.49,2.06,.75,2.19,1.09);
+        box(gold,x,2.69,2.06,.82,.22,1.16);
+        box(black,x,2.85,2.06,.49,.13,.77);
+        box(amber,x,2.94,2.06,.27,.12,.55);
+        for(let i=-2;i<=2;i++){
+          const z=i*.82-.32;
+          box(black,s*2.57,1.95,z,.16,.7,.74);
+          box(glass,s*2.66,1.95,z,.08,.51,.61);
+          box(steel,s*2.66,1.43,z+.4,.39,2.16,.12);
+          box(gold,s*2.79,1.43,z+.4,.16,1.28,.16);
+        }
+        vent(s*2.09,3.13,.04,.49,2.63);
+        box(gold,s*2.09,3.18,1.73,.5,.13,.48);
+      }
+      // Sawtooth skylights behind the machinery and one banded chimney.
+      for(let i=0;i<4;i++){
+        const x=-2+i*.91;
+        box(steel,x,3.39,-2.04,.96,.18,.92,0,0,.54);
+        box(glass,x+.38,3.39,-2.04,.1,.48,.78);
+      }
+      drum(black,1.85,3.25,-2.03,.62,.43,.52,8);
+      drum(brick,1.85,3.8,-2.03,.48,.85,.4);
+      drum(ivory,1.85,3.94,-2.03,.48,.19);
+      drum(steel,1.85,4.28,-2.03,.47,.19);
+      drum(black,1.85,4.38,-2.03,.34,.06);
+      shell(black,0,3.1,.36,3.58,.22,3.57,.45,.06);
+      drum(steel,0,3.35,.36,1.61,.07,1.61,20);
+      drum(black,0,3.41,.36,1.51,.08,1.51,20);
+      moving('Rotor',0,3.52,.36);
+      drum(gold,0,0,0,1.14,.16,1.14,24);
+      for(let i=0;i<8;i++){
+        const a=i*TAU/8;
+        box(gold,1.24*Math.sin(a),0,1.24*Math.cos(a),.5,.16,.44,0,a);
+      }
+      drum(black,0,.09,0,.57,.07);
+      drum(edge,0,.17,0,.25,.12,.25,6);
+      moving('Scanner',0,1.32,2.75);
+      box(amber,0,0,0,3.02,.12,.08);
+    }
+    if(kind==='lab'){
+      // A round glass rotunda, a flask sign and a double-ended orbital
+      // scanner make the lab recognizable at the widest command zoom.
+      const blue=0x246fa4,navy=0x143156,ceramic=0xd1dbce;
+      pad(6);
+      drum(steel,0,.76,0,2.79,.78,2.44,8);
+      drum(ivory,0,1.28,0,2.45,.37,2.32,12);
+      drum(blue,0,1.93,0,2.27,1.1,2.27,16);
+      drum(ice,0,1.54,0,2.3,.08,2.3,16);
+      drum(navy,0,2.52,0,2.36,.21,2.49,16);
+      for(let i=0;i<16;i++){
+        const a=i*TAU/16;
+        box(steel,2.26*Math.sin(a),1.95,2.26*Math.cos(a),.09,1.01,.13,0,a);
+      }
+      for(const s of sides){
+        for(const t of sides){
+          const x=s*2.03,z=t*2.03;
+          drum(navy,x,1.1,z,.66,1.42,.59,8);
+          drum(ceramic,x,2.08,z,.61,.56,.53,8);
+          drum(blue,x,2.42,z,.45,.12,.45,8);
+          hoop(ice,x,2.49,z,.31,.055);
+        }
+        // Side pylons supporting the scan deck.
+        box(ceramic,s*2.55,2.07,0,.59,2.68,1.08,0,0,s*.1);
+        box(navy,s*2.49,3.46,0,.67,.15,1.15);
+        box(ice,s*2.49,3.58,0,.28,.11,.89);
+        box(ceramic,s*.88,1.21,2.51,.38,1.72,.84);
+        box(green,s*.88,1.54,2.95,.14,.58,.04);
+      }
+      box(navy,0,1.22,2.53,1.46,1.66,.52);
+      for(const s of sides)box(blue,s*.35,1.14,2.81,.64,1.44,.05);
+      box(ivory,0,2.11,2.57,2.22,.24,.81);
+      drum(ceramic,0,2.81,0,2.52,.43,2.37,16);
+      drum(blue,0,3.27,0,2.36,.53,1.89,16);
+      drum(navy,0,3.57,0,1.92,.17,1.92,24);
+      hoop(ice,0,3.65,0,1.81,.053);
+      // Chamfered flask lines are painted, with the liquid on the light
+      // batch so that all the status colors change together during outages.
+      box(ivory,0,3.71,-1.13,1.2,.09,.26);
+      for(const s of sides){
+        box(ivory,s*.34,3.71,-.75,.26,.09,.68);
+        box(ivory,s*.72,3.71,.24,.29,.09,1.67,0,s*.51);
+      }
+      box(ivory,0,3.71,.96,2.25,.09,.27);
+      box(ice,0,3.71,.59,1.25,.1,.34);
+      box(ice,0,3.71,.27,.9,.1,.33);
+      drum(ice,.05,3.73,-.23,.118,.09,.118,8);
+      // A low rail supports the orbital probes. The dark undercut separates
+      // the carriage from the roof glass in shallow camera views.
+      hoop(navy,0,3.62,0,2.04,.105);
+      moving('Rotor',0,3.81,0);
+      for(const s of sides){
+        box(steel,s*2.11,0,0,.4,.27,.76);
+        drum(navy,s*2.11,.135,0,.18,.12,.16,8);
+        add(new THREE.OctahedronGeometry(.29),ice,s*2.11,.29,0);
+      }
+    }
     if(kind==='wall'){
       // One batch per segment. Horizontal joints line up on all four sides.
       shell(steel,0,.03,0,1.99,.47,1.99,.13,.07);
@@ -323,7 +431,7 @@ const baseArt=(()=>{
       parent.add(tip);
     }
 
-    const size={wall:2,extractor:4,sentry:4,plant:6,repair:6,hq:8}[kind];
+    const size={wall:2,extractor:4,sentry:4,plant:6,repair:6,factory:6,lab:6,hq:8}[kind];
     if(size){
       const r=size/2-.09;
       parent=new THREE.Group();
@@ -375,14 +483,14 @@ const baseArt=(()=>{
     body.traverse(p=>{if(p.material===source.light)lamps.push(p);});
     instances.set(mesh,{kind,source,body,lamps,gantry:part('Gantry'),frame:part('Frame'),
       arm:part('Arm'),elbow:part('Elbow'),
-      rotor:part('Rotor'),lift:part('Lift'),pulse:part('Pulse'),tool:part('Tool')});
+      rotor:part('Rotor'),scanner:part('Scanner'),lift:part('Lift'),pulse:part('Pulse'),tool:part('Tool')});
     update(mesh,1,true,0,false,0);
     return mesh;
   }
   function update(mesh,progress,powered,time,working,heading=0){
     const item=instances.get(mesh);
     if(!item)return;
-    const {kind,source,body,lamps,gantry,frame,arm,elbow,rotor,lift,pulse}=item;
+    const {kind,source,body,lamps,gantry,frame,arm,elbow,rotor,scanner,lift,pulse}=item;
     const online=powered && progress>=1;
     if(item.online!==online){
       for(const p of lamps)p.material=online?source.light:source.off;
@@ -397,7 +505,16 @@ const baseArt=(()=>{
     }
     if(rotor){
       if(kind==='sentry')rotor.rotation.y=heading;
-      else if(online)rotor.rotation.y=time*(kind==='hq'?1.16:3.8);
+      else if(kind==='factory' || kind==='lab'){
+        // Retain the current orientation across power cuts and empty queues.
+        const dt=Math.max(0,time-(item.lastTime??time));
+        item.lastTime=time;
+        if(online && working)rotor.rotation.y+=dt*(kind==='factory'?-1.15:2.7);
+        if(scanner){
+          scanner.visible=online && working;
+          scanner.position.y=1.32+.78*Math.sin(time*4);
+        }
+      }else if(online)rotor.rotation.y=time*(kind==='hq'?1.16:3.8);
     }
     if(lift){
       if(kind==='repair'){

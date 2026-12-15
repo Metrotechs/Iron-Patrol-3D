@@ -47,6 +47,65 @@ test('base models share batches, preserve each footprint and release the last in
   assert.deepEqual(problems,[]);
 });
 
+test('factory and laboratory machinery run only during powered work',async t=>{
+  const p=await game(t);
+  const result=await p.evaluate(()=>{
+    const rows=[];
+    for(const kind of ['factory','lab']){
+      const a=baseArt.create(kind),b=baseArt.create(kind);
+      const rotor=a.getObjectByName('Rotor'),scanner=a.getObjectByName('Scanner');
+      const tick=(t,powered,working,progress=1)=>{
+        baseArt.update(a,progress,powered,t,working);
+        return rotor.rotation.y;
+      };
+      const initial=tick(0,true,false);
+      const building=tick(.5,true,true,.6);
+      const idle=tick(1,true,false);
+      const busy=tick(1.25,true,true);
+      const beam=kind==='factory'?scanner.visible:!scanner;
+      const stopped=tick(2,false,true);
+      const dark=!scanner?.visible;
+      const restart=tick(2.25,true,true);
+      rows.push([initial===building,initial===idle,busy!==idle,beam,
+        stopped===busy,dark,restart!==busy,b.getObjectByName('Rotor').rotation.y===0]);
+      baseArt.dispose(a);baseArt.dispose(b);
+    }
+    return rows;
+  });
+  assert.deepEqual(result,Array.from({length:2},()=>Array(8).fill(true)));
+});
+
+test('Scout and Guardian detailing is batched and released with the unit',async t=>{
+  const p=await game(t);
+  const problems=await p.evaluate(()=>{
+    const issues=[],stage=new THREE.Scene();
+    stage.add(new THREE.HemisphereLight());
+    const view=new THREE.PerspectiveCamera(45,1,.1,50);
+    view.position.set(3,6,5);view.lookAt(0,.8,0);
+    const baseline=renderer.info.memory.geometries;
+    for(const asset of [headlight.geometry,headlight.material]){
+      asset.addEventListener('dispose',()=>issues.push('disposed a shared headlight resource'));
+    }
+    for(const kind of ['patrol','scout','guardian']){
+      const unit=createPatrolUnit(4,0,0,kind);
+      spawnPlayer(unit);
+      stage.add(unit.mesh);
+      renderer.render(stage,view);
+      const before=renderer.info.render.calls;
+      fitPatrolModel(unit);
+      renderer.render(stage,view);
+      const extra=renderer.info.render.calls-before;
+      if(kind==='patrol'?extra!==0:extra<1 || extra>4)issues.push([kind,'extra draws',extra]);
+      stage.remove(unit.mesh);
+      disposePatrolModel(unit);
+      if(renderer.info.memory.geometries!==baseline)issues.push([kind,'geometry leak']);
+    }
+    if(renderer.getContext().getError())issues.push('WebGL');
+    return issues;
+  });
+  assert.deepEqual(problems,[]);
+});
+
 test('crane tool follows the articulated boom and a structure loss clears its effects',async t=>{
   const p=await game(t);
   const result=await p.evaluate(()=>{
