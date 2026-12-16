@@ -69,6 +69,18 @@ const finishMap=canvasTexture(512,(g,s)=>{
   }
 });
 finishMap.anisotropy=4;
+// Broad ambient shadow under the body with two tighter contact patches.
+// Keep the contact attached to the tracks through suspension movement.
+const treadShade=canvasTexture(128,(g,s)=>{
+  const pixels=g.createImageData(s,s);
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+    const u=Math.abs((x+.5)/s-.5)*4.7,v=((y+.5)/s-.5)*5.6;
+    const belly=.85*Math.exp(-((u/1.48)**4+(v/1.76)**4));
+    const pad=.98*Math.exp(-(((u-1.08)/.43)**4+(v/1.38)**6));
+    pixels.data[(y*s+x)*4+3]=255*(belly+(1-belly)*pad);
+  }
+  g.putImageData(pixels,0,0);
+});
 function vehicleFinish(color,metalness=.26,roughness=.56){
   const mat=new THREE.MeshStandardMaterial({color,metalness,roughness,map:finishMap,
     roughnessMap:finishMap,bumpMap:finishMap,bumpScale:.0032});
@@ -79,7 +91,14 @@ function vehicleFinish(color,metalness=.26,roughness=.56){
       .replace('#include <map_fragment>',`
         #include <map_fragment>
         float coat=texture2D(map,vUv).g;
-        float chip=smoothstep(.923,.975,coat);
+        // Polished corners catch light before a whole face does. Fade
+        // small panels out of the effect before the edges can shimmer.
+        vec2 edgeUV=min(vUv,1.-vUv);
+        vec2 span=max(fwidth(vUv),vec2(.0001));
+        vec2 bevel=(1.-smoothstep(vec2(.002),.012+span,edgeUV))*
+          (1.-smoothstep(vec2(.04),vec2(.15),span));
+        float lip=max(bevel.x,bevel.y)*smoothstep(.42,.91,coat);
+        float chip=max(smoothstep(.923,.975,coat),lip*.76);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.255,.218),chip);
       `)
       .replace('#include <roughnessmap_fragment>',`
@@ -91,11 +110,15 @@ function vehicleFinish(color,metalness=.26,roughness=.56){
         vec3 ray=inverseTransformDirection(reflect(-geometry.viewDir,normal),viewMatrix);
         float sky=smoothstep(-.18,.55,ray.y);
         float rim=pow(1.-max(0.,dot(normal,geometry.viewDir)),3.);
-        float sheen=(.008+.065*metalness+.08*wetCoat+.37*rim)*(.35+sky);
+        float sheen=(.008+.065*metalness+.08*wetCoat+.44*rim)*(.35+sky);
         outgoingLight+=mix(vec3(.31,.245,.16),vec3(.66,.82,1.),sky)*sheen*
           (1.-.64*darkSky)*coat;
+        vec3 world=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
+        float dirt=(1.-smoothstep(.22,.96,world.y+coat*.38-.26))*(1.-wetCoat*.78);
+        outgoingLight=mix(outgoingLight,outgoingLight*vec3(.83,.69,.53)+
+          vec3(.021,.013,.008)*(1.-.84*darkSky),dirt);
+        outgoingLight+=lip*vec3(.32,.292,.226)*(.47+sky)*(1.-.81*darkSky);
         if(yardPower>0.){
-          vec3 world=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
           vec3 up=inverseTransformDirection(normal,viewMatrix);
           float light=0.;
           for(int i=0;i<4;i++){
@@ -172,11 +195,16 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
     for(const k of [-1,1]){
       aluminum.push([side*1.08+k*.19,.896,1.222,.045,.03,.412,.17]);
     }
+    // Tail lamp surrounds, rear access panel and hinges.
+    black.push([side*.65,.694,-1.644,.29,.134,.039]);
+    aluminum.push([side*.65,.764,-1.655,.294,.03,.058]);
+    braces.push([side*.41,.63,-1.65,.046,.22,.056]);
+    for(let i=0;i<3;i++)black.push([side*.188,.614+i*.049,-1.646,.33,.022,.025]);
     // Heavy cast rings and lug nuts turn the flat wheels into recessed hubs.
     for(let i=-2;i<=2;i++){
       for(let j=0;j<8;j++){
         const a=j*TAU/8;
-        raised.push([side*1.369,.427+.15*Math.sin(a),i*.55+.15*Math.cos(a),.042,.033,.035,a]);
+        raised.push([side*1.374,.427+.143*Math.sin(a),i*.55+.143*Math.cos(a),.048,.044,j?.038:.092,-a]);
       }
     }
     // Warm marker lights behind dark protective slats.
@@ -204,7 +232,12 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   partsBatch(chassis,rubber,black,false);
   partsBatch(chassis,steel,aluminum,false);
   partsBatch(chassis,copper,brass,false);
-  partsBatch(g,steel,raised,false);
+  const wheelTrim=partsBatch(g,steel,raised,false);
+  wheelTrim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const indicator=new THREE.Color(4.1,2.23,.32);
+  const silver=new THREE.Color(1.7,1.72,1.76);
+  for(let i=0;i<raised.length;i++)wheelTrim.setColorAt(i,i%8?silver:indicator);
+  Object.assign(g.userData,{wheelTrim,wheelAngle:[0,0]});
   partsBatch(chassis,vehicleFinish(0x7d7056,.06,.97),canvas);
   partsBatch(chassis,rubber,straps,false);
   // Cast hatch details, grab rails, instrument glass and stenciled stripes.
@@ -250,7 +283,9 @@ function makeTank(colors){
   const steel=vehicleFinish(0x585953,.56,.63);
   const rubber=new THREE.MeshStandardMaterial({color:0x1e2124,roughness:.91});
   const isPlayer=colors===PLAYER_COLS;
-  g.add(groundShade(4.7,5.6),chassis);
+  const shadow=groundShade(4.7,5.6);
+  shadow.material.map=treadShade;shadow.material.opacity=.96;
+  g.add(shadow,chassis);
   chassis.add(plating(tankProfiles.hull,paint));
   const tires=[],hubs=[],panels=[],vents=[],studs=[],lights=[],caps=[];
   for(const side of [-1,1]){
@@ -281,7 +316,12 @@ function makeTank(colors){
   partsBatch(g,steel,hubs,false,new THREE.CylinderGeometry(1,1,1,10));
   partsBatch(g,dark,caps,false,new THREE.CylinderGeometry(1,1,1,10));
   partsBatch(chassis,steel,studs,false);
-  partsBatch(chassis,new THREE.MeshBasicMaterial({color:isPlayer?new THREE.Color(3,3,1.6):new THREE.Color(1.9,.29,.055)}),lights,false);
+  if(isPlayer)for(const side of [-1,1])lights.push([side*.65,.695,-1.661,.216,.082,.074]);
+  const lamps=partsBatch(chassis,new THREE.MeshBasicMaterial({color:isPlayer?new THREE.Color(3,3,1.6):new THREE.Color(1.9,.29,.055)}),lights,false);
+  if(isPlayer){
+    for(const i of [0,1])lamps.setColorAt(i,new THREE.Color(1,1,1));
+    for(const i of [2,3])lamps.setColorAt(i,new THREE.Color(1.2,.016,.004));
+  }
   const tracks=new THREE.InstancedMesh(treadGeometry(isPlayer),steel,linkCount*2);
   tracks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   tracks.castShadow=isPlayer;tracks.receiveShadow=true;g.add(tracks);
@@ -337,10 +377,26 @@ function makeTank(colors){
 // Each belt follows two straight sections and two semicircles around the wheels.
 const linkCount=30,linkPose=new THREE.Object3D();
 const straight=2.2,radius=.315,arc=Math.PI*radius,perimeter=2*(straight+arc);
+// Rotate each set of lugs around its own hub in a single existing batch.
+const lugPose=new THREE.Object3D();
+function rotateHubs(data,bank,side){
+  for(let k=0;k<8;k++){
+    const a=data.wheelAngle[bank]-k*TAU/8;
+    const z=.143*Math.cos(a),y=.427-.143*Math.sin(a);
+    lugPose.rotation.x=a;lugPose.scale.set(.048,.044,k?.038:.092);
+    for(let i=0;i<5;i++){
+      lugPose.position.set(side*1.374,y,(i-2)*.55+z);
+      lugPose.updateMatrix();
+      data.wheelTrim.setMatrixAt(bank*40+i*8+k,lugPose.matrix);
+    }
+  }
+  data.wheelTrim.instanceMatrix.needsUpdate=true;
+}
 function placeLinks(data){
   for(let j=0;j<2;j++){
     const side=j?1:-1;
     const offset=data.travel-side*data.turnTravel;
+    if(data.wheelTrim)rotateHubs(data,j,side);
     for(let i=0;i<linkCount;i++){
       const s=(i*perimeter/linkCount+offset+perimeter*2)%perimeter;
       let a,y,z;
@@ -360,7 +416,14 @@ function animateTreads(mesh,velocity,heading,dt){
   const speed=velocity.x*Math.sin(heading)+velocity.z*Math.cos(heading);
   const turn=angDiff(data.prevHeading??heading,heading);
   data.prevHeading=heading;
-  data.travel=(data.travel+speed*dt/mesh.scale.x)%perimeter;
+  const advance=speed*dt/mesh.scale.x;
+  if(data.wheelTrim){
+    for(let j=0;j<2;j++){
+      const delta=advance-(j?1:-1)*turn*1.08;
+      data.wheelAngle[j]=(data.wheelAngle[j]+delta/.287)%TAU;
+    }
+  }
+  data.travel=(data.travel+advance)%perimeter;
   data.turnTravel=(data.turnTravel+turn*1.08)%perimeter;
   // Long-range hulls draw their belts as a single shape. Keep the odometer
   // running, then restore the current link positions when the model returns.
@@ -383,6 +446,7 @@ function resetTreads(mesh){
     delete d.rivalTrim;
   }
   d.compact=false;
+  d.wheelAngle?.fill(0);
   d.travel=d.turnTravel=d.previousSpeed=0;d.prevHeading=undefined;
   d.chassis.rotation.set(0,0,0);d.chassis.position.y=0;
   placeLinks(d);

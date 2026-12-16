@@ -43,7 +43,7 @@ function setAtmosphere(){
   snowCover.value=weather==='snow'?1:0;
   snowfall.visible=!!snowCover.value;
   snowfall.geometry.setDrawRange(0,Math.floor(flakeCount*scale));
-  yardLights(night?1:0);
+  yardLights(night?1:weather==='sunset'?.29:0);
   cloudStrength.value=quality==='low' || night?0:wet || dust?.11:.25;
   drizzle.visible=wet;
   drizzle.material.opacity=night?.145:.32;

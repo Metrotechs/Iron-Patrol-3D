@@ -223,6 +223,11 @@ function terrainMaterial(map,meters,alphaTest=0){
         totalEmissiveRadiance+=pool*reflectedSky*clamp(.82+3.*grit.b+earth.r,.26,1.26);
         totalEmissiveRadiance+=nightLight*diffuseColor.rgb*vec3(.025,.046,.094);
       `);
+    // Dry grass scatters the low sun instead of mirroring it like tarmac.
+    if(field)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+      #include <lights_fragment_end>
+      reflectedLight.directSpecular*=.14+.43*wetRoad+.25*snowCover;
+    `);
     skyShade(shader);
     // Opaque HDR pavement can use spare alpha for the reflection mask.
     // The mirror preview already has its own projected image.
@@ -489,6 +494,13 @@ function industrialDetail(){
   }
   // The service road, retired vehicles and trees lie outside playable space.
   for(const side of [-1,1]){
+    // Cast supports and faded safety tabs break up the long perimeter.
+    const wall=side*(ARENA+.01);
+    for(let i=-Math.floor(ARENA/8)*8;i<=ARENA;i+=8){
+      girder.push([i,1.19,wall,.31,2.38,.16],[wall,1.19,i,.16,2.38,.31]);
+      concrete.push([i,.33,wall,.57,.66,.32],[wall,.33,i,.32,.66,.57]);
+      for(const y of [1.58,1.96])yellow.push([i,y,wall,.32,.17,.18],[wall,y,i,.18,.17,.32]);
+    }
     const edge=16*Math.floor(ARENA/16);
     for(let i=-edge;i<=edge;i+=16){
       lamp(side*(ARENA+1.8),5,i,-side);

@@ -13,6 +13,8 @@ const conditions={
   snow: {name:'Snowfall',sky:0xcbe5ff,ground:0xadb9cc,fill:1.09,sun:0xe8f4ff,key:1.8,angle:[-55,39,-18],fog:0xb5c7d9,near:32,far:97},
   night:{name:'Night',sky:0x91a9d4,ground:0x585375,fill:.51,sun:0xa7ceff,key:.81,angle:[25,36,-48],fog:0x243450,near:40,far:123}
 };
+conditions.sunset={name:'Sunset',sky:0xf1dcff,ground:0xae7965,fill:.95,sun:0xffa55c,key:4.32,
+  angle:[-15,6.1,-55],fog:0xe49778,near:34,far:110};
 conditions.cycle={...conditions.clear,name:'Day cycle'};
 conditions.storm={...conditions.night,name:'Storm',sky:0x92bce9,ground:0x675672,fill:.63,
   sun:0x8fcaff,key:1.03,fog:0x284566,near:24,far:98};
@@ -35,7 +37,7 @@ function makePipeline(){
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
     skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:{value:new THREE.Vector3()},
-    fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0}
+    skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const plane=new THREE.PlaneGeometry(2,2);
@@ -63,7 +65,7 @@ function makePipeline(){
     uniform float occlusion,focus;
     uniform mat4 toWorld,toView,clipMap;
     uniform vec3 viewUp,skyFog,skyKey,skyDir;
-    uniform sampler2D fieldNoise;
+    uniform sampler2D fieldNoise,skyline;
     uniform float clockSky,dusk,wet,mirrorRoad;
     float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
     float viewZ(vec2 p){return 40./(400.-texture2D(depthMap,p).r*399.9);}
@@ -73,6 +75,7 @@ function makePipeline(){
     }
     // Sample sky in world space, so turning the camera reveals the same
     // horizon and cloud layers. Match the fog at the skyline.
+    float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
     vec3 skyAt(vec3 ray){
       float h=max(0.,ray.y);
       vec2 wind=clockSky*vec2(.0042,-.0014);
@@ -94,16 +97,19 @@ function makePipeline(){
       vec2 rnd=texture2D(fieldNoise,(floor(starGrid)+.5)/512.,-10.).rg;
       float stars=step(.675,rnd.g)*(1.-smoothstep(.01,.21,length(fract(starGrid)-.5)));
       vault+=stars*dusk*(1.-wet)*.45;
+      float gold=warmth();
+      cloud=mix(cloud,vec3(.47,.26,.33)+vec3(1.18,.59,.19)*(rim+.14)*(1.-clouds),gold);
       vec3 sky=mix(vault,cloud,clouds*.86);
       sky+=skyKey*(rim*.39+pow(key,225.)*.93+smoothstep(.99968,.99978,key)*3.)*
         (1.-.86*clouds)*(1.-.74*dusk);
       sky=mix(skyFog*1.42,sky,smoothstep(.01,.151,h));
+      sky+=gold*skyKey*(rim*.75+pow(key,380.)*2.6+smoothstep(.9994,.9996,key)*9.);
       // Two distant ridgelines sampled around a circle avoid a seam when
       // the camera turns through north. Haze separates the overlapping hills.
       vec2 heading=ray.xz/max(.001,length(ray.xz));
       vec3 ridge=texture2D(fieldNoise,heading*.72).rgb-.5;
       vec3 hill=texture2D(fieldNoise,heading*1.91).rgb-.5;
-      float high=.117+ridge.b*.39+ridge.r*.016+hill.b*.066;
+      float high=.103+ridge.b*.31+ridge.r*.009+hill.b*.05;
       float low=.061+hill.b*.144+ridge.r*.023+hill.g*.016;
       vec3 air=mix(skyFog,vec3(.42,.68,.93),.15*(1.-dusk));
       vec3 distant=air*vec3(.54,.76,.96);
@@ -111,7 +117,19 @@ function makePipeline(){
       float haze=wet*.34+.38*(1.-smoothstep(.0,.11,h));
       sky=mix(sky,mix(distant,air,haze),1.-smoothstep(high-.008,high+.008,h));
       sky=mix(sky,mix(closeHill,air,haze*.81),1.-smoothstep(low-.003,low+.003,h));
-      return sky;
+      // Intersect a cylinder beyond the largest arena so the near layer
+      // moves relative to the mountains when the player crosses the map.
+      vec3 eye=toWorld[3].xyz;
+      float b=dot(heading,eye.xz);
+      float travel=sqrt(max(0.,b*b+210.*210.-dot(eye.xz,eye.xz)))-b;
+      vec2 city=eye.xz+travel*heading;
+      float elevation=(eye.y+travel*ray.y/max(.001,length(ray.xz)))/76.;
+      vec2 coord=vec2(atan(city.y,city.x)/6.283185+.5,elevation);
+      vec4 mask=texture2D(skyline,coord)*smoothstep(-.04,.025,elevation);
+      vec3 horizon=mix(air*vec3(.18,.27,.37),air,.18*mask.b+.27*wet);
+      horizon+=gold*vec3(.26,.085,.024)*rim;
+      sky=mix(sky,horizon,mask.a*.86);
+      return sky+mask.g*dusk*vec3(2.4,1.05,.34);
     }
     // Trace from visible wet pavement against the depth of the *same*
     // render. A short refinement keeps reflections attached to moving edges.
@@ -206,7 +224,23 @@ function makePipeline(){
           ao+=smoothstep(.55,1.6,diff)*(1.-smoothstep(4.,10.,diff));
         }
       }
-      c=c*(1.-.071*ao*occlusion)+glow*.053;
+      c=c*(1.-.083*ao*occlusion)+glow*.053;
+      // Short occlusion march only in the low sun's halo. Sample the
+      // original depth buffer to keep foreground shapes in silhouette.
+      if(warmth()>.01 && z<395.){
+        vec3 viewSun=skyDir*mat3(toWorld);
+        float facing=dot(normalize(viewRay(p)),viewSun);
+        if(facing>.78 && viewSun.z<-.1){
+          vec4 clip=clipMap*vec4(viewSun,0.);
+          vec2 delta=clip.xy/clip.w*.5+.5-p;
+          float shaft=0.;
+          for(int i=1;i<=8;i++){
+            vec2 q=p+delta*(float(i)*.105);
+            shaft+=smoothstep(30.,135.,viewZ(clamp(q,0.,1.)));
+          }
+          c+=skyKey*pow(facing,15.)*warmth()*smoothstep(2.,28.,z)*(.031*shaft+.053);
+        }
+      }
       // Filmic highlight rolloff, gently cool shadows and a soft optical edge.
       c=max(vec3(0.),c*1.09-.008);
       c=c*(1.0+c*.16)/(.90+c);
@@ -288,6 +322,7 @@ function makePipeline(){
       renderer.render(screen,quadCamera);
     },
     dispose(){
+      uniforms.skyline.value.dispose();
       reflection.dispose();target.dispose();bright.dispose();plane.dispose();threshold.dispose();finish.dispose();
     }
   };
@@ -300,6 +335,8 @@ function renderView(view){
     renderer.info.reset();
   }
   frameLighting(view);
+  depotVapor.visible=!!depotVapor.parent && !!pipeline && view.position.y<14 &&
+    !settings.reducedShake && !reducedMotion.matches;
   puddleImage.value=null;
   puddleActive.value=0;
   // Keep weather density tied to the ground when zooming the tactical view.

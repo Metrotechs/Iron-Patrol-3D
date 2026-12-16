@@ -200,6 +200,27 @@ const yardMap = canvasTexture(2048,(g,s)=>{
   // Confine grit to paved areas so the procedural grass remains visible.
   g.globalCompositeOperation='source-atop';
   weatherPavement(g);
+  // Rubber streaks arc off the approach road into the loading bays.
+  g.save();
+  for(const side of [-1,1]){
+    g.rotate(Math.PI);
+    road([[3.86,-55],[3.86,-20]],.105,'#e6dab69f');
+    road([[-3.86,-55],[-3.86,-20]],.105,'#e6dab69f');
+    road([[4.13,-8.4],[4.13,8.4]],.09,'#f5b64992',[.55,.24]);
+    g.setLineDash([]);
+    for(const r of [4.8,6.7]){
+      for(let i=0;i<5;i++){
+        g.strokeStyle=i%2?'#110e1036':'#100c0d23';g.lineWidth=.071;
+        g.beginPath();g.arc(7.25,-6.15,r+.08*i,Math.PI*.53,Math.PI*1.16);g.stroke();
+      }
+    }
+    for(let i=0;i<3;i++){
+      const z=6.1*(i-1);
+      road([[6.5,z-.39],[6.9,z],[6.5,z+.39]],.16,'#ffca52b8');
+      road([[6.07,z-.39],[6.47,z],[6.07,z+.39]],.16,'#ffca52b8');
+    }
+  }
+  g.restore();
   for(let i=0;i<48000;i++){
     g.fillStyle=i%2?'#151b191e':'#ffffed16';
     g.fillRect(rnd(-55,55),rnd(-55,55),.065,.08);
@@ -272,6 +293,14 @@ const dockWall=canvasTexture(1024,(g,s)=>{
     g.fillStyle='#202725';g.font='900 17px monospace';g.textAlign='center';
     g.fillText('0'+(i+1),x,60);
     rect('#151e22aa',x-95,75,190,20);
+    g.font='900 78px Arial Black, sans-serif';
+    g.fillStyle='#0d161bb8';g.fillText('0'+(i+1),x+2,218);
+    g.fillStyle='#fff2c0dc';g.fillText('0'+(i+1),x,215);
+    for(let y=147;y<221;y+=11)rect('#1c2828a3',x-56,y,112,2);
+    for(const d of [-1,1])rect('#ffb645df',x+d*65-6,168,12,36);
+    for(let j=0;j<60;j++){
+      rect('#42342d59',x-86+rand()*172,142+rand()*87,1+rand()*5,.4+rand()*2);
+    }
     rect('#151917',x+105,143,17,27);rect('#cb5336',x+109,147,9,6);
     rect('#ffcf67',x+109,157,9,6);
   }
@@ -310,6 +339,22 @@ function buildDepot(){
   const frames=[],pipes=[],lines=[],guards=[];
   const vent=enamel(0x303a40,.31,.71),rim=enamel(0x899191,.32,.54);
   const dock=new THREE.MeshStandardMaterial({map:dockWall,metalness:.18,roughness:.64});
+  dock.onBeforeCompile=shader=>{
+    shader.uniforms.lamps=nightLight;
+    shader.fragmentShader='uniform float lamps;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      vec2 st=vec2(vUv.x,1.-vUv.y)*vec2(1024.,256.);
+      float pane=mod(st.x,24.);
+      float row=step(24.,st.y)*step(st.y,39.)*step(2.,pane)*step(pane,22.);
+      float lit=step(.45,fract(floor(st.x/72.)*.713));
+      float offset=mod(st.x-512.+183.,366.)-183.;
+      vec2 cone=vec2(offset/(49.+st.y*.28),(st.y-68.)/127.);
+      float spill=max(0.,1.-dot(cone,cone))*step(68.,st.y);
+      totalEmissiveRadiance+=lamps*vec3(1.,.59,.21)*
+        (row*lit*diffuseColor.g*6.+spill*spill*diffuseColor.g*4.);
+    `);
+  };
+  worldGroup.add(depotVapor);
   const fan=new THREE.MeshLambertMaterial({map:fanMap});
   const duct=new THREE.CylinderGeometry(.4,.45,1.6,10);
   const cap=new THREE.CylinderGeometry(.47,.47,.2,10);
@@ -651,6 +696,7 @@ function sectorMap(){
 
 function resetWorld(){
   // Barrels may already be detached. Both meshes use only shared assets.
+  depotVapor.removeFromParent();
   disposeObj(worldGroup,[lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
   worldGroup.clear();
   obstacles.length=0;

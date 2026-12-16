@@ -91,3 +91,45 @@ function makeSnow(){
   return flakes;
 }
 const snowfall=makeSnow();
+
+// Four soft exhaust plumes share one camera-facing draw. Advection uses
+// the same paused clock and noise as the cloud shadows and road puddles.
+function roofVapor(){
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{noiseField:{value:terrainNoise},weatherClock,nightLight,wetRoad},
+    vertexShader:`
+      varying vec2 v;
+      varying float seed;
+      void main(){
+        vec3 base=instanceMatrix[3].xyz;
+        seed=base.x*.11+base.z*.07;
+        v=uv;
+        base+=vec3(-uv.y*uv.y*3.1,uv.y*5.,uv.y*.77);
+        vec4 p=modelViewMatrix*vec4(base,1.);
+        p.x+=position.x*(1.3+uv.y*4.8);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform sampler2D noiseField;
+      uniform float weatherClock,nightLight,wetRoad;
+      varying vec2 v;
+      varying float seed;
+      void main(){
+        float time=weatherClock*(.28+.15*wetRoad);
+        vec2 uv=vec2(v.x*.27,(v.y-time)*.59)+seed;
+        float roll=texture2D(noiseField,uv).b-.5;
+        float billow=texture2D(noiseField,uv*2.23+time*.07).b-.5;
+        float edge=abs(v.x-.5+roll*1.5*v.y)+billow*.56;
+        float fade=smoothstep(0.,.06,v.y)*(1.-smoothstep(.18,.98,v.y));
+        float density=(1.-smoothstep(.03,.42,edge))*fade*clamp(.33+roll*2.+billow,.0,.6);
+        gl_FragColor=vec4(mix(vec3(.89,.82,.69),vec3(.17,.235,.32),nightLight),density);
+      }`
+  });
+  const parts=[];
+  for(const x of [-15,15])for(const z of [-6.95,6.95])parts.push([x,4.79,z,1,1,1]);
+  return partsBatch(worldGroup,material,parts,false,new THREE.PlaneGeometry()).removeFromParent();
+}
+// Allocate once alongside the snow. Rebuilding on deployment would also
+// consume the simulation's seeded random numbers for Three.js object IDs.
+const depotVapor=roofVapor();
