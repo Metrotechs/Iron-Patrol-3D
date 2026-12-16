@@ -16,26 +16,61 @@ const touchControls=document.getElementById('touchControls');
 const rotatePrompt=document.getElementById('rotatePrompt');
 const touchRepair=document.getElementById('touchRepair');
 const touchFull=document.getElementById('touchFull');
-function createStick(id){
+// Distances are fractions of the pad diameter, independent of pixel density.
+// Original keeps the previous fixed center, linear throttle and immediate fire.
+const stickProfiles={
+  gentle:{dead:.095,reach:.37,curve:1.55,filter:19,straight:.12,fire:.215},
+  soft:{dead:.12,reach:.425,curve:1.85,filter:12,straight:.18,fire:.25},
+  original:{dead:.31*.18,reach:.31,curve:1,filter:0,straight:0,fire:0}
+};
+const sensitivityControls=document.querySelectorAll('#stickOptions select');
+if(touchMode){
+  const saved=readSave('sticks');
+  for(const control of sensitivityControls){
+    const value=saved[control.id];
+    if(typeof value==='string' && Object.hasOwn(stickProfiles,value))control.value=value;
+    control.addEventListener('change',()=>{
+      writeSave('sticks',Object.fromEntries(Array.from(sensitivityControls,s=>[s.id,s.value])));
+    });
+  }
+}
+function createStick(id,setting){
   const pad=document.getElementById(id),knob=pad.querySelector('.knob');
-  let pointer=null,cx,cy,radius;
-  const stick={angle:0,power:0,reset};
+  let pointer=null,cx,cy,width,target=0;
+  const control=document.getElementById(setting);
+  const aim=id==='aimStick';
+  const stick={angle:0,power:0,trigger:false,profile:stickProfiles.gentle,reset,update};
+  function update(dt){
+    if(!stick.power || !stick.profile.filter)return;
+    // Filter heading on the shortest arc. Throttle and release stay immediate.
+    const next=angLerp(stick.angle,target,1-Math.exp(-stick.profile.filter*dt));
+    stick.angle=angDiff(0,next);
+  }
   function move(e){
     if(pointer!==e.pointerId)return;
     const x=e.clientX-cx,y=e.clientY-cy;
     const length=Math.hypot(x,y);
-    stick.power=clamp((length/radius-.18)/.82,0,1);
-    if(stick.power)stick.angle=Math.atan2(x,y);
-    const scale=radius/Math.max(length,radius);
+    const {dead,reach,curve,filter,fire}=stick.profile;
+    const distance=length/width;
+    const power=clamp((distance-dead)/(reach-dead),0,1)**curve;
+    if(power){
+      target=Math.atan2(x,y);
+      if(!stick.power || !filter)stick.angle=target;
+    }
+    stick.power=power;
+    // A shorter return threshold avoids rapid toggling at the firing ring.
+    stick.trigger=aim && power>0 && distance>=fire*(stick.trigger ? .8 : 1);
+    const scale=.31/Math.max(distance,reach);
     knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)';
-    pad.classList.toggle('engaged',stick.power>0);
+    pad.classList.toggle('engaged',power>0);
+    pad.classList.toggle('shooting',stick.trigger);
   }
   function reset(){
     if(pointer===null)return;
     const previous=pointer;
     pointer=null;
-    stick.power=0;
-    pad.classList.remove('engaged','held');
+    stick.power=0;stick.trigger=false;
+    pad.classList.remove('engaged','held','shooting');
     knob.style.transform='';
     if(pad.hasPointerCapture(previous))pad.releasePointerCapture(previous);
   }
@@ -45,7 +80,13 @@ function createStick(id){
     mouseAiming=false;
     const rect=pad.getBoundingClientRect();
     cx=rect.left+rect.width/2;cy=rect.top+rect.height/2;
-    radius=rect.width*.31;
+    width=rect.width;
+    stick.profile=stickProfiles[control.value];
+    // A thumb resting anywhere on the knob starts neutral. Pressing the
+    // outer ring still gives an immediate direction without a drag.
+    if(stick.profile.filter && Math.hypot(e.clientX-cx,e.clientY-cy)<=width*.21){
+      cx=e.clientX;cy=e.clientY;
+    }
     pointer=e.pointerId;
     pad.setPointerCapture(pointer);
     pad.classList.add('held');
@@ -57,7 +98,23 @@ function createStick(id){
   }
   return stick;
 }
-const driveStick=createStick('driveStick'),aimStick=createStick('aimStick');
+const driveStick=createStick('driveStick','driveSensitivity');
+const aimStick=createStick('aimStick','aimSensitivity');
+
+// In Chase the target is relative to the hull on every frame. A small
+// sideways offset should hold a gentle curve instead of requesting a spin.
+function stickTurn(delta,step){
+  if(!step)return 0;
+  const {filter,straight}=driveStick.profile;
+  if(!filter)return clamp(delta/step,-1,1);
+  const limit=.18+.82*Math.sqrt(driveStick.power);
+  if(cameraRig.mode==='chase'){
+    const bend=clamp((Math.abs(delta)-straight)/(.95-straight),0,1);
+    return Math.sign(delta)*limit*bend**1.35;
+  }
+  const correction=delta*(1-Math.exp(-filter*.3*step));
+  return clamp(correction/step,-limit,limit);
+}
 
 function syncTouchControls(){
   syncCommandControls();

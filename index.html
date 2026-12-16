@@ -154,7 +154,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </div>
     <span>Drive</span>
   </div>
-  <div id="aimStick" class="stick" role="group" aria-label="Drag to aim and hold to fire">
+  <div id="aimStick" class="stick" role="group" aria-label="Drag to aim, push farther to fire">
     <div class="knob">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="M16 2v9m0 10v9M2 16h9m10 0h9"/></svg>
     </div>
@@ -210,6 +210,22 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         <option value="chase">Chase</option>
         <option value="trackside">Trackside</option>
       </select></label>
+      <div id="stickOptions">
+        <label>Drive sensitivity
+          <select id="driveSensitivity">
+            <option value="gentle">Gentle</option>
+            <option value="soft">Extra gentle</option>
+            <option value="original">Original</option>
+          </select>
+        </label>
+        <label>Aim sensitivity
+          <select id="aimSensitivity">
+            <option value="gentle">Gentle</option>
+            <option value="soft">Extra gentle</option>
+            <option value="original">Original</option>
+          </select>
+        </label>
+      </div>
     </div>
     <div class="performanceInfo">
       <div class="performanceOptions">

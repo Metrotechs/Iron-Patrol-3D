@@ -298,6 +298,12 @@ body.touch{
   width:44%;aspect-ratio:1;transition:transform .12s
 }
 .held .knob{transition:none}
+#stickOptions{display:none}
+body.touch:not(.duel) #stickOptions{
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit
+}
+#aimStick.engaged:not(.shooting) .knob{background:#19282cef;color:var(--gold);border-color:var(--gold)}
+#aimStick.shooting{box-shadow:0 0 12px #ffae4070,inset 0 0 0 3px #ffbf5277}
 .engaged{border-color:var(--light)}
 .engaged .knob{background:var(--light);border-color:#f9ffed;color:#101a1e}
 #touchControls svg{fill:none;stroke:currentColor;stroke-width:2.4;pointer-events:none}
@@ -574,6 +580,14 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
   body.touch .titleRow:has(#installGame:not([hidden])) ~ form #btnStart{margin:4px 0 0}
   body.touch .pauseGrid section:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
   body.touch .pauseGrid section:last-child :is(h3,label:has(input[type=range])){grid-column:1/-1}
+}
+
+/* Reserve space for both thumb settings and Resume on short screens. */
+@media (orientation:landscape) and (max-height:430px){
+  body.touch:not(.duel) #pausedTag .pauseGrid section:first-child{
+    max-height:max(52px,calc(100dvh - 238px - var(--safe-t) - var(--safe-b)));
+    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y
+  }
 }
 
 /* Boss identity stays visible while the action and health bar change color. */

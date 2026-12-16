@@ -49,6 +49,7 @@ function speedBonus(unit=player){
 // ================================================================
 function updatePlayer(dt){
   if(!player.alive) return;
+  driveStick.update(dt);aimStick.update(dt);
   // driving
   let turn=(keys.KeyA||keys.ArrowLeft?1:0)+(keys.KeyD||keys.ArrowRight?-1:0);
   let thr=(keys.KeyW||keys.ArrowUp?1:0)+(keys.KeyS||keys.ArrowDown?-1:0);
@@ -63,7 +64,7 @@ function updatePlayer(dt){
     const reverse=Math.abs(delta)>Math.PI*.58;
     if(reverse)delta=angDiff(player.h,heading+Math.PI);
     const step=2.4*handling*dt;
-    turn=step?clamp(delta/step,-1,1):0;
+    turn=stickTurn(delta,step);
     thr=driveStick.power*Math.max(0,Math.cos(delta))*(reverse?-1:1);
   }
   player.h+=turn*2.4*handling*dt;
@@ -96,10 +97,13 @@ function updatePlayer(dt){
   // turret aim
   computeAim();
   const want=Math.atan2(aimPoint.x-player.pos.x, aimPoint.z-player.pos.z);
-  player.aimH=angLerp(player.aimH,want,dt*14);
+  // A short drag gives fine aim. Retain the original mouse response.
+  const rate=aimStick.profile.filter;
+  const response=aimStick.power && rate ? 1-Math.exp(-dt*(rate*.35+8*aimStick.power)) : dt*14;
+  player.aimH=angLerp(player.aimH,want,response);
 
   // fire — main gun + unlocked armory systems
-  const trig=firing||keys.Space||(aimStick.power>0 && Math.abs(angDiff(player.aimH,want))<.2);
+  const trig=firing||keys.Space||(aimStick.trigger && Math.abs(angDiff(player.aimH,want))<.2);
   // Preserve the fraction of a frame past each deadline during continuous
   // fire. Never bank unused time while idle or emit a burst after a stall.
   const tick=t=>t>0 && trig ? t-dt : Math.max(0,t-dt);
