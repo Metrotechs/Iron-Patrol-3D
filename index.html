@@ -18,9 +18,16 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 <title>Iron Patrol 3D &mdash; top-down tank battle</title>
   <link rel="stylesheet" href="style.css"/>
   <link rel="stylesheet" href="lobby.css"/>
+  <link rel="stylesheet" href="campaign.css"/>
+  <link rel="stylesheet" href="mission-board.css"/>
+  <link rel="stylesheet" href="film.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
+<button id="missionTarget" type="button" title="Locate objective (O)" hidden>
+  <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9"/><path d="M0 14h9m10 0h9M14 0v9m0 10v9"/><circle cx="14" cy="14" r="2"/></svg>
+  <span><b id="targetName"></b><small id="targetHint"></small></span><i id="missionMeter"></i>
+</button>
 <canvas id="commandOverlay" aria-hidden="true" hidden></canvas>
 <div id="commandDock" role="group" aria-label="Squad controls" hidden>
   <div id="orderHint" aria-live="polite"></div>
@@ -249,6 +256,10 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     </div>
     <div class="deployRow">
       <button type="submit" class="btn" id="btnStart" autofocus>Deploy <span aria-hidden="true">❯❯</span></button>
+      <button type="button" id="campaignPlay" aria-haspopup="dialog" title="Operation Night Relay">
+        <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M3 2h2v20H3zM7 3h10l7 6-7 6H7z"/></svg>
+        Campaign
+      </button>
       <button type="button" id="onlinePlay" aria-haspopup="dialog" title="Private two-player match">
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 4h8v6H2zM18 4h8v6h-8zM0 20v-5l3-3h6l3 3v5zm16 0v-5l3-3h6l3 3v5z"/></svg>
         Online 1v1
@@ -405,6 +416,10 @@ if(!window.THREE){
 <script src="js/duel-view.js"></script>
 <script src="js/lobby.js"></script>
 <script src="js/online.js"></script>
+<script src="js/relay-art.js"></script>
+<script src="js/mission-film.js"></script>
+<script src="js/mission-board.js"></script>
+<script src="js/campaign.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

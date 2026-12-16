@@ -35,7 +35,7 @@ function syncMute(){
 restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
-function resetRun(commander=false,base=false){
+function resetRun(commander=false,base=false,arena=null){
   rival.reset();
   state.victory=false;
   document.body.classList.remove('skirmish');
@@ -46,7 +46,7 @@ function resetRun(commander=false,base=false){
   clearSounds();
   musicStop();
   syncDeck();
-  state.arena=state.duel?online.room.arena:document.querySelector('input[name="arena"]:checked').value;
+  state.arena=arena ?? (state.duel?online.room.arena:document.querySelector('input[name="arena"]:checked').value);
   resetUpgrades();
   state.perk=null; state.reserve=false; state.streak=0; state.clean=true; state.split=0;
   document.getElementById('perks').classList.remove('show');
@@ -99,7 +99,7 @@ function resetRun(commander=false,base=false){
 }
 function startGame(){
   const commander=commanderChosen();
-  if(state.duel || online.pending)return;
+  if(state.duel || online.pending || campaign.active || missionBoard.visible)return;
   resetRun(commander,strategyChosen());
   if(commander)deploySquad();
   if(strategy.active)strategy.deploy();
@@ -187,7 +187,13 @@ function skirmishWin(){
   if(!rival.active || state.mode!=='play' || !strategy.hq?.alive || rival.hq?.alive)return;
   state.victory=true;
   finishRun();
-  gameOver();
+  if(campaign.active){
+    // Progress is saved before playback, even if the player closes the tab.
+    state.mode='film';
+    syncTouchControls();
+    missionFilm.ending(gameOver);
+    wakeGame();
+  }else gameOver();
 }
 function beginDeath(){
   if(state.mode!=='play')return;
@@ -199,17 +205,18 @@ function beginDeath(){
 function finishRun(){
   musicStop();
   silenceSoundscape();
+  hideCue();
+  clearInput();
+  el.cross.style.display='none';
+  el.ann.classList.remove('show');
+  updateHUD();
+  if(campaign.active)return campaign.finish();
   const improved=saveResult();
   const best=runBests()[state.arena];
   const title=improved?'New high score!':rival.active?'Skirmish bests':strategy.active?'Base bests':squad.active?'Squad bests':'Personal bests';
   const milestone=rival.active?(best.fastest?'Fastest win '+matchTime(best.fastest):'No wins yet'):'Wave '+best.wave;
   document.getElementById('recordResult').textContent=title+' · '+best.score.toLocaleString('en-US')+' pts · '+milestone+' · '+best.kills+' kills';
   document.getElementById('mapResult').textContent=(rival.active?'Skirmish · ':strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
-  hideCue();
-  clearInput();
-  el.cross.style.display='none';
-  el.ann.classList.remove('show');
-  updateHUD();
 }
 
 function gameOver(){
@@ -229,6 +236,7 @@ function gameOver(){
   document.getElementById('finalKills').textContent=state.kills;
   document.getElementById('lossCause').textContent=won?'Redwing headquarters destroyed':strategy.active && !strategy.hq.alive?'Headquarters destroyed':rival.active?'Your squad was lost':hitSummary();
   document.getElementById('lastSplit').textContent=rival.active?'Redwing raids · '+rival.raids:state.split?'Last five-wave checkpoint · '+state.split+' pts':'';
+  if(campaign.active)campaign.debrief();
   document.getElementById('over').classList.add('show');
   document.getElementById('btnRestart').focus();
   if(won)musicVictory();
@@ -244,7 +252,11 @@ document.getElementById('deployment').addEventListener('submit',event=>{
   state.seed=parseInt(mapSeed.value,16);
   deploy();
 });
-document.getElementById('btnRestart').addEventListener('click',()=>state.duel?online.ready():deploy());
+document.getElementById('btnRestart').addEventListener('click',()=>{
+  if(state.duel)online.ready();
+  else if(campaign.active)campaign.advance();
+  else deploy();
+});
 document.getElementById('resume').addEventListener('click',togglePause);
 document.getElementById('quietMode').addEventListener('change',toggleMute);
 document.getElementById('lessShake').addEventListener('change',e=>{
@@ -267,9 +279,14 @@ for(const name of mixChannels){
   const slider=document.getElementById(name+'Level');
   slider.addEventListener('input',()=>setMixLevel(name,slider.valueAsNumber));
 }
-document.getElementById('backMenu').addEventListener('click',returnToMenu);
+document.getElementById('backMenu').addEventListener('click',()=>{
+  const index=campaign.index;
+  returnToMenu();
+  if(index>=0)missionBoard.show(index);
+});
 function returnToMenu(){
   if(state.duel)online.cancel();
+  if(campaign.active)campaign.leave();
   resetRun();
   el.ann.classList.remove('show');
   document.body.classList.remove('playing');

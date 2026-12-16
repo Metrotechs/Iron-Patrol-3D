@@ -118,7 +118,7 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
   const d=Math.hypot(x-player.pos.x,z-player.pos.z);
   state.shake=Math.min(state.shake+0.5*scale*Math.max(0,1-d/24),1.2);
   // damage
-  if(dmg>0 && player.alive && state.mode!=='over'){
+  if(dmg>0 && player.alive && state.mode!=='over' && state.mode!=='film'){
     const friendly=rival.active && kind==='self';
     if(!friendly)for(const unit of squad.units){
       if(!unit.alive || unit.graceT>0)continue;
@@ -131,7 +131,7 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
     if(friendly)for(const b of rival.buildings.slice()){
       const distance=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.hw),Math.max(0,Math.abs(z-b.z)-b.hd));
       if(distance<radius)rival.hit(b,dmg*(1-distance/radius*.6));
-      if(state.mode==='over')return;
+      if(state.mode==='over' || state.mode==='film')return;
     }
     for(const e of enemies.slice()){
       if(e.dead) continue;

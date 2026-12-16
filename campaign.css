@@ -1,0 +1,64 @@
+/* The campaign and the private match each have their own setup dialog. */
+#menu .deployRow{grid-template-columns:1.06fr 1fr 1fr}
+#menu .deployRow button{margin-block:14px 20px;min-width:0;min-height:44px;padding-inline:6px;justify-content:center;gap:6px;letter-spacing:.03em;font-size:15px}
+#menu .deployRow svg{width:22px;height:22px;fill:currentColor}
+#menu .deployRow #btnStart{justify-content:space-around}
+#campaignPlay{
+  color:var(--gold);border:1px solid #ffc15ecd;background:#3c2c18f2;display:flex;
+  align-items:center;font:800 16px var(--mono);text-transform:uppercase;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent
+}
+#campaignPlay:hover,#campaignPlay:focus-visible{color:var(--ink);background:var(--gold)}
+@media(max-width:930px),(pointer:coarse){
+  #menu .deployRow{gap:5px}
+  #menu .deployRow button{margin-block:10px;padding-inline:3px;gap:4px;font-size:13px}
+  #menu .deployRow svg{width:18px;height:18px}
+}
+@media(orientation:landscape){
+  body.touch #menu .deployRow button{margin:7px 0 6px}
+  body.touch #menu .titleRow:has(#installGame:not([hidden])) ~ form .deployRow button{margin:4px 0 0}
+}
+@media(max-height:600px){
+  body:not(.touch) #menu .deployRow button{margin-block:8px 10px}
+}
+@media(max-width:720px){
+  #menu .deployRow{gap:4px;grid-template-columns:.9fr 1fr 1fr}
+  #menu .deployRow :is(svg,#btnStart span){display:none}
+  #menu .deployRow button{letter-spacing:0;font-size:clamp(11px,2vw,13px)}
+}
+@media(orientation:landscape) and (max-height:300px){
+  body.touch #menu .deployRow button{margin-top:3px;min-height:40px}
+}
+#missionTarget{
+  position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:12;
+  display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 18px 8px;text-align:left;
+  color:#93f2fb;background:#0b1922f2;border:1px solid #57969d;font:700 14px/1.25 var(--mono);
+  box-shadow:0 4px 16px #0003;touch-action:manipulation
+}
+#missionTarget svg{width:24px;fill:none;stroke:currentColor;stroke-width:2}
+#missionTarget b{text-transform:uppercase;display:block;white-space:nowrap}
+#missionTarget small{display:block;color:#eef5e8;font-size:12px}
+#missionMeter{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
+body.campaign #topright,body.paused #missionTarget,body.filming #missionTarget,body.managing #missionTarget{display:none}
+body:not(.touch).campaign #announce{top:80px;max-width:36vw}
+@media(max-width:800px){
+  body:not(.touch).campaign :is(#missionTarget,#announce){
+    left:calc(50% + 72px);right:auto;transform:translateX(-50%);max-width:calc(100vw - 322px)
+  }
+  body:not(.touch).campaign #missionTarget{font-size:12px;padding:5px 9px;gap:8px}
+}
+body.campaign #backMenu{min-height:44px}
+body.campaign #over #lossCause{line-height:1.35}
+body.touch.campaign #missionTarget{
+  --l:calc(var(--inset-l) + 188px);--r:calc(var(--inset-r) + 56px + var(--map-size));
+  top:var(--inset-t);left:calc((100vw + var(--l) - var(--r))/2);
+  font-size:12px;gap:6px;min-height:44px;padding:3px 9px 5px
+}
+body.touch.campaign #missionTarget small{font-size:11px}
+body.touch.campaign #missionTarget svg{width:19px}
+body.touch.campaign #announce{top:calc(var(--inset-t) + 49px);max-width:33vw;left:50%}
+@media(max-width:690px){
+  body.touch.campaign #missionTarget svg{display:none}
+  body.touch.campaign #missionTarget{font-size:11px;text-align:center;padding-inline:4px}
+  body.campaign #over h2{font-size:25px}
+}

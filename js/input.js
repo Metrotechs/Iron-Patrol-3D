@@ -109,7 +109,7 @@ function setAimCursor(x,y){
   el.cross.style.left=x+'px'; el.cross.style.top=y+'px';
 }
 addEventListener('keydown',e=>{
-  if(e.target.id==='mapSeed' || e.target.closest?.('#lobby'))return;
+  if(e.target.id==='mapSeed' || e.target.closest?.('#lobby, #missionBoard'))return;
   // Fresh presses only, including after focus, pause or a change of run.
   if(e.repeat){
     if(e.code==='Space'||e.code==='Enter') e.preventDefault();
@@ -125,6 +125,11 @@ addEventListener('keydown',e=>{
   if(strategy.active && !state.paused && baseUI.key(e))return;
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;
+  if(campaign.active && e.code==='KeyO' && !e.ctrlKey && !e.metaKey && !e.altKey){
+    e.preventDefault();
+    campaign.locate();
+    return;
+  }
   if(squad.active && commandKey(e))return;
   if(e.code==='KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey)return cycleCamera();
   if(e.code==='KeyR') return useReserve();

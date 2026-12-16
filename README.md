@@ -1,10 +1,26 @@
 # Iron Patrol 3D
 
-Challenge a friend in **Online 1v1**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
+Lead a squad through **Operation Night Relay**, challenge a friend in **Online 1v1**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
+
+## Campaign · Operation Night Relay
+
+The last train has gone quiet. Choose **Campaign** on the title screen and launch **Dead Air** to pick up its signal. Three missions connect squad command, base defense and a final battle with Redwing.
+
+| Mission | Battlefield | Orders |
+| --- | --- | --- |
+| 01 · Dead Air | Depot 07 | Select your squad and send it to relay A, then B. Keep a tank inside the cyan ring for three continuous seconds at each stop. |
+| 02 · Hold the Line | Switchyard 12 | Build an extractor on cyan ore and keep it powered. Use the 25-second preparation window to build a plant and cover the east and west crossings with sentries. Defend your HQ through three waves. If the extractor goes offline, restore power or rebuild it to send the train. |
+| 03 · Last Broadcast | Random field · fixed map | Destroy Redwing HQ while protecting your base and at least one tank. The train delivers 180 ore after 30 seconds. Use the factory to reinforce your squad. |
+
+**Find the objective.** Tap the objective above the battlefield or press **O**. This returns you to command view. At the depot, tap the marked ground to order your selected tanks there. In the yard, the objective helps you start construction or find your HQ. During the finale it shows Redwing’s base.
+
+**Watch or skip.** The opening scenes and the final signoff use the live 3D battlefield and an original score. Game time stops during playback. Use **Skip**, **Space**, **Enter** or **Escape**. Reduce camera shake or enable reduced motion on your device for stationary shots. The default daylight setting gives the story a night, rain and daylight sequence. Other selected conditions carry through.
+
+**Pick up where you left off.** Winning saves the mission unlock and your best completion time in this browser. Reopen Campaign to start the next mission or replay any unlocked one. Leaving mid-mission means starting that mission over. The campaign works offline after installation and keeps its progress separate from solo records and private matches.
 
 ## Online 1v1
 
@@ -87,7 +103,7 @@ Orders cost ore up front. Select a queue entry to cancel it and recover the unus
 
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. **Deploy** starts any of the four solo modes. The separate **Online 1v1** button starts a private match. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. **Deploy** starts one of the four standalone solo modes. **Campaign** opens the story missions. **Online 1v1** starts a private match. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
@@ -269,6 +285,9 @@ Every three waves after that, choose one upgrade. The offers alternate between t
 index.html      page shell + script loading order
 style.css       HUD / menu styling
 lobby.css       private match dialog
+campaign.css    mission controls and HUD
+mission-board.css  mission selection and briefing
+film.css        cinematic titles, subtitles and controls
 icons/          home-screen and browser icons
 manifest.webmanifest  standalone app metadata
 sw.js           scoped offline asset cache and update lifecycle
@@ -284,6 +303,10 @@ js/
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
   base-models.js     animated buildings, ore and rig models
+  campaign.js        story missions, objectives, rewards and local progress
+  mission-board.js   mission selection and illustrated briefings
+  mission-film.js    camera shots, cutscene playback, music and closing scene
+  relay-art.js       animated relay stations and capture indicators
   lobby.js           host, join, code exchange and ready screens
   peer-link.js       WebRTC setup and direct data channel
   online.js          match lifecycle, player orders and shared pause
@@ -345,10 +368,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 16 results](tests/phase16-results.md) cover mission progression, the four cinematics, offline updates, mobile layouts and full campaign trials.
 
 The [Phase 15 results](tests/phase15-results.md) cover private 1v1, direct connections and rematches. WebRTC tests need local peer discovery. Set `PEER_BROWSER=msedge` to run the second player in a separate Edge process alongside Chrome.
 

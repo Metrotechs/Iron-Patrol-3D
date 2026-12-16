@@ -29,6 +29,7 @@ function sleepGame(){
 }
 function restoreGame(){
   if(document.hidden)return;
+  if(state.mode==='film' && AU.ctx?.state==='suspended')unlockAudio();
   if(MUS.mode==='menu' && MUS.paused){
     unlockAudio();
     musicPause(false);syncDeck();
@@ -39,6 +40,22 @@ document.addEventListener('visibilitychange',()=>document.hidden?sleepGame():res
 addEventListener('pagehide',sleepGame);
 addEventListener('pageshow',e=>{if(e.persisted)restoreGame();});
 canvas.addEventListener('webglcontextrestored',wakeGame);
+
+function updateSolo(dt){
+  state.time+=dt;
+  if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
+  if(squad.active)updateSquad(dt);
+  else updatePlayer(dt);
+  if(strategy.active)strategy.update(dt);
+  if(rival.active)rival.update(dt);
+  updateEnemies(dt);
+  updateBullets(dt);
+  if(player.alive && state.mode==='play'){
+    updatePickups(dt);
+    if(campaign.active)campaign.update(dt);
+    else if(!rival.active)updateWaves(dt);
+  }
+}
 
 function frame(timestamp){
   pendingFrame=null;
@@ -53,26 +70,23 @@ function frame(timestamp){
     drawMenu();
     return;
   }
+  if(state.mode==='film'){
+    if(campaign.relays.length)relayArt.update(dt);
+    missionFilm.frame(dt);
+    renderView(camera);
+    queueFrame();
+    return;
+  }
   if(state.paused || state.mode==='perk' || state.mode==='over'){
     renderView(camera);
     return;
   }
-  if(state.mode==='play' && state.duel){
-    online.frame(dt);
-  }else if(state.mode==='play'){
-    state.time+=dt;
-    if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
-    if(squad.active)updateSquad(dt);
-    else updatePlayer(dt);
-    if(strategy.active)strategy.update(dt);
-    if(rival.active)rival.update(dt);
-    updateEnemies(dt);
-    updateBullets(dt);
-    if(player.alive && state.mode==='play'){
-      updatePickups(dt);
-      if(!rival.active)updateWaves(dt);
-    }
+  if(state.mode==='play'){
+    if(state.duel)online.frame(dt);
+    else updateSolo(dt);
   }
+  // A final hit can start the signoff in the middle of this frame.
+  if(state.mode==='film'){queueFrame();return;}
   // Finish the death animation without advancing gameplay or the score.
   if(state.mode==='dying'){
     if(bullets.length) clearBullets();

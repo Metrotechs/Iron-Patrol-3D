@@ -109,6 +109,7 @@ function drawMinimap(){
   }
   if(squad.active){
     drawSquadMap(X,Z,sc);
+    if(campaign.active)campaign.map(mm,X,Z);
     if(squad.command)return;
   }
   // Keep the map north-up and show the camera bearing separately from the hull.
@@ -240,6 +241,11 @@ function updateLoadout(){
   hudHidden(el.loadout.parentElement,compact);
 }
 function showPauseDetails(){
+  if(campaign.active){
+    campaign.pauseDetails();
+    document.getElementById('resume').focus();
+    return;
+  }
   if(state.duel){
     document.getElementById('pauseProgress').textContent='Online 1v1 · '+arenaName()+' · '+matchTime(state.time);
     document.getElementById('fullGear').textContent='COMMAND VIEW';
@@ -375,6 +381,7 @@ function updateWarnings(){
 let armorPaint='';
 function updateHUD(){
   if(squad.active){recon.update();updateCommandHUD();}
+  if(campaign.active)campaign.hud();
   updateEncounter();
   updateWarnings();
   hudText(healthText,Math.ceil(player.hp));

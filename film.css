@@ -1,0 +1,61 @@
+/* Scope the matte to the briefing, leaving rotation and startup errors above it. */
+body.filming > :not(#missionFilm,#game,#rotatePrompt,#err){visibility:hidden!important}
+#missionFilm{
+  --matte:#080f12;
+  --pad:clamp(16px,4vw,92px);
+  position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;
+  justify-content:space-between;touch-action:none;
+  background:radial-gradient(ellipse at center,transparent 44%,#0410192b 76%,#020a12a8);
+}
+#missionFilm :is(header,footer){
+  display:flex;align-items:center;gap:clamp(14px,1.6vw,28px);
+  padding-left:calc(var(--safe-l,0px) + var(--pad));
+  padding-right:calc(var(--safe-r,0px) + var(--pad));
+  background:var(--matte);
+}
+#missionFilm header{
+  min-height:calc(var(--safe-t,0px) + max(54px,11.5vh));padding-top:var(--safe-t,0px);
+  box-shadow:0 6px 24px #030c152b;
+}
+#missionFilm small{
+  display:block;font:700 clamp(10px,1.5vh,16px) var(--mono);
+  text-transform:uppercase;color:var(--accent);letter-spacing:.17em;
+}
+#missionFilm h2{font-size:clamp(20px,4vh,54px);font-style:italic;line-height:1.12}
+#filmNumber{
+  display:grid;place-items:center;width:1.52em;height:1.29em;
+  background:var(--accent);color:var(--matte);transform:skewX(-9deg);
+  font:900 clamp(24px,4.8vh,60px)/1 Impact,"Arial Black",sans-serif;
+}
+#skipFilm{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-left:auto;min-height:44px;min-width:82px;text-transform:uppercase;
+  letter-spacing:.1em;font:700 clamp(13px,2vh,18px) var(--mono);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#skipFilm svg{width:1.35em;fill:var(--accent)}
+#skipFilm:hover{color:var(--accent)}
+#skipFilm:focus-visible{outline:1px solid #c0f1518c;outline-offset:0}
+#missionFilm footer{
+  position:relative;justify-content:center;padding-top:8px;
+  min-height:calc(var(--safe-b,0px) + max(60px,12.5vh));
+  padding-bottom:calc(6px + var(--safe-b,0px));
+}
+#filmCaption{
+  font-size:clamp(15px,min(2.45vw,2.8vh),32px);font-weight:600;line-height:1.25;
+  color:var(--hud);text-wrap:balance;
+}
+#filmTransmission{flex:none;color:var(--accent);display:flex}
+#filmTransmission svg{width:clamp(26px,4.7vh,58px);stroke:currentColor;stroke-width:2}
+#filmCues{
+  position:absolute;inset:0 0 auto;display:flex;gap:5px;height:3px;
+  background:#304044;
+}
+#filmCues i{flex:1;background:var(--accent);transform-origin:0 0}
+@media(max-width:530px){
+  #missionFilm{--pad:12px}
+  #missionFilm small{letter-spacing:.05em}
+  #missionFilm h2{font-size:17px}
+  #filmNumber{font-size:20px}
+  #skipFilm{gap:6px;min-width:66px}
+}

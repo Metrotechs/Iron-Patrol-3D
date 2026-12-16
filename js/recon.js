@@ -206,6 +206,7 @@ const recon=(()=>{
     for(const item of pickups)item.mesh.visible=nearby(item.x,item.z);
   }
   function prepare(height){
+    if(state.mode==='film'){layer.visible=false;return;}
     // At driving height, use distance fog so the veil has no visible horizon.
     // Visibility of units and minimap contacts always comes from squad sight.
     const blend=squad.command?1:clamp((height-11)/7,0,1);

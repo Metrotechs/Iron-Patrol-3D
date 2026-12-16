@@ -247,7 +247,8 @@ function initGraphics(){
     input.addEventListener('change',()=>{
       const next={...graphics,[field]:input.value};
       applyGraphics(next.quality,next.weather);
-      writeSave('graphics',graphics);
+      if(campaign.active && field==='weather')campaign.weatherChange(input.value);
+      writeSave('graphics',campaign.active?{...graphics,weather:campaign.menuWeather}:graphics);
       wakeGame();
     });
   }

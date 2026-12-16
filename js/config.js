@@ -15,7 +15,7 @@ const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field'};
 
 // ---------------- game state ----------------
 const state = {
-  mode: 'menu',                // menu | play | perk | dying | over
+  mode: 'menu',                // menu | film | play | perk | dying | over
   duel:false,
   arena: 'depot',
   perk: null,
@@ -46,7 +46,7 @@ const bullets = [];
 const pickups = [];
 const particles = [];
 
-// Store only local preferences, the last deployed map and one record per arena and mode.
+// Preferences, last solo map, personal bests and campaign progress stay in this browser.
 const saveKey='iron-patrol.v1.';
 function readSave(key){
   try{

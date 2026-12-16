@@ -21,6 +21,7 @@ const formations=[
   ['standard','heavy','rival']
 ];
 function waveSize(n){
+  if(campaign.index===1)return campaign.waveSize(n);
   return Math.min(16,3+n);
 }
 function formationRole(n,index){
@@ -42,6 +43,7 @@ function startWave(n){
   state.rewardUntil=upgrade?state.time+3:0;
   let hint=squad.active && n===1?'Your squad defends automatically':next?.hint;
   if(strategy.active && n<=2)hint=n===1?'Defend the HQ':'Watch the perimeter';
+  if(campaign.index===1)hint=n===1?'Watch both crossings':n===2?'Reinforce the east crossing':'Last wave · Hold the yard';
   const message=[upgrade?.name,hint].filter(Boolean).join('  ·  ');
   announce('WAVE '+n,message);
   sfxWave(upgrade);
@@ -142,7 +144,8 @@ function updateWaves(dt){
     }else{
       const role=next?next.roles[0]:late?formationRole(state.wave,index):
         state.wave<=4?'standard':(Math.random()<.18?'rival':undefined);
-      const arrival=spawnEnemy(state.wave,role,strategy.active?undefined:nextArrival());
+      const entry=campaign.index===1?campaign.entry(state.wave,index):strategy.active?undefined:nextArrival();
+      const arrival=spawnEnemy(state.wave,role,entry);
       if(arrival){
         state.spawnQueue--;
         if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();}
