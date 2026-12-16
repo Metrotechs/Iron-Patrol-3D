@@ -60,7 +60,8 @@ function syncUnitCards(){
   for(let i=0;i<count;i++){
     const {button}=unitCards[i],unit=squad.units[i];
     if(button.dataset.model===unit.modelType)continue;
-    const name=patrolModels[unit.modelType].name;
+    const model=patrolModels[unit.modelType];
+    const name=model.detail?model.name+' · '+model.detail:model.name;
     button.dataset.model=unit.modelType;
     button.title=name+' · Unit '+unit.id+' · Select again to center';
     button.setAttribute('aria-label','Select unit '+unit.id+' · '+name);

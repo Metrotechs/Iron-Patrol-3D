@@ -7,16 +7,27 @@ const industry=(()=>{
     scout:{name:'Scout',cost:85,seconds:9,requires:'survey',detail:'Fast · 35 sight'},
     guardian:{name:'Guardian',cost:135,seconds:14,requires:'guardian',detail:'Heavy · 155 HP'}
   };
+  registerBlueprints(vehicles);
   const tech={
     refining:{name:'Refining',cost:60,seconds:8,get detail(){return '+'+(state.large?3:2)+' ore/s per site';}},
     grid:{name:'Grid',cost:85,seconds:10,requires:'refining',detail:'+4 per plant'},
     assembly:{name:'Assembly',cost:110,seconds:12,requires:'grid',detail:'Rigs & tanks ×1.5'},
     survey:{name:'Survey',cost:60,seconds:8,detail:'Unlock Scout'},
     armor:{name:'Armor',cost:90,seconds:10,requires:'survey',detail:'+20 HP per tank'},
-    guardian:{name:'Heavy duty',cost:125,seconds:12,requires:'armor',detail:'Unlock Guardian'}
+    guardian:{name:'Heavy duty',cost:125,seconds:12,requires:'armor',detail:'Unlock Guardian'},
+    sprint:{name:'Sprint',cost:55,seconds:7,module:true,detail:'Speed +20% · −15 HP'},
+    bulwark:{name:'Bulwark',cost:80,seconds:9,module:true,requires:'sprint',detail:'+35 HP · Speed −15%'},
+    beacon:{name:'Beacon',cost:60,seconds:7,module:true,detail:'+9 sight range'},
+    mender:{name:'Mender',cost:95,seconds:10,module:true,requires:'beacon',detail:'+2 HP/s after 5s safe'}
   };
   const known=new Set();
   const has=id=>known.has(id);
+  const expanded=id=>!!(tech[id]?.module || vehicles[id]?.parts);
+  const designs=()=>!campaign.active && (!state.duel || online.designs);
+  function requirement(spec,unlocked=has){
+    if(spec.parts)return spec.parts.find(id=>!unlocked(id));
+    if(spec.requires && !unlocked(spec.requires))return spec.requires;
+  }
   const facility=b=>b?.type==='factory' || b?.type==='lab';
   const catalog=b=>b.type==='lab'?tech:vehicles;
   function reset(){known.clear();}
@@ -48,7 +59,9 @@ const industry=(()=>{
       if(has(id))return 'Researched';
       if(researching(id))return 'In progress';
     }
-    if(spec.requires && !has(spec.requires))return 'Needs '+tech[spec.requires].name;
+    if(expanded(id) && !designs())return 'Unavailable';
+    const missing=requirement(spec);
+    if(missing)return 'Needs '+tech[missing].name;
     if(b.progress<1)return 'Under construction';
     if(!b.powered)return 'Add power';
     if(b.type==='lab'){
@@ -133,5 +146,5 @@ const industry=(()=>{
     sfxPickup();
     return false;
   }
-  return {has,reset,syncResearch,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,exitPoint,tick,living,reserved};
+  return {has,expanded,designs,requirement,reset,syncResearch,facility,catalog,reason,vehicles,tech,start,cancel,refund,release,exitPoint,tick,living,reserved};
 })();

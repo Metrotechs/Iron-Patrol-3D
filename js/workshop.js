@@ -5,9 +5,15 @@ const workshop=(()=>{
   const el=id=>document.getElementById(id);
   const root=el('workshop'),cards=el('workOptions'),queue=el('workQueue');
   const title=el('workTitle'),readout=el('workStatus'),ore=el('workOre');
-  const options=[],slots=[];
-  let site=null,message='',until=0;
+  const options=[],slots=[],switcher=el('workSwitch'),back=el('backToDesign');
+  let site=null,message='',until=0,expanded=false;
+  switcher.addEventListener('click',()=>{if(site)show(site,!expanded);});
+  back.addEventListener('click',()=>baseUI.visit('factory',true,designer.factory));
   const icons={
+    sprint:'M2 4h6l6 8-6 8H2l6-8zm10 0h5l6 8-6 8h-5l6-8z',
+    bulwark:'M2 2h20v12L12 22 2 14zm4 4v6l6 5 6-5V6z',
+    beacon:'M3 2l18 18C9 25-2 14 3 2zm5 14h3v5h6v2H2v-2h6zm4-6 5-5a3 3 0 1 1 2 2l-5 5z',
+    mender:'M8 2h8v6h6v8h-6v6H8v-6H2V8h6z',
     patrol:'M4 3h4v18H4zm12 0h4v18h-4zM9 9h2V1h2v8h2v10H9z',
     scout:'M12 1 22 14 12 10 2 14zm0 12 9 5v4l-9-5-9 5v-4z',
     guardian:'M2 5 12 1l10 4v8l-5 7-5 3-5-3-5-7zm5 3v5l5 5 5-5V8l-5-2z',
@@ -20,25 +26,38 @@ const workshop=(()=>{
   };
   function hide(){
     if(!site)return;
-    root.hidden=true;
+    designer.hide();
+    root.hidden=switcher.hidden=back.hidden=true;
+    document.body.classList.remove('designing');
     options.length=slots.length=0;
     queue.replaceChildren();
     cards.replaceChildren();
     document.body.classList.remove('managing');
     site=null;
   }
-  function show(b){
+  function show(b,advanced=false){
     site=b;
     until=0;
     root.hidden=false;
     document.body.classList.add('managing');
     const lab=b.type==='lab';
     root.dataset.type=b.type;
-    hudText(title,lab?'Research':'Production');
+    switcher.hidden=!industry.designs();
+    expanded=!switcher.hidden && advanced;
+    const designing=expanded && !lab;
+    document.body.classList.toggle('designing',designing);
+    root.classList.toggle('modules',expanded && lab);
+    cards.hidden=queue.hidden=designing;
+    hudText(switcher,lab?(expanded?'Core':'Modules'):(expanded?'Production':'Designer'));
+    hudText(title,lab?(expanded?'Modules':'Research'):(expanded?'Designer':'Production'));
+    if(designing)designer.show(b);
+    else designer.hide();
     options.length=slots.length=0;
     cards.replaceChildren();
     queue.replaceChildren();
+    if(designing)return;
     for(const [id,spec] of Object.entries(industry.catalog(b))){
+      if(industry.expanded(id)!==expanded)continue;
       const btn=document.createElement('button');
       btn.type='button';
       btn.dataset.project=id;
@@ -81,13 +100,15 @@ const workshop=(()=>{
   function update(){
     if(!site)return;
     const lab=site.type==='lab',job=site.queue[0];
+    hudHidden(back,!lab || switcher.hidden || !strategy.buildings.some(b=>b.type==='factory'));
     const summary=lab?(job?'Research in progress':
-      options.every(o=>industry.has(o.id))?'All research complete':'Select a project'):
+      options.every(o=>industry.has(o.id))?'Page complete':'Select a project'):
       industry.living()+' active · '+industry.reserved()+' queued / '+SQUAD_LIMIT;
     const status=site.progress<1?'Under construction':!site.powered?'Offline · Add power':
       job?.progress===1?'Clear the factory exit':state.time<until?message:summary;
-    hudText(readout,status);
     hudText(ore,'◆ '+Math.floor(strategy.credits));
+    if(expanded && !lab){designer.update();return;}
+    hudText(readout,status);
     for(const {id,spec,btn,caption} of options){
       const reason=industry.reason(site,id);
       const done=lab && industry.has(id),running=lab && job?.id===id;
@@ -113,7 +134,7 @@ const workshop=(()=>{
           btn.removeAttribute('title');
           btn.removeAttribute('aria-label');
         }
-        hudText(label,lab?'Top row · Industry     /     Bottom row · Vehicles':'Slot '+(i+1));
+        hudText(label,lab?(expanded?'Top row · Drives     /     Bottom row · Support':'Top row · Industry     /     Bottom row · Vehicles'):'Slot '+(i+1));
         hudMeter(meter,0);
       }else{
         if(btn.disabled)btn.disabled=false;

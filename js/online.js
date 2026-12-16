@@ -45,6 +45,9 @@ const online=(()=>{
   const restart=get('btnRestart'),back=get('backMenu'),result=get('over');
   // Standard rooms remain compatible with the original 1v1 protocol.
   const version=()=>room.large?2:1;
+  // Both wire formats already send model IDs. Older builds ignore this
+  // capability, so only use new IDs when the other peer has opted in.
+  let designs=false;
   let phase='idle',side=null,room=null,round=0,local=false,remote=false;
   let heartbeat,lastSeen,started,ping=null,previousSeed;
   let accumulator=0,ticks=0;
@@ -52,6 +55,7 @@ const online=(()=>{
 
   function prepare(seat,large=false){
     side=seat;
+    designs=false;
     phase='linking';
     room=side===0?{arena:state.arena,seed:parseInt(mapSeed.value,16),large}:null;
   }
@@ -101,9 +105,10 @@ const online=(()=>{
       else if(now-lastSeen>20000)lost('Opponent stopped responding.');
       else send('ping',{at:now});
     },1500);
-    if(side===0)send('room',{version:version(),room});
+    if(side===0)send('room',{version:version(),designs:true,room});
   };
-  function connected(){
+  function connected(enabled){
+    designs=enabled;
     phase='waiting';
     lobby.connected(room,side);
   }
@@ -156,7 +161,8 @@ const online=(()=>{
   function go(){
     phase='playing';
     musicStart();
-    announce(room.large?'FRONTLINE 1v1':'ONLINE 1v1','Protect your HQ · Destroy the rival base');
+    announce(room.large?'FRONTLINE 1v1':'ONLINE 1v1',
+      designs?'Protect your HQ · Destroy the rival base':'Stock vehicles · Update both browsers for designs');
     wakeGame();
     if(document.hidden || !rotatePrompt.hidden)togglePause();
   }
@@ -265,13 +271,14 @@ const online=(()=>{
     }
     if(phase==='linking'){
       if(side===0 && m.type==='joined' &&
-         (m.version===version() || (!room.large && m.version===undefined)))return connected();
+         (m.version===version() || (!room.large && m.version===undefined)))return connected(m.designs===true);
       if(side===1 && m.type==='room' && validSeed(m.room?.seed) &&
          typeof m.room.arena==='string' && Object.hasOwn(arenaNames,m.room.arena) &&
          ((m.version===1 && (m.room.large===undefined || m.room.large===false)) ||
           (m.version===2 && m.room.large===true))){
         room={arena:m.room.arena,seed:m.room.seed,large:m.room.large===true};
-        if(send('joined',{version:version()}))connected();
+        const enabled=m.designs===true;
+        if(send('joined',{version:version(),designs:enabled}))connected(enabled);
         return;
       }
       return lost('Game versions differ. Close all game tabs and reopen the game.');
@@ -323,6 +330,7 @@ const online=(()=>{
     if(state.mode==='menu' && mapSeed.reportValidity())lobby.show();
   });
   return {prepare,cancel,ready,resign,togglePause,order,units,frame,
+    get designs(){return phase==='idle' || designs;},
     get side(){return side;},get phase(){return phase;},get room(){return room;},
     get pending(){return phase!=='idle' || lobby.visible;},get ping(){return ping;}};
 })();

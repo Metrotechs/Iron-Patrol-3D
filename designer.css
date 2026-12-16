@@ -1,0 +1,97 @@
+/* Keep the build queue one tap away while trying different parts. */
+#baseDock #backToDesign{font-size:12px;color:var(--accent);background:#2b422e;border-color:#c0f15196}
+#baseDock #workSwitch{min-width:52px;font-size:13px;background:#15333c;color:var(--cyan);border-color:#65e7ff96}
+#baseDock #workSwitch:before{content:"";width:13px;height:10px;justify-self:center;background:currentColor;
+  clip-path:polygon(0 0,100% 0,100% 36%,0 36%,0 65%,100% 65%,100% 100%,0 100%)}
+#workshop.modules #workOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#workshop.modules #workOptions button:nth-child(odd):before{display:none}
+#workshop.modules #workOptions button:nth-child(even):before{
+  content:"";position:absolute;left:-18px;top:50%;transform:translateY(-50%);
+  background:#7197a0;width:12px;height:10px;clip-path:polygon(0 35%,55% 35%,55% 0,100% 50%,55% 100%,55% 65%,0 65%)
+}
+body.designing #baseDock{width:min(758px,100vw - 2 * max(var(--inset-l,10px),var(--inset-r,10px)))}
+body.designing #workshop{--facility:var(--accent)}
+.designGrid{display:grid;grid-template-columns:35% 1fr;gap:12px}
+.designPlate{
+  min-width:0;position:relative;display:grid;grid-template-rows:1fr auto;border:1px solid #64c7ce64;
+  background:linear-gradient(#8cf8ff0f 1px,transparent 1px) center/18px 18px,
+    linear-gradient(90deg,#8cf8ff0f 1px,transparent 1px) center/18px 18px,
+    radial-gradient(ellipse at 50% 46%,#2a5058,#102931 68%,#0b1c21);
+}
+.designPlate:before,.designPlate:after{content:"";width:13px;height:13px;position:absolute;top:6px;border-top:2px solid #7ff3ff87}
+.designPlate:before{left:6px;border-left:2px solid #7ff3ff87}
+.designPlate:after{right:6px;border-right:2px solid #7ff3ff87}
+#designPreview{display:block;object-fit:contain;width:100%;height:100%;min-height:0;align-self:center;contain:size}
+.designStats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:#a9c8cc;background:#08171bc9;
+  padding:6px 0;border-top:1px solid #88dbe244;font-size:12px;text-transform:uppercase}
+.designStats b{display:block;color:var(--cyan);font-size:16px;margin-top:2px}
+.designStats span+span{border-left:1px solid #a2dee340}
+#designChoices{display:grid;gap:6px;min-width:0}
+.partRow{display:grid;grid-template-columns:46px repeat(3,minmax(0,1fr));align-items:stretch;gap:5px}
+.partRow>b{align-self:center;color:#94b9c2;text-transform:uppercase;font-size:12px}
+#baseDock .partRow button{position:relative;min-width:0;padding:9px 2px;justify-items:center;gap:3px;background:#192d35;border-color:#46606a}
+#baseDock .partRow button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#2b422e}
+.partRow button[aria-pressed=true]:after{content:"";position:absolute;right:0;bottom:0;border:4px solid transparent;
+  border-bottom-color:var(--accent);border-right-color:var(--accent)}
+.partRow small{font-size:12px;color:#c6dbdf;text-transform:none;white-space:nowrap}
+.partRow .locked small{color:#ffcd80}
+.partRow .locked b:before{content:"";display:inline-block;width:8px;height:10px;margin-right:4px;background:var(--amber);
+  clip-path:polygon(0 40%,15% 40%,15% 16%,30% 0,70% 0,85% 16%,85% 40%,67% 40%,67% 20%,33% 20%,33% 40%,100% 40%,100% 100%,0 100%)}
+.designFooter{display:grid;grid-template-columns:1fr 1fr 2fr 1.5fr;align-items:center;gap:6px;margin-top:9px}
+#baseDock .designFooter button{min-width:44px;min-height:44px}
+#baseDock .designFooter button:disabled{color:#859499;background:#162429;cursor:default}
+#baseDock #orderDesign:enabled{background:var(--accent);color:#102117}
+#baseDock #orderDesign.research{background:var(--cyan)}
+#designPrice{color:var(--cyan);text-align:center;font-size:15px}
+@media(max-width:1100px),(max-height:580px),(pointer:coarse){
+  body.designing #baseDock{width:min(630px,100vw - 2 * max(var(--inset-l,8px),var(--inset-r,8px)))}
+  #workshop.modules #workOptions button:nth-child(even):before{left:-13px;width:9px}
+  .designGrid{gap:7px;grid-template-columns:33% 1fr}
+  #designChoices,.partRow,.designFooter{gap:4px}
+  .partRow{grid-template-columns:37px repeat(3,minmax(0,1fr))}
+  #baseDock .partRow button{padding:5px 1px;min-height:45px}
+  .partRow>b,.partRow small,.designStats{font-size:11px}
+  .designStats b,#designPrice{font-size:13px}
+  .designFooter{margin-top:5px}
+  #baseDock #workSwitch{font-size:11px}
+}
+@media(max-width:740px),(max-height:350px){
+  body.designing #baseDock{width:min(532px,100vw - 2 * max(var(--inset-l,8px),var(--inset-r,8px)))}
+  .partRow{grid-template-columns:31px repeat(3,minmax(0,1fr))}
+  #baseDock .partRow button{min-height:44px;padding:3px 1px;font-size:11px}
+  .partRow>b,.partRow small,.designStats{font-size:10px}
+  .designStats{padding:3px 0}
+  .designStats b,#designPrice{font-size:12px}
+  .designGrid{grid-template-columns:32% 1fr;gap:4px}
+  #baseDock #workSwitch{font-size:10px}
+  #baseDock .designFooter button{padding-inline:2px}
+  #baseDock #siteInfo{white-space:normal}
+}
+
+/* Keep the native touch pause target free on short landscape screens. */
+@media(min-width:861px) and (min-height:501px){
+  body.touch #findHQ{min-height:44px}
+}
+@media(min-height:361px) and (max-height:410px){
+  body.touch.designing #baseDock{
+    width:min(630px,100vw - 2 * max(var(--inset-l),var(--inset-r)) - 104px);
+  }
+}
+@media(max-height:360px){
+  body.touch.designing #baseDock{
+    width:min(580px,100vw - var(--inset-l) - var(--inset-r) - 52px);
+    left:calc((100vw + var(--inset-l) - var(--inset-r) - 52px)/2);
+  }
+}
+@media(max-width:660px){
+  #baseDock #backToDesign{font-size:10px}
+  #baseDock #siteInfo{min-width:0;white-space:normal;line-height:1.12}
+}
+@media(max-width:560px),(max-height:310px){
+  .partRow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .partRow>b{display:none}
+  #workshop .workHeader{gap:4px}
+  #baseDock .partRow button{font-size:10px}
+  .partRow small{font-size:9px}
+  #baseDock #workQueue button{padding-inline:3px}
+}

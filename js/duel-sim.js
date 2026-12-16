@@ -59,7 +59,7 @@ const duelSim=(()=>{
     const old=t.units.find(u=>!living(u)),id=old?old.id:t.units.length+1;
     const maxHp=patrolModels[kind].armor+(t.tech.has('armor')?20:0);
     const h=t.side?0:Math.PI;
-    t.units[id-1]={id,generation:old?old.generation+1:1,kind,x,z,h,aimH:h,hp:maxHp,maxHp,cd:.5,goal:null,target:null,route:[]};
+    t.units[id-1]={id,generation:old?old.generation+1:1,kind,x,z,h,aimH:h,hp:maxHp,maxHp,damagedAt:-Infinity,cd:.5,goal:null,target:null,route:[]};
   }
   function build(t,type,x,z,deposit){
     const plan=strategy.plans[type],hq=type==='hq';
@@ -145,10 +145,11 @@ const duelSim=(()=>{
   function queue(t,b,id){
     if(!industry.facility(b))return 'Choose a facility';
     const catalog=industry.catalog(b);
-    if(!has(catalog,id))return 'Unknown project';
+    if(!has(catalog,id) || (!online.designs && industry.expanded(id)))return 'Unknown project';
     const spec=catalog[id];
     if(!b.powered)return 'Facility offline';
-    if(spec.requires && !t.tech.has(spec.requires))return 'Needs '+industry.tech[spec.requires].name;
+    const missing=industry.requirement(spec,key=>t.tech.has(key));
+    if(missing)return 'Needs '+industry.tech[missing].name;
     if(b.type==='factory'){
       if(b.queue.length>=3)return 'Queue full';
       const total=t.buildings.reduce((n,p)=>n+(p.type==='factory'?p.queue.length:0),t.units.filter(living).length);
@@ -197,6 +198,7 @@ const duelSim=(()=>{
   }
   function economy(t,dt){
     t.credits=Math.min(99999,t.credits+t.income*dt);
+    for(const u of t.units)if(living(u))updateMender(u,dt,time);
     let working=0;
     for(const b of t.buildings){
       if(b.progress<1){
@@ -359,7 +361,10 @@ const duelSim=(()=>{
       for(const b of t.buildings)if(b.type==='sentry' && b.powered)aim(t,b,dt,hits);
     }
     if(!hits.size)return;
-    for(const [p,amount] of hits)p.hp=Math.max(0,p.hp-amount);
+    for(const [p,amount] of hits){
+      p.hp=Math.max(0,p.hp-amount);
+      p.damagedAt=time;
+    }
     for(const t of teams){
       for(const u of t.units)if(!living(u) && hits.has(u)){
         halt(u);

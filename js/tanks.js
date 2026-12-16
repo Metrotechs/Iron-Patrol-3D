@@ -355,6 +355,13 @@ function animateTreads(mesh,velocity,heading,dt){
 }
 function resetTreads(mesh){
   const d=mesh.userData;
+  if(d.rivalTrim){
+    for(const group of d.rivalTrim){
+      group.removeFromParent();
+      disposeObj(group);
+    }
+    delete d.rivalTrim;
+  }
   d.compact=false;
   d.travel=d.turnTravel=d.previousSpeed=0;d.prevHeading=undefined;
   d.chassis.rotation.set(0,0,0);d.chassis.position.y=0;
@@ -437,11 +444,94 @@ function vehicleFittings(parent){
 // The factory variants keep the squad's olive paint and lime markings.
 // A color band and high-contrast roof badge identify the role at a distance.
 function fitPatrolModel(unit){
-  const kind=unit.modelType;
-  if(kind!=='scout' && kind!=='guardian')return;
-  const body=vehicleFittings(unit.mesh.userData.chassis),top=vehicleFittings(unit.turretMesh);
-  patrolTrim(kind,body,top);
+  fitVehicleTrim(unit.mesh.userData.chassis,unit.turretMesh,unit.modelType);
+}
+function fitVehicleTrim(chassis,turret,id,enemy=false){
+  if(id==='patrol')return;
+  const spec=patrolModels[id],hull=spec.hull || id;
+  const body=vehicleFittings(chassis),top=vehicleFittings(turret);
+  if(!enemy && hull!=='patrol')patrolTrim(hull,body,top);
+  driveTrim(spec.drive,body,enemy);
+  kitTrim(spec.kit,top,enemy);
   body.build();top.build();
+}
+// An opponent might return from the pool with a different design. Attach
+// only the removable parts to these mounts, retaining its team colors.
+function fitRivalModel(e){
+  if(!patrolModels[e.modelType].hull)return;
+  const body=new THREE.Group(),top=new THREE.Group();
+  e.mesh.userData.chassis.add(body);
+  e.turret.add(top);
+  e.mesh.userData.rivalTrim=[body,top];
+  fitVehicleTrim(body,top,e.modelType,true);
+}
+
+// Both full-detail and instanced vehicles use the same part shapes. The
+// swept runners and segmented skirts stay visible beside all three hulls.
+function driveTrim(drive,body,enemy){
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const dark=0x23283a,white=0xfff4e2;
+  if(drive==='sprint'){
+    const paint=enemy?0xb93124:0x953eae,glow=enemy?0xff8750:0xff87ec;
+    const fin=new THREE.ExtrudeGeometry(new THREE.Shape([
+      [-1.14,0],[-.77,.09],[.75,.41],[1.42,.73],[1.19,.03],[.34,-.18],[-.85,-.17]
+    ].map(([x,y])=>new THREE.Vector2(x,y))),{depth:.16,bevelEnabled:false});
+    fin.translate(0,0,-.08);
+    for(const s of [-1,1]){
+      const x=s*1.49;
+      body.part(dark,box(.26,.34,2.4),x,.77,-.13);
+      body.part(paint,fin,x,1.04,-.12,0,Math.PI/2);
+      body.glow(glow,box(.179,.036,1.51),x,1.294,-.12,.207);
+      body.glow(glow,box(.179,.05,.64),x,1.616,-1.2,.45);
+      for(let i=0;i<3;i++){
+        const z=-.76-i*.18;
+        body.part(dark,box(.024,.23+i*.076,.087),s*1.57,1.19+i*.037,z,-.27);
+      }
+      for(const z of [-.28,.04,.36]){
+        body.part(white,box(.04,.31,.103),s*1.625,.747,z,-.41);
+      }
+    }
+  }else if(drive==='bulwark'){
+    const paint=enemy?0xa73522:0x3261b9,glow=enemy?0xff8750:0x7bbcff;
+    const pad=plateGeometry([[.41,.151,.29,.069],[.98,.179,.316,.071],[1.18,.107,.28,.065]]);
+    for(const s of [-1,1]){
+      const x=1.54*s;
+      body.part(dark,box(.27,.45,2.62),x,.69,-.055);
+      for(let i=0;i<4;i++){
+        const z=i*.674-1.06;
+        body.part(paint,pad,x,0,z);
+        body.part(white,box(.186,.029,.08),x,1.191,z-.18);
+        body.part(dark,box(.046,.28,.39),s*1.709,.8,z);
+        body.glow(glow,box(.056,.086,.31),s*1.716,.831,z);
+      }
+    }
+  }
+}
+function kitTrim(kit,top,enemy){
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  const dark=0x172536,steel=0x859198;
+  if(kit==='beacon'){
+    // A tilted signal halo and a cream core above a small yoke.
+    const paint=enemy?0xd6451c:0xf99721,light=enemy?0xff8646:0xffec60;
+    top.part(dark,box(.76,.23,.34),0,.34,-.82);
+    for(const s of [-1,1])top.part(paint,box(.124,.35,.16),s*.31,.55,-.855,0,0,-s*.22);
+    top.part(dark,new THREE.TorusGeometry(.4,.097,6,16),0,.894,-.862,-.79);
+    top.glow(light,new THREE.TorusGeometry(.397,.046,5,16),0,.957,-.805,-.79);
+    top.part(paint,new THREE.CylinderGeometry(.10,.15,.45,8),0,.716,-.85);
+    top.glow(0xfff7d1,new THREE.OctahedronGeometry(.137),0,.98,-.85);
+  }else if(kit==='mender'){
+    const paint=enemy?0xc3422f:0x13986d,light=enemy?0xff8750:0x66ff9c;
+    const crate=plateGeometry([[.24,.574,.278,.095],[.64,.574,.278,.095],[.716,.488,.225,.09]]);
+    top.part(paint,crate,0,0,-.833);
+    for(const s of [-1,1]){
+      top.part(dark,box(.114,.34,.55),s*.413,.523,-.835);
+      top.part(steel,box(.099,.044,.49),s*.413,.726,-.835);
+      top.glow(light,box(.058,.16,.298),s*.579,.511,-.835);
+      top.part(dark,box(.17,.24,.29),s*.39,.233,-.803);
+    }
+    top.glow(0xf0ffe6,box(.4,.035,.145),0,.729,-.83);
+    top.glow(0xf0ffe6,box(.145,.035,.4),0,.731,-.83);
+  }
 }
 // Preserve the exact roof badges and silhouette on the distant models too.
 function patrolTrim(kind,body,top){

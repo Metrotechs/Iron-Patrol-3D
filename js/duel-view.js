@@ -5,13 +5,15 @@ const duelView=(()=>{
   const traces=[];
   const kinds=patrolModels;
   const listed=(obj,id)=>typeof id==='string' && Object.hasOwn(obj,id);
+  const project=(obj,id)=>listed(obj,id) && (online.designs || !industry.expanded(id));
+  const techLimit=Object.keys(industry.tech).length;
   const finite=n=>Number.isFinite(n) && Math.abs(n)<=1e7;
   const point=p=>p && finite(p.x) && finite(p.z) && Math.max(Math.abs(p.x),Math.abs(p.z))<=ARENA;
   const validId=id=>Number.isSafeInteger(id) && id>0;
   const list=(a,n,check)=>Array.isArray(a) && a.length<=n && a.every(check);
   const distinct=a=>new Set(a.map(x=>x.id)).size===a.length;
   function vehicle(u){
-    return point(u) && validId(u.id) && validId(u.generation) && u.id<=SQUAD_LIMIT && listed(kinds,u.kind) &&
+    return point(u) && validId(u.id) && validId(u.generation) && u.id<=SQUAD_LIMIT && project(kinds,u.kind) &&
       finite(u.h) && finite(u.aimH) && finite(u.hp) && finite(u.maxHp) && u.maxHp>0 &&
       (u.goal===null || point(u.goal)) && list(u.route,24,point);
   }
@@ -19,11 +21,12 @@ const duelView=(()=>{
     return point(b) && validId(b.id) && listed(strategy.plans,b.type) && finite(b.hp) &&
       finite(b.progress) && b.progress>=0 && b.progress<=1 && finite(b.heading) &&
       typeof b.powered==='boolean' && list(b.queue,industry.facility(b)?3:0,j=>
-        j && validId(j.token) && listed(industry.catalog(b),j.id) && finite(j.progress) && j.progress>=0 && j.progress<=1);
+        j && validId(j.token) && project(industry.catalog(b),j.id) && finite(j.progress) && j.progress>=0 && j.progress<=1);
   }
   function valid(s){
     return s && [s.time,s.credits,s.capacity,s.demand,s.income,s.kills].every(finite) &&
-      [null,0,1,2].includes(s.winner) && list(s.tech,6,id=>listed(industry.tech,id)) &&
+      [null,0,1,2].includes(s.winner) && list(s.tech,techLimit,id=>project(industry.tech,id)) &&
+      new Set(s.tech).size===s.tech.length &&
       list(s.ore,state.large?18:10,point) && strategy.ore.every(o=>s.ore.some(p=>p.x===o.x && p.z===o.z)) &&
       list(s.units,SQUAD_LIMIT,vehicle) && s.units.length>=(state.large?6:3) &&
       s.units.every((u,i)=>u.id===i+1) && list(s.foes,SQUAD_LIMIT,vehicle) && distinct(s.foes) &&
@@ -127,9 +130,11 @@ const duelView=(()=>{
     for(const row of foes){
       let e=enemies.find(unit=>unit.id===row.id);
       if(!e){
-        e=spawnEnemy(1,row.kind==='guardian'?'heavy':'standard',row);
+        const hull=kinds[row.kind].hull || row.kind;
+        e=spawnEnemy(1,hull==='guardian'?'heavy':'standard',row);
         e.id=row.id;e.modelType=row.kind;e.h=row.h;e.aimH=row.aimH;
-        e.scale=row.kind==='guardian'?1.1:row.kind==='scout'?.87:1;
+        fitRivalModel(e);
+        e.scale=hull==='guardian'?1.1:hull==='scout'?.87:1;
         e.mesh.scale.setScalar(e.scale);
         e.mesh.visible=true;
       }

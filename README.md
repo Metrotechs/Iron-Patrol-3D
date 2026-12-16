@@ -6,6 +6,30 @@ Lead a squad through **Operation Night Relay**, challenge a friend in **Online 1
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Vehicle designer
+
+Take a **Patrol** into the Factory, give it the **Sprint** drive and a **Beacon**, and you have a fast scout with 36 sight and 85 base HP. It costs 105 ore and takes 11 seconds to build before Assembly. Switch to **Bulwark** and **Mender** for a slower vehicle that recovers between fights.
+
+1. Build a **Factory** and a **Lab** in Strategy or Skirmish. A Plant can power both. The designer also works in Frontline and in private matches when both browsers have the update.
+2. Select **Factory → Designer**. Pick a hull, drive and kit. The preview shows your model, HP, speed relative to a Patrol, sight, ore cost and production time. Three hulls, three drive options and three kit options give 27 combinations, including the three stock vehicles.
+3. Try any combination. A padlock marks a part that needs research. Select **Lab →** to visit the right research page. Choose a project to spend ore. **Designer** takes you back to your draft. Scout and Guardian hulls use the existing vehicle research path.
+4. Select **+ Build** to place the order. **Production** shows the queue and lets you cancel an order. Later edits affect future orders only. In solo play, select the new unit and choose **Drive** to take control.
+
+**Save** keeps one favorite per hull in this browser. Choose the hull and tap **Load** to recall it. **Replace** updates that hull’s favorite. You still need to research the selected parts in each match. A saved design never transfers research, resources or vehicle upgrades. A stock-only private match starts if one player has the previous release. The campaign retains its original vehicles and research.
+
+### Lab modules
+
+Open **Lab → Modules**. The top row unlocks drives and the bottom row unlocks support kits. Follow each row from left to right. Select **Core** to return to Industry and Vehicles.
+
+| Part | Research | Added per vehicle | Effect |
+| --- | --- | --- | --- |
+| Sprint | 55 ore · 7 s | 15 ore · 1 s | 20% faster, 15 less HP |
+| Bulwark | 80 ore · 9 s | 25 ore · 2 s | 35 more HP, 15% slower |
+| Beacon | 60 ore · 7 s | 20 ore · 2 s | Extends sight by 9 |
+| Mender | 95 ore · 10 s | 35 ore · 3 s | Restores 2 HP per second after five seconds without damage |
+
+A two-character suffix identifies custom vehicles. The first character is the drive and the second is the kit. **0** means the standard option. **Scout SM** has Sprint and Mender. **Patrol 0B** has the standard drive and Beacon.
+
 ## Frontline · Large battles
 
 Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed and choose **Deploy**. For a private match, the host checks **Host Frontline** in **Online 1v1** before creating an invitation. Both players can check the size on the ready screen.
@@ -314,6 +338,7 @@ index.html      page shell + script loading order
 style.css       HUD / menu styling
 lobby.css       private match dialog
 groups.css      Frontline roster and control groups
+designer.css    Factory designer and Lab module controls
 campaign.css    mission controls and HUD
 mission-board.css  mission selection and briefing
 film.css        cinematic titles, subtitles and controls
@@ -345,6 +370,9 @@ js/
   rival-art.js       faction colors, wing insignia and animated HQ flag
   base-ui.js         construction controls, site previews and resource display
   industry.js        production queues, deployment and research effects
+  blueprints.js      fixed vehicle combinations, requirements, stats and prices
+  designer.js        draft, local favorites and Factory controls
+  design-art.js      three.js vehicle preview using the game renderer
   workshop.js        Factory and Lab panels
   builders.js        rig assignment, access checks and repairs
   strategy.js        base economy, power, structures and shared services
@@ -398,10 +426,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 18 results](tests/phase18-results.md) cover vehicle design, Lab modules, blueprint saves, rendering and private matches.
 
 The [Phase 17 results](tests/phase17-results.md) cover Frontline battles, control groups, private matches and WebGL rendering. Run `node tests/frontline-profile.cjs` on its own to measure 48 vehicles in combat.
 

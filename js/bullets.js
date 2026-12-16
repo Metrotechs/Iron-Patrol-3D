@@ -185,6 +185,7 @@ function damageEnemy(e,dmg){
 function damagePlayer(dmg,source,unit=player){
   if(!unit.alive || unit.graceT>0)return;
   if(unit===player)recordHit(source,dmg);
+  if(dmg>0)unit.damagedAt=state.time;
   unit.hp=Math.max(0,unit.hp-dmg);
   state.clean=false;
   unit.graceT=.35+.2*perkLevels.guard;

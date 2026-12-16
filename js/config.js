@@ -61,6 +61,7 @@ function readSave(key){
 function writeSave(key,value){
   try{
     localStorage.setItem(saveKey+key,JSON.stringify(value));
+    return true;
   }catch{
     for(const note of document.querySelectorAll('.storageWarning')) note.hidden=false;
   }

@@ -115,6 +115,7 @@ addEventListener('keydown',e=>{
     if(e.code==='Space'||e.code==='Enter') e.preventDefault();
     return;
   }
+  if(e.code==='Space' && e.target.closest?.('#baseDock button'))return;
   if(e.code==='KeyM') return toggleMute();
   if(state.mode==='perk'){
     const option=['Digit1','Digit2','Digit3','Escape'].indexOf(e.code);

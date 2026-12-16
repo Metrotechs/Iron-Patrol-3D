@@ -98,6 +98,20 @@ const fleet=(()=>{
   function write(batch,matrix){
     for(const m of batch)m.setMatrixAt(m.count++,matrix);
   }
+  // Keep one batch per attachment and side. Mixed designs still share the
+  // three base models and their transforms across the entire army.
+  function attachment(id,enemy,trim,matrix){
+    if(!id || id==='stock')return;
+    const key=enemy?'red-'+id:id;
+    let batch=models.get(key);
+    if(!batch){
+      const fit=parts();
+      trim(id,fit,enemy);
+      batch=fit.batch();
+      models.set(key,batch);
+    }
+    write(batch,matrix);
+  }
   function draw(unit,enemy,view,range){
     const mesh=unit.mesh;
     // Visibility is established by recon before this pass. Bosses have
@@ -117,7 +131,8 @@ const fleet=(()=>{
     bounds.radius=4*mesh.scale.x;
     if(!frustum.intersectsSphere(bounds))return;
 
-    const kind=enemy?unit.role:unit.modelType;
+    const spec=patrolModels[unit.modelType];
+    const kind=enemy?unit.role:spec.hull || unit.modelType;
     let parts=models.get(kind);
     if(!parts){
       parts=model(kind,enemy);
@@ -131,6 +146,10 @@ const fleet=(()=>{
     aim.multiplyMatrices(pose,turret.matrix);
     write(parts.body,pose);
     write(parts.top,aim);
+    if(spec?.hull){
+      attachment(spec.drive,enemy,driveTrim,pose);
+      attachment(spec.kit,enemy,kitTrim,aim);
+    }
     if(unit.extras)write(equipment(unit),aim);
     shade.setMatrixAt(shade.count++,mesh.matrix);
   }

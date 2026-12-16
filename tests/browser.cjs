@@ -14,8 +14,9 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function game(t, width = 1280) {
-  const page = await browser.newPage({viewport: {width, height: 720}});
+async function game(t, width = 1280, height = 720, touch = false) {
+  const page = await browser.newPage({viewport: {width, height},
+    hasTouch:touch, isMobile:touch, deviceScaleFactor:touch?2:1});
   const errors = [];
   page.setDefaultTimeout(20000);
   page.on('pageerror', e => errors.push(e.message));

@@ -22,6 +22,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <link rel="stylesheet" href="mission-board.css"/>
   <link rel="stylesheet" href="film.css"/>
   <link rel="stylesheet" href="groups.css"/>
+  <link rel="stylesheet" href="designer.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -83,8 +84,29 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <section id="workshop" aria-label="Facility orders" hidden>
     <div class="workHeader"><b id="workTitle"></b><span id="workStatus" role="status"></span><strong id="workOre"></strong></div>
     <div id="workOptions"></div>
+    <section id="designer" aria-label="Vehicle designer" hidden>
+      <div class="designGrid">
+        <div class="designPlate">
+          <canvas id="designPreview" aria-label="Vehicle preview"></canvas>
+          <div class="designStats">
+            <span>HP<b id="designHP"></b></span>
+            <span>Speed<b id="designSpeed"></b></span>
+            <span>Sight<b id="designSight"></b></span>
+          </div>
+        </div>
+        <div id="designChoices"></div>
+      </div>
+      <div class="designFooter">
+        <button id="saveDesign" type="button">Save</button>
+        <button id="loadDesign" type="button">Load</button>
+        <span id="designPrice"></span>
+        <button id="orderDesign" type="button">Build</button>
+      </div>
+    </section>
     <div id="workQueue" aria-label="Current orders"></div>
   </section>
+  <button id="workSwitch" type="button" hidden></button>
+  <button id="backToDesign" type="button" hidden>Designer</button>
   <div id="siteInfo" hidden></div>
   <button id="sendRig" type="button" hidden>Send rig</button>
   <button id="recycleSite" type="button" hidden>Recycle</button>
@@ -409,8 +431,11 @@ if(!window.THREE){
 <script src="js/rival-art.js"></script>
 <script src="js/builders.js"></script>
 <script src="js/strategy.js"></script>
+<script src="js/blueprints.js"></script>
 <script src="js/industry.js"></script>
+<script src="js/design-art.js"></script>
 <script src="js/rival.js"></script>
+<script src="js/designer.js"></script>
 <script src="js/workshop.js"></script>
 <script src="js/base-ui.js"></script>
 <script src="js/fleet.js"></script>

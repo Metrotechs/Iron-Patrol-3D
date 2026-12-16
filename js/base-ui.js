@@ -140,11 +140,11 @@ const baseUI=(()=>{
       cursor=null;refresh();
     }else close();
   }
-  function inspect(b){
+  function inspect(b,advanced=false){
     close();
     site=b;
     open();
-    if(industry.facility(b))workshop.show(b);
+    if(industry.facility(b))workshop.show(b,advanced);
     hint.classList.remove('blocked');
     hudText(hint,site===strategy.hq?'Defend HQ · Keep at least one tank alive':descriptions[b.type]);
   }
@@ -178,12 +178,12 @@ const baseUI=(()=>{
     if(dock.hidden || site)choose(strategy.buildings.some(b=>b.type==='extractor')?'plant':'extractor');
     else close();
   }
-  function visit(type){
+  function visit(type,advanced=false,preferred=null){
     if(!active())return;
     const facilities=strategy.buildings.filter(b=>b.type===type);
     if(!facilities.length){strategy.notify(type==='lab'?'Build a lab first':'Build a factory first');return;}
-    const next=facilities[(facilities.indexOf(site)+1)%facilities.length];
-    inspect(next);
+    const next=facilities.includes(preferred)?preferred:facilities[(facilities.indexOf(site)+1)%facilities.length];
+    inspect(next,advanced);
     centerCommand(next.x,next.z+8);
   }
   byId('showFactory').addEventListener('click',()=>visit('factory'));
@@ -416,5 +416,5 @@ const baseUI=(()=>{
   function hover(at){
     if(selected)cursor=at;
   }
-  return {sync,close,tap,key,map,hover,draw,get open(){return !dock.hidden;}};
+  return {sync,close,visit,tap,key,map,hover,draw,get open(){return !dock.hidden;}};
 })();

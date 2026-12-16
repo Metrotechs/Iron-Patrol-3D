@@ -39,6 +39,7 @@ function resetRun(commander=false,base=false,arena=null){
   rival.reset();
   fleet.reset();
   resetGroups();
+  designer.reset();
   state.large=base && (state.duel?online.room?.large===true:!campaign.active && frontlineChosen());
   SQUAD_LIMIT=state.large?FRONTLINE_LIMIT:STANDARD_LIMIT;
   document.body.classList.toggle('frontline',state.large);

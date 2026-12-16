@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const mount='/Iron-Patrol-3D/';
 
 test('a nested installation updates between runs and can launch offline',async t=>{
-  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','sw.js','manifest.webmanifest','lib/three.min.js',
+  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','designer.css','sw.js','manifest.webmanifest','lib/three.min.js',
     'LICENSE','NOTICE.txt',
     'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
     ...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]);
@@ -178,6 +178,14 @@ test('a nested installation updates between runs and can launch offline',async t
     industry.tick(strategy.buildings[1],9);
     return [industry.living(),industry.reserved(),window.__errors];
   }),[4,0,[]]);
+  await offline.tap('#workSwitch');
+  await offline.tap('[data-drive=sprint]');
+  await offline.tap('[data-kit=beacon]');
+  await offline.tap('#saveDesign');
+  assert.deepEqual(await offline.evaluate(()=>[
+    readSave('blueprints').patrol,document.getElementById('designHP').textContent,
+    document.getElementById('designSight').textContent,renderer.getContext().getError(),window.__errors
+  ]),['bp011','85','36',0,[]]);
   await offline.evaluate(()=>returnToMenu());
   await offline.tap('input[value=skirmish]+span');
   await offline.tap('#btnStart');

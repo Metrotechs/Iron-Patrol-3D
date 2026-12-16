@@ -491,6 +491,7 @@ function updateSquad(dt){
   }
   for(const unit of squad.units){
     if(!unit.alive)continue;
+    updateMender(unit,dt,state.time);
     for(const other of squad.units){
       if(other===unit || !other.alive)continue;
       if(unit!==driver && !unit.order && (other.order || other===driver))continue;
