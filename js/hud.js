@@ -247,6 +247,7 @@ function showPauseDetails(){
     return;
   }
   if(state.duel){
+    if(online.team)return teamHUD.pauseDetails();
     document.getElementById('pauseProgress').textContent='Online 1v1 · '+arenaName()+' · '+matchTime(state.time);
     document.getElementById('fullGear').textContent='COMMAND VIEW';
     document.getElementById('recentReward').textContent='Both players are paused';

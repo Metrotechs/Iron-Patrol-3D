@@ -23,6 +23,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <link rel="stylesheet" href="film.css"/>
   <link rel="stylesheet" href="groups.css"/>
   <link rel="stylesheet" href="designer.css"/>
+  <link rel="stylesheet" href="team.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -287,9 +288,9 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M3 2h2v20H3zM7 3h10l7 6-7 6H7z"/></svg>
         Campaign
       </button>
-      <button type="button" id="onlinePlay" aria-haspopup="dialog" title="Private two-player match">
+      <button type="button" id="onlinePlay" aria-haspopup="dialog" title="Private 1v1, co-op or 2v2">
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 4h8v6H2zM18 4h8v6h-8zM0 20v-5l3-3h6l3 3v5zm16 0v-5l3-3h6l3 3v5z"/></svg>
-        Online 1v1
+        Multiplayer
       </button>
     </div>
     </form>
@@ -446,7 +447,10 @@ if(!window.THREE){
 <script src="js/duel-sim.js"></script>
 <script src="js/duel-view.js"></script>
 <script src="js/lobby.js"></script>
+<script src="js/room-links.js"></script>
+<script src="js/team-ai.js"></script>
 <script src="js/online.js"></script>
+<script src="js/team-hud.js"></script>
 <script src="js/relay-art.js"></script>
 <script src="js/mission-film.js"></script>
 <script src="js/mission-board.js"></script>

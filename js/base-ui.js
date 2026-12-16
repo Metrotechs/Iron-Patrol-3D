@@ -202,7 +202,8 @@ const baseUI=(()=>{
   redwing.addEventListener('click',findRival);
   function key(e){
     if(!active() || e.ctrlKey || e.altKey || e.metaKey)return false;
-    if(e.code==='KeyB')toggle();
+    if(e.code==='Escape' && teamHUD.armed)clearCommandGesture();
+    else if(e.code==='KeyB')toggle();
     else if(e.code==='Home')home();
     else if(e.code==='End' && rival.active)findRival();
     else if(e.code==='KeyY')visit('factory');
@@ -251,7 +252,8 @@ const baseUI=(()=>{
     if(rival.active){
       hudText(clock,matchTime(Math.floor(state.time)));
       if(state.duel){
-        hudText(raid,online.ping===null?'1v1 · LIVE':'1v1 · '+online.ping+' ms');
+        const mode=online.team?teamHUD.label():'1v1';
+        hudText(raid,mode+' · '+(online.ping===null?'LIVE':online.ping+' ms'));
         raid.classList.toggle('warning',online.ping>260);
       }else{
         const inbound=rival.raids && rival.nextRaid>24;

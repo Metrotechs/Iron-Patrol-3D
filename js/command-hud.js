@@ -218,6 +218,7 @@ commandSwitch.addEventListener('click',toggleCommand);
 commandDock.addEventListener('click',()=>document.activeElement?.blur());
 exitPatrol.addEventListener('click',()=>{
   if(!state.paused || !squad.active)return;
+  if(state.duel && online.team)return teamHUD.vote();
   if(exitPatrol.dataset.confirm){
     if(state.duel)online.resign();
     else returnToMenu();
@@ -238,6 +239,7 @@ function commandKey(e){
   const unit=squad.units[Number(e.code.slice(5))-1];
   if(e.code==='KeyQ')toggleCommand();
   else if(!squad.command)return false;
+  else if(state.duel && online.team && e.code==='KeyV' && !baseUI.open)teamHUD.toggle();
   else if(state.large && groupControls.key(e))return true;
   else if(!state.large && e.code.startsWith('Digit') && unit?.alive)selectSquad([unit],e.shiftKey);
   else if(e.code==='KeyF')selectSquad(squad.units);
@@ -265,6 +267,7 @@ function syncCommandControls(){
     delete exitPatrol.dataset.confirm;
     hudText(exitPatrol,state.duel?'Resign':campaign.active?'Leave mission':'Leave patrol');
   }
+  if(state.duel)teamHUD.sync(shown);
   hudHidden(commandOverlay,!shown);
   hudHidden(commandDock,!shown);
   baseUI.sync(shown && squad.command);
@@ -282,6 +285,8 @@ function syncCommandControls(){
   }
 }
 function showOrderHint(){
+  if(state.duel && teamHUD.armed)return hudText(orderHint,touchMode?
+    'Tap field or map · Ping again to cancel':'Click field or map · Esc to cancel');
   const n=squad.selected.size;
   const name=strategy.active?patrolModels[player.modelType].name:'Unit';
   const label=n===1?name+' '+player.id:n+' selected';
@@ -333,6 +338,7 @@ function drawSquadMap(X,Z,scale){
     mm.beginPath();mm.arc(X(unit.pos.x),Z(unit.pos.z),2.7,0,TAU);mm.fill();
     mm.strokeStyle='#0a151b';mm.lineWidth=.9;mm.stroke();
   }
+  if(state.duel && online.team)teamHUD.draw(mm,X,Z);
   mm.restore();
 }
 function paintRoute(unit){
@@ -376,6 +382,7 @@ function paintUnit(unit){
     g.strokeStyle='#0a111bb5';g.lineWidth=5;g.stroke();
     g.strokeStyle=color;g.lineWidth=state.large?1.8:2.5;g.stroke();
   }
+  if(state.duel && teamHUD.selected(unit))teamHUD.diamond(g,cx+.78*radius,cy-.64*radius,radius<11?3:5);
   // Tuck labels against the lower rim of the tank's own ring so a rear
   // vehicle's tag never covers the row of vehicles in front of it.
   if(state.large && squad.command){
@@ -416,6 +423,7 @@ function updateCommandHUD(){
   for(const unit of squad.units){
     const {button,hp,meter}=unitCards[unit.id-1];
     if(unit.alive && (squad.command || unit!==player))paintUnit(unit);
+    if(state.duel)teamHUD.mark(button,teamHUD.selected(unit));
     if(button.hidden)continue;
     if(button.disabled===unit.alive)button.disabled=!unit.alive;
     const selected=String(squad.selected.has(unit));
@@ -423,4 +431,5 @@ function updateCommandHUD(){
     hudText(hp,unit.alive?Math.ceil(unit.hp):'OUT');
     hudMeter(meter,unit.hp/unit.maxHp);
   }
+  if(state.duel && online.team)teamHUD.draw(markers);
 }

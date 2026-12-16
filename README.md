@@ -1,6 +1,6 @@
 # Iron Patrol 3D
 
-Lead a squad through **Operation Night Relay**, challenge a friend in **Online 1v1**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
+Lead a squad through **Operation Night Relay**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
@@ -10,12 +10,12 @@ Lead a squad through **Operation Night Relay**, challenge a friend in **Online 1
 
 Take a **Patrol** into the Factory, give it the **Sprint** drive and a **Beacon**, and you have a fast scout with 36 sight and 85 base HP. It costs 105 ore and takes 11 seconds to build before Assembly. Switch to **Bulwark** and **Mender** for a slower vehicle that recovers between fights.
 
-1. Build a **Factory** and a **Lab** in Strategy or Skirmish. A Plant can power both. The designer also works in Frontline and in private matches when both browsers have the update.
+1. Build a **Factory** and a **Lab** in Strategy or Skirmish. A Plant can power both. The designer also works in Frontline and in private matches when all browsers have the update.
 2. Select **Factory → Designer**. Pick a hull, drive and kit. The preview shows your model, HP, speed relative to a Patrol, sight, ore cost and production time. Three hulls, three drive options and three kit options give 27 combinations, including the three stock vehicles.
 3. Try any combination. A padlock marks a part that needs research. Select **Lab →** to visit the right research page. Choose a project to spend ore. **Designer** takes you back to your draft. Scout and Guardian hulls use the existing vehicle research path.
 4. Select **+ Build** to place the order. **Production** shows the queue and lets you cancel an order. Later edits affect future orders only. In solo play, select the new unit and choose **Drive** to take control.
 
-**Save** keeps one favorite per hull in this browser. Choose the hull and tap **Load** to recall it. **Replace** updates that hull’s favorite. You still need to research the selected parts in each match. A saved design never transfers research, resources or vehicle upgrades. A stock-only private match starts if one player has the previous release. The campaign retains its original vehicles and research.
+**Save** keeps one favorite per hull in this browser. Choose the hull and tap **Load** to recall it. **Replace** updates that hull’s favorite. You still need to research the selected parts in each match. A saved design never transfers research, resources or vehicle upgrades. A 1v1 match with a compatible pre-designer version uses stock vehicles only. The campaign retains its original vehicles and research.
 
 ### Lab modules
 
@@ -32,7 +32,7 @@ A two-character suffix identifies custom vehicles. The first character is the dr
 
 ## Frontline · Large battles
 
-Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed and choose **Deploy**. For a private match, the host checks **Host Frontline** in **Online 1v1** before creating an invitation. Both players can check the size on the ready screen.
+Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed and choose **Deploy**. For a private match, the host checks **Host Frontline** in **Multiplayer** before creating an invitation. All players can check the size on the ready screen.
 
 | | Standard | Frontline |
 | --- | ---: | ---: |
@@ -74,25 +74,42 @@ The last train has gone quiet. Choose **Campaign** on the title screen and launc
 
 **Pick up where you left off.** Winning saves the mission unlock and your best completion time in this browser. Reopen Campaign to start the next mission or replay any unlocked one. Leaving mid-mission means starting that mission over. The campaign works offline after installation and keeps its progress separate from solo records and private matches.
 
-## Online 1v1
+## Multiplayer
 
-Challenge a friend to a private base-building match. Both players need a browser with WebRTC. On phones, turn the screen sideways. No account or game server is required.
+Open **Multiplayer** beside **Deploy**. Play in a browser with WebRTC and turn phones sideways. No account or game server is required.
 
-1. The host picks an arena and map seed on the title screen. Both players choose **Online 1v1** beside **Deploy** and select the same network option.
-2. The host chooses **Host match**, copies the invitation and sends it privately to the other player. Leave the lobby open. The invitation expires after five minutes.
-3. The other player chooses **Join match**, pastes the invitation, selects **Create reply** and sends the reply code back privately.
-4. The host pastes that reply and chooses **Connect**. Check the map and team positions, then both choose **Ready**.
+| Host mode | South | North |
+| --- | --- | --- |
+| **1v1** | Host | One guest |
+| **Co-op** | Host and a teammate | Redwing AI |
+| **2v2** | Host and the first guest | Second and third guests |
 
-**Win the match.** In a standard match you start with three tanks, 350 ore, four power and a nearby deposit. Your HQ is green on your screen. The host starts south and the guest starts north. Select **Rival** or press **End** to find the red HQ. Destroy it or eliminate the last opposing tank to win. If both sides fall together, the match is a draw.
+### Start a private match
 
-Use the overhead command controls, formations, factory and research below. Two construction jobs can progress at once and extra sites wait their turn. Either player can pause or resume. Choose **Resign** twice from pause to concede. After a result both players can select **Rematch** to start fresh on the same map. A lost connection ends an unfinished match without a winner. Make a fresh invite to reconnect.
+1. The host picks an arena and map seed on the title screen. Everyone opens **Multiplayer** and selects the same network option.
+2. The host picks a mode, optionally checks **Host Frontline**, then chooses **Host match**. Send the invitation privately. Keep the lobby open. Each invitation lasts five minutes.
+3. The guest chooses **Join match**, pastes the invitation, selects **Create reply** and sends the reply code back privately. The invitation sets the guest’s mode and team.
+4. The host pastes the reply and selects **Connect**. In 2v2, invite your teammate first. Use each new invitation for one of the two opponents in turn. Each guest connects directly to the host.
+5. Once everyone has joined, check the roster and map, then choose **Ready**. The battle begins when everyone is ready.
 
-**Privacy and connections.** Share codes only with someone you trust. Codes can contain network addresses, and players may see each other’s IP address. The host browser runs the simulation and sends each player’s view. Online results stay separate from solo records. There is no public matchmaking, anti-cheat service or mid-match rejoin.
+**Win the match.** In Standard each side starts with three tanks, 350 ore, four power and a nearby deposit. Your HQ is green. Press **End** or tap the enemy HQ shortcut to find the red HQ. Destroy it or eliminate the last opposing tank to win. If both sides fall together, the match is a draw.
+
+### Share command
+
+In Co-op and 2v2 you share one base, squad, budget, production queues, research and field of view. Each partner has a separate camera, selection and Frontline control groups. You start with different units selected. Either partner can order any friendly unit, so watch the cyan diamonds that mark your teammate’s picks. The latest valid order takes precedence. Two construction jobs can progress at once and extra sites wait their turn.
+
+Tap **Ping** or press **V**, then point out a location on the battlefield or minimap. Only your team sees the marker. Try having one player build the base while the other scouts. In Co-op, Redwing builds a base, researches upgrades and sends out raiding parties using the same resources and scouting rules.
+
+Anyone can pause or resume. In 1v1 choose **Resign** twice to concede. In team modes both partners must confirm **Vote to resign** during the same pause. You can withdraw a vote and resuming clears all votes. Everyone must choose **Rematch** to play again on the same map. **Leave match** or a broken connection ends an unfinished match for everyone without a winner. Create new invitations to reconnect.
+
+### Connections and privacy
+
+Share codes only with people you trust. Codes can contain network addresses, and connected peers may see each other’s IP address. The host runs the simulation and sends each guest their side’s view. Private matches keep separate results from solo play. There is no public matchmaking, anti-cheat service or mid-match rejoin.
 
 - **Local network only** skips external connection discovery. Use it on the same home network with peer access enabled.
-- **Internet** uses Google STUN to discover connection addresses. Match data goes directly between the two browsers. Some routers, mobile carriers and guest Wi-Fi networks block direct connections. There is no relay fallback. If a connection fails, try a new invitation or switch networks.
+- **Internet** uses Google STUN to discover connection addresses. Some routers, mobile carriers and guest Wi-Fi networks block direct connections. There is no relay fallback. If a connection fails, try a new invitation or switch networks.
 
-Keep both game tabs open and in front during play. If one device still shows an older version, close every game tab and reopen the game while connected.
+Keep the game in the foreground on each device. Team modes require the updated game on every device. If an older version appears, close every game tab and reopen the game while connected.
 
 ## Skirmish mode
 
@@ -155,7 +172,7 @@ Orders cost ore up front. Select a queue entry to cancel it and recover the unus
 
 ## Commander mode
 
-Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. **Deploy** starts one of the four standalone solo modes. **Campaign** opens the story missions. **Online 1v1** starts a private match. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
+Choose **Commander** on the deployment screen to lead a squad of three tanks. **Classic** starts a single-tank survival run. **Deploy** starts one of the four standalone solo modes. **Campaign** opens the story missions. **Multiplayer** opens private matches. Commander, Strategy and Skirmish expand all three maps from 110 × 110 to 164 × 164 game units, with more than twice the area to explore. Follow the outer loop at Depot 07, cross the extra tracks at Switchyard 12 or scout the perimeter of a Random field.
 
 Select a tank or group, then point to open ground. The selected tanks move there and defend themselves. Choose **Drive** to take over the numbered tank and use its full loadout. Its teammates keep following their orders. Choose **Command** to return to the overhead view.
 
@@ -337,6 +354,7 @@ Every three waves after that, choose one upgrade. The offers alternate between t
 index.html      page shell + script loading order
 style.css       HUD / menu styling
 lobby.css       private match dialog
+team.css        partner selections, pings and team pause controls
 groups.css      Frontline roster and control groups
 designer.css    Factory designer and Lab module controls
 campaign.css    mission controls and HUD
@@ -363,8 +381,11 @@ js/
   relay-art.js       animated relay stations and capture indicators
   lobby.js           host, join, code exchange and ready screens
   peer-link.js       WebRTC setup and direct data channel
-  online.js          match lifecycle, player orders and shared pause
-  duel-sim.js        host simulation and per-player snapshots
+  room-links.js      direct host connections and per-guest heartbeats
+  online.js          match lifecycle, team orders, shared pause and votes
+  team-ai.js         Redwing co-op economy and unit orders
+  team-hud.js        partner selections, team pings and voting controls
+  duel-sim.js        host simulation and per-side snapshots
   duel-view.js       match rendering and squad interpolation
   rival.js           Redwing economy, construction, guards, raids and expansion
   rival-art.js       faction colors, wing insignia and animated HQ flag
@@ -426,10 +447,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 19 results](tests/phase19-results.md) cover Co-op, 2v2, team controls, invitations, four-player WebRTC matches and offline updates.
 
 The [Phase 18 results](tests/phase18-results.md) cover vehicle design, Lab modules, blueprint saves, rendering and private matches.
 
@@ -479,7 +502,7 @@ The profiler prints one JSON line per wave. `last` is seconds with a single oppo
 
 - three.js r149 (vendored in `lib/`), WebGL
 - Bundled assets and scripts run without a build step
-- WebRTC data channels for two players, with optional Google STUN for Internet connections
+- WebRTC data channels for two or four players, with optional Google STUN for Internet connections
 - Procedural tank models, particles, WebAudio synth SFX, canvas HUD + minimap
 
 ## Built With

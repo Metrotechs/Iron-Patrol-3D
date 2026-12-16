@@ -1,7 +1,7 @@
 'use strict';
 // Two people exchange one offer and one answer. Only data-channel fields
 // travel in a code. No remote SDP, server URLs, audio or video are accepted.
-const peerLink=(()=>{
+function createPeerLink(){
   const MAX_CODE=4096,MAX_MESSAGE=48*1024,MAX_BUFFER=256*1024;
   const bytes=new TextEncoder();
   const api={host,join,accept,send,close,onOpen:null,onMessage:null,onClose:null,
@@ -201,4 +201,7 @@ const peerLink=(()=>{
     if(!api.open)timeout(link,30000,'The connection timed out. Try a new code or another network.');
   }
   return api;
-})();
+}
+// The guest and the first invitation use the original channel. Additional
+// host seats get isolated offer, answer, connection and timeout state.
+const peerLink=createPeerLink();

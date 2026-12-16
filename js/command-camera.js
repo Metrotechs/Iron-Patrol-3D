@@ -124,7 +124,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     const hold=e.pointerType==='touch';
     press={id:e.pointerId,x:e.clientX,y:e.clientY,hold,time:e.timeStamp,right:e.button===2,drag:false};
     map.setPointerCapture(e.pointerId);
-    if(hold && squad.selected.size)map.classList.add('targeting');
+    if(hold && squad.selected.size && !teamHUD.armed)map.classList.add('targeting');
   });
   map.addEventListener('pointermove',e=>{
     if(press?.id!==e.pointerId || !enabled())return;
@@ -141,6 +141,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     if(!enabled() || drag)return;
     const point=mapPosition(e);
     if(!point)return;
+    if(teamHUD.armed)return teamHUD.send(point);
     if(!baseUI.open && (right || (hold && e.timeStamp-time>=420)))orderSquad(point.x,point.z);
     else centerCommand(point.x,point.z);
   });
@@ -148,6 +149,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     map.addEventListener(type,e=>{if(press?.id===e.pointerId)cancelMapPress();});
   }
   function clearCommandGesture(){
+    if(state.duel && teamHUD.armed)teamHUD.disarm();
     cancelMapPress();
     for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
     pointers.clear();
@@ -180,7 +182,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
       const d0=Math.max(12,Math.hypot(p.x-q.x,p.y-q.y));
       const d1=Math.max(12,Math.hypot(x-q.x,y-q.y));
       pan((p.x+q.x)/2,(p.y+q.y)/2,(x+q.x)/2,(y+q.y)/2,goal.height*d0/d1);
-    }else if(p.touch || p.button===1 || baseUI.open){
+    }else if(p.touch || p.button===1 || baseUI.open || teamHUD.armed){
       pan(p.x,p.y,x,y,goal.height);
     }else if(p.button===0){
       box.hidden=false;
@@ -204,8 +206,12 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     pointers.delete(e.pointerId);
     box.hidden=true;
     if(p.drag){
-      if(!p.touch && p.button===0 && !baseUI.open)selectBox(p);
+      if(!p.touch && p.button===0 && !baseUI.open && !teamHUD.armed)selectBox(p);
       return;
+    }
+    if(teamHUD.armed && (p.button===0 || p.button===2)){
+      lastTap=null;
+      return teamHUD.send(commandGround(e.clientX,e.clientY));
     }
     if(strategy.active && (baseUI.open || !p.unit) &&
        baseUI.tap(commandGround(e.clientX,e.clientY),p.touch,p.button)){

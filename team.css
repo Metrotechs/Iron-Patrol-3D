@@ -1,0 +1,34 @@
+/* The signal control occupies Drive's slot in shared command. */
+#commandDock #teamPing{
+  min-width:44px;gap:4px;padding-inline:6px;color:#69f7ff;background:#102d36;
+  border-color:#69f7ff99;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)
+}
+#commandDock #teamPing svg{width:19px;height:19px;fill:none;color:inherit;stroke:currentColor;stroke-width:2}
+#commandDock #teamPing[aria-pressed=true]{background:#69f7ff;color:#071b21}
+body.pinging #minimap,body.pinging #orderHint{border-color:#69f7ff}
+body.pinging :is(#mapGuide,#orderHint){color:#69f7ff}
+#squadRoster button.partner:after{
+  content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;transform:rotate(45deg);
+  background:#69f7ff;box-shadow:0 0 0 1.5px #061d27
+}
+#pausedTag .teamPause #recentReward{color:#69f7ff}
+#teamLeave{
+  margin-left:12px;padding:0 10px;min-height:44px;font:700 14px var(--mono);text-transform:uppercase;
+  border:1px solid var(--line);color:#ffad91
+}
+#teamLeave[data-confirm]{border-color:currentColor;background:#462721}
+@media(max-width:860px),(max-height:500px){
+  body #commandDock #teamPing{flex-direction:column;padding:1px 4px;gap:1px;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:650px), (orientation:landscape) and (max-width:1000px){
+  body.touch.squadRun #pausedTag .teamPause #resume{
+    grid-area:resume;justify-self:start;width:30%;margin:0;padding-inline:2px;font-size:13px;letter-spacing:0
+  }
+  body.touch #pausedTag .teamPause :is(#exitPatrol,#teamLeave){
+    grid-area:resume;justify-self:center;margin:0;width:35%;padding:1px 3px;font-size:12px;white-space:normal
+  }
+  body.touch #pausedTag .teamPause #teamLeave{justify-self:end;width:30%}
+}
+@media(orientation:landscape) and (max-width:630px){
+  body.touch #pausedTag .teamPause :is(#exitPatrol,#teamLeave){font-size:11px}
+}
