@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const mount='/Iron-Patrol-3D/';
 
 test('a nested installation updates between runs and can launch offline',async t=>{
-  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','sw.js','manifest.webmanifest','lib/three.min.js',
+  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','sw.js','manifest.webmanifest','lib/three.min.js',
     'LICENSE','NOTICE.txt',
     'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
     ...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]);
@@ -187,6 +187,15 @@ test('a nested installation updates between runs and can launch offline',async t
     rival.active,rival.hq.known,orderAssault(rival.hq),squad.units.every(u=>u.assault===rival.hq),
     waveDelayT,state.spawnQueue,window.__errors
   ]),[true,true,true,true,0,0,[]]);
+  await offline.evaluate(()=>returnToMenu());
+  await offline.tap('#frontline');
+  await offline.tap('#btnStart');
+  await offline.tap('#showGroups');
+  await offline.tap('#group1');
+  assert.deepEqual(await offline.evaluate(()=>[
+    state.large,ARENA,SQUAD_LIMIT,industry.living(),document.querySelector('#group1 span').textContent,
+    !!scene.getObjectByName('Distant vehicles'),window.__errors
+  ]),[true,112,24,6,'×6',true,[]]);
   await offline.evaluate(()=>returnToMenu());
   await offline.tap('#campaignPlay');
   await offline.tap('#launchMission');

@@ -1,6 +1,10 @@
 'use strict';
 // Everything spent or produced belongs to this run. A small income from HQ
 // allows recovery even after the last extractor is lost.
+function hqRate(){return state.large?2:1;}
+function extractorRate(refined=false){
+  return (state.large?3:2)*(refined?3:2);
+}
 const strategy=(()=>{
   const plans={
     hq:       {name:'HQ',       size:8,h:6, cost:0,  power: 4,hp:540,seconds:0},
@@ -27,12 +31,12 @@ const strategy=(()=>{
     }
     industry.reset();
     buildings.length=ore.length=0;
-    Object.assign(api,{active,hq:null,credits:350,capacity:0,demand:0,income:0,notice:'',noticeUntil:0});
+    Object.assign(api,{active,hq:null,credits:state.large?700:350,capacity:0,demand:0,income:0,notice:'',noticeUntil:0});
     api.revision++;
     document.body.classList.toggle('strategy',active);
   }
   function grid(){
-    let available=0,demand=0,income=1;
+    let available=0,demand=0,income=hqRate();
     for(const b of buildings){
       if(b.progress<1)continue;
       available+=Math.max(0,plans[b.type].power);
@@ -46,7 +50,7 @@ const strategy=(()=>{
       b.powered=b.progress===1 && available>=use;
       if(b.powered){
         available-=use;
-        if(b.type==='extractor')income+=industry.has('refining')?6:4;
+        if(b.type==='extractor')income+=extractorRate(industry.has('refining'));
       }
     }
     api.income=income;
@@ -71,16 +75,22 @@ const strategy=(()=>{
     return b;
   }
   function deploy(){
-    api.hq=create('hq',0,12);
+    const south=state.large && skirmishChosen();
+    api.hq=create('hq',0,south?94:12);
     // The first deposit is in the starting lane. Other deposits are anchored
     // in different sectors, with a deterministic search around blocked sites.
     const sites=[[0,-12],[14,16],[-32,32],[36,-34],[-52,-46],[52,52],[-10,62],[8,-62]];
+    if(state.large){
+      if(south)sites.unshift([-8,96]);
+      else sites.push([-8,96]);
+      sites.push([8,-96],[-90,0],[90,0],[-48,92],[48,-92],[48,92],[-48,-92],[-90,-40],[90,40]);
+    }
     for(const [cx,cz] of sites){
       search:for(let r=0;r<=18;r+=2){
         for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2){
           if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;
           const x=cx+i,z=cz+j;
-          if(!openPoint(x,z,3.2) || ore.some(o=>Math.hypot(o.x-x,o.z-z)<12))continue;
+          if((state.large && Math.max(Math.abs(x),Math.abs(z))>ARENA-8) || !openPoint(x,z,3.2) || ore.some(o=>Math.hypot(o.x-x,o.z-z)<12))continue;
           const mesh=baseArt.create('ore');
           mesh.position.set(x,0,z);
           mesh.visible=false;
@@ -93,7 +103,7 @@ const strategy=(()=>{
     }
     builders.deploy();
     baseUI.sync(true);
-    centerCommand(0,5,touchMode?49:47);
+    centerCommand(0,api.hq.z-7,state.large?55:touchMode?49:47);
     updateCommandCamera(0,true);
     update(0);
   }

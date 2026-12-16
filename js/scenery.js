@@ -350,6 +350,21 @@ function industrialDetail(){
   for(const o of obstacles){
     if(!['building','freight','rock'].includes(o.kind))continue;
     const {x,z,h,hw,hd}=o;
+    if(o.grove){
+      // A stand of wind-bent pines and low boulders occupies a single
+      // marked patch of cover, sharing the perimeter tree and stone draws.
+      for(let i=0;i<7;i++){
+        const angle=i*2.4,dx=x+Math.cos(angle)*1.8,dz=z+Math.sin(angle)*2.55;
+        const height=2.2+rand()*2;
+        concrete.push([dx,.47,dz,1.65,1.08,1.74,.24,angle,.1]);
+        girder.push([dx,height*.27,dz,.25,height*.54,.25]);
+        for(let level=0;level<3;level++){
+          const w=height*(.31-level*.07);
+          foliage.push([dx,height*(.45+.2*level),dz,w,height*.49,w*.96,0,angle+level]);
+        }
+      }
+      continue;
+    }
     if(o.sector){
       // Outer cover uses one tinted batch and the same steel, lamp and trim
       // batches as the central structures. Its contact shadow is baked in.
@@ -384,6 +399,19 @@ function industrialDetail(){
           concrete.push([bx,h+.31,bz,2.08,.35,2.08]);
           for(let i=-3;i<=3;i++)girder.push([bx+i*.25,h+.5,bz,.12,.05,1.8]);
         }
+      }
+      if(o.tower){
+        // A glazed observation cabin, roof stripes and lit mast give each
+        // supply yard a silhouette at both driving and command heights.
+        panel(x,h+.86,z,4.3,1.5,3.6,0x20313d);
+        panel(x,h+1.71,z,4.9,.18,4.2,0x536871);
+        for(const edge of [-1,1]){
+          glass.push([x+edge*2.16,h+1.12,z,.07,.56,3.1]);
+          glass.push([x,h+1.12,z+edge*1.81,3.75,.56,.07]);
+          yellow.push([x,h+1.83,z+edge*.54,3.4,.06,.36,0,.26]);
+        }
+        girder.push([x+1.9,h+2.92,z,.12,2.4,.12]);
+        glass.push([x+1.9,h+4.14,z,.32,.31,.32]);
       }
       lamp(x-side*(hw-.25),h+.91,z+end*(hd-.5),-side);
       continue;
@@ -447,7 +475,7 @@ function industrialDetail(){
       }
     }
   }
-  for(let i=0;i<320;i++){
+  for(let i=0;i<(state.large?680:320);i++){
     const x=rand()*(2*ARENA-4)-(ARENA-2),z=rand()*(2*ARENA-4)-(ARENA-2);
     if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS &&
       (state.arena==='yard' || isPaved(x,z)))continue;

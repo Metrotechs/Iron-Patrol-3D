@@ -11,7 +11,7 @@ const baseUI=(()=>{
   const redwing=byId('findRival'),rivalHP=byId('rivalHP'),rivalMeter=byId('rivalMeter');
   const progress=byId('matchProgress'),clock=byId('matchClock'),raid=byId('raidStatus');
   const descriptions={
-    extractor:'+4 ore/s · Choose a cyan deposit',
+    get extractor(){return '+'+extractorRate(industry.has('refining'))+' ore/s · Choose a cyan deposit';},
     plant:'+8 power for your base',
     factory:'Select after building to produce tanks',
     lab:'Select after building to research upgrades',
@@ -29,11 +29,15 @@ const baseUI=(()=>{
     wall:'M1 4h6v7H1zm8 0h11v7H9zM4 13h11v7H4zm13 0h6v7h-6z'
   };
   const buttons=[];
-  for(const [type,desc] of Object.entries(descriptions)){
+  function planTitle(type){
+    const spec=strategy.plans[type];
+    return descriptions[type]+' · '+spec.cost+' ore'+(spec.power<0?' · '+(-spec.power)+' power':'');
+  }
+  for(const type of Object.keys(descriptions)){
     const spec=strategy.plans[type],button=document.createElement('button');
     button.type='button';
     button.dataset.plan=type;
-    button.title=desc+' · '+spec.cost+' ore'+(spec.power<0?' · '+(-spec.power)+' power':'');
+    button.title=planTitle(type);
     const energy=spec.power?'<i>ϟ '+(spec.power>0?'+':'')+spec.power+'</i>':'';
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[type]+'"/></svg>'+
       '<b>'+spec.name+'</b><small>◆ '+spec.cost+energy+'</small>';
@@ -121,7 +125,7 @@ const baseUI=(()=>{
     place.disabled=!preview || !!reason;
     hint.classList.toggle('blocked',!!reason);
     const desc=selected==='plant' && industry.has('grid')?'+12 power for your base':
-      selected==='extractor' && industry.has('refining')?'+6 ore/s · Choose a cyan deposit':descriptions[selected];
+      descriptions[selected];
     const need=strategy.plans[selected].power+strategy.capacity-strategy.demand<0;
     const note=need?' · Needs power':'';
     hudText(hint,reason || (!preview && touchMode?'Tap ground · ':'')+desc+note);
@@ -265,7 +269,7 @@ const baseUI=(()=>{
     const busy=builders.units.filter(u=>u.job).length;
     const notice=strategy.noticeUntil>state.time?strategy.notice:outage?'Low power · Add plant':
       jobs?(state.duel?'Building · '+Math.min(2,jobs)+' of '+jobs:'Rigs '+busy+'/2 · '+jobs+' to build'):busy?'Repairing base':
-      strategy.income===1?'Build on cyan ore':'Base online';
+      strategy.income===hqRate()?'Build on cyan ore':'Base online';
     hudText(status,notice);
     if(site){
       if(!site.alive){close();return;}
@@ -279,7 +283,14 @@ const baseUI=(()=>{
       }
     }
     if(selected){
-      for(const b of buttons)b.classList.toggle('short',strategy.credits<strategy.plans[b.dataset.plan].cost);
+      for(const b of buttons){
+        const type=b.dataset.plan;
+        if(type==='extractor'){
+          const title=planTitle(type);
+          if(b.title!==title)b.title=title;
+        }
+        b.classList.toggle('short',strategy.credits<strategy.plans[type].cost);
+      }
       refresh();
     }
   }

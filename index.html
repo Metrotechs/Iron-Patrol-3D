@@ -21,6 +21,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <link rel="stylesheet" href="campaign.css"/>
   <link rel="stylesheet" href="mission-board.css"/>
   <link rel="stylesheet" href="film.css"/>
+  <link rel="stylesheet" href="groups.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -240,6 +241,10 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
       <label><input type="radio" name="arena" value="random"><span>Random field</span></label>
     </fieldset>
     <div class="seedRow">
+      <label class="frontlineOption" title="Expand to 224 × 224, start with six tanks and field up to 24">
+        <input type="checkbox" id="frontline" aria-label="Frontline · Large map and up to 24 tanks">
+        <span>Frontline <b>24</b></span>
+      </label>
       <label for="mapSeed">Map seed</label>
       <input id="mapSeed" type="text" required maxlength="8" pattern="[0-9a-fA-F]{8}" autocomplete="off" spellcheck="false" title="Enter 8 characters using 0–9 and A–F">
       <button type="button" id="shuffle">New map <span aria-hidden="true">⟳</span></button>
@@ -408,6 +413,7 @@ if(!window.THREE){
 <script src="js/rival.js"></script>
 <script src="js/workshop.js"></script>
 <script src="js/base-ui.js"></script>
+<script src="js/fleet.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>

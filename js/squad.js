@@ -24,12 +24,20 @@ function resetSquad(){
 function deploySquad(){
   squad.active=squad.command=true;
   squad.formation='line';
-  for(const side of [-1,1]){
-    const unit=createPatrolUnit(squad.units.length+1,side*4.4,-2.5);
-    if(!openPoint(unit.pos.x,unit.pos.z,TANK_R))unit.pos.set(side*3.4,0,0);
+  const south=state.large && skirmishChosen();
+  const slots=state.large?[[0,0],[-5,0],[5,0],[0,-5],[-5,-5],[5,-5]]:
+    [[0,0],[-4.4,-2.5],[4.4,-2.5]];
+  for(const [x,z] of slots.slice(1)){
+    const unit=createPatrolUnit(squad.units.length+1,x,z);
+    if(!state.large && !openPoint(x,z,TANK_R))unit.pos.set(Math.sign(x)*3.4,0,0);
     spawnPlayer(unit);
     unit.graceT=1;
     squad.units.push(unit);
+  }
+  if(south)for(const unit of squad.units){
+    unit.pos.z+=86;
+    unit.mesh.position.copy(unit.pos);
+    unit.mesh.rotation.y=unit.h=unit.aimH=Math.PI;
   }
   selectSquad(squad.units);
   setControlMode(true);
@@ -146,26 +154,48 @@ function setFormation(name){
   syncCommandControls();
 }
 
-// Specify each position relative to the direction of travel. Resolve all
-// slots together where possible, so a click beside a wall keeps the shape.
+// Keep the footprint compact for large selections. Additional ranks of
+// six trail the lead rank, or form parallel files in column formation.
+function formationOffset(i,n,name){
+  const ranks=Math.ceil(n/6),rank=Math.floor(i/6);
+  const width=Math.min(6,n-rank*6),file=i%6-(width-1)/2;
+  const row=(ranks-1)/2-rank;
+  if(name==='column')return {side:row*4.4,forward:file*3.9};
+  if(name==='wedge'){
+    if(n===2)return {side:file*3.9*.78,forward:file*3.9*.78};
+    // Use the same V for a short final rank, keeping the center clear.
+    const lead=n<=6?Math.floor(n*n/4)/n:1.5;
+    return {side:file*3.9,forward:row*5.6+(lead-Math.abs(file))*3.6};
+  }
+  return {side:file*3.9,forward:row*4.4};
+}
+
+// Translate the entire rank inside the perimeter before looking for spaces
+// around cover. A click in a corner can put half a column outside the map.
+function formationPattern(n,x,z,heading,shape){
+  const sx=Math.sin(heading),sz=Math.cos(heading);
+  const slots=Array.from({length:n},(_,i)=>{
+    const {side,forward}=formationOffset(i,n,shape);
+    return {x:x+side*sz+forward*sx,z:z-side*sx+forward*sz};
+  });
+  if(state.large){
+    const edge=ARENA-TANK_R-.1;
+    for(const axis of ['x','z']){
+      const values=slots.map(p=>p[axis]);
+      const shift=clamp(0,-edge-Math.min(...values),edge-Math.max(...values));
+      for(const p of slots)p[axis]+=shift;
+    }
+  }
+  return slots;
+}
+
+// Resolve all slots together to preserve the formation beside a wall.
 function formationSlots(units,x,z){
   const n=units.length;
   const dx=x-units.reduce((s,u)=>s+u.pos.x,0)/n;
   const dz=z-units.reduce((s,u)=>s+u.pos.z,0)/n;
   const heading=Math.hypot(dx,dz)>.1?Math.atan2(dx,dz):units[0].h;
-  const sx=Math.sin(heading),sz=Math.cos(heading);
-  const slots=units.map((_,i)=>{
-    const offset=(i-(n-1)/2)*3.9;
-    let side=offset,forward=0;
-    if(squad.formation==='column'){
-      side=0;forward=offset;
-    }else if(squad.formation==='wedge'){
-      // Center the V on the destination, with two leaders for even sizes.
-      if(n>=3)forward=(Math.floor(n*n/4)/n-Math.abs(i-(n-1)/2))*3.6;
-      if(n===2){side=offset*.78;forward=side;}
-    }
-    return {x:x+side*sz+forward*sx,z:z-side*sx+forward*sz};
-  });
+  const slots=formationPattern(n,x,z,heading,squad.formation);
   const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.order || u.pos);
   const fits=p=>openPoint(p.x,p.z,TANK_R+.055) &&
     occupied.every(o=>Math.hypot(o.x-p.x,o.z-p.z)>3.25);
@@ -193,30 +223,46 @@ function formationSlots(units,x,z){
   return result;
 }
 
-// For up to six units try all assignments. Minimizing squared travel
-// distances avoids needless crossings and leaves the closest stops to the rear.
+// Minimum-cost assignment in O(n³) using the Hungarian algorithm.
+// Row and column zero are the sentinel for each new augmenting path.
+// The same squared-distance cost discourages crossing both in solo and 1v1.
 function assignSlots(units,slots){
-  let cost=Infinity,best;
-  const picked=[];
-  function assign(sum){
-    if(sum>=cost)return;
-    if(picked.length===units.length){
-      cost=sum;
-      best=picked.slice();
-      return;
-    }
-    const p=units[picked.length].pos;
-    for(const q of slots){
-      if(picked.includes(q))continue;
-      picked.push(q);
-      assign(sum+(q.x-p.x)**2+(q.z-p.z)**2);
-      picked.pop();
-    }
+  const n=units.length,match=new Int32Array(n+1),prev=new Int32Array(n+1);
+  const u=new Float64Array(n+1),v=new Float64Array(n+1);
+  const used=new Uint8Array(n+1),slack=new Float64Array(n+1);
+  for(let i=1;i<=n;i++){
+    match[0]=i;
+    let j=0;
+    used.fill(0);
+    slack.fill(Infinity);
+    do{
+      used[j]=1;
+      const row=match[j],tank=units[row-1],p=tank.pos || tank;
+      let delta=Infinity,next=0;
+      for(let k=1;k<=n;k++){
+        if(used[k])continue;
+        const q=slots[k-1];
+        const cost=(q.x-p.x)**2+(q.z-p.z)**2-u[row]-v[k];
+        if(cost<slack[k]){slack[k]=cost;prev[k]=j;}
+        if(slack[k]<delta){delta=slack[k];next=k;}
+      }
+      for(let k=0;k<=n;k++){
+        if(used[k]){u[match[k]]+=delta;v[k]-=delta;}
+        else slack[k]-=delta;
+      }
+      j=next;
+    }while(match[j]);
+    do{
+      match[j]=match[prev[j]];
+      j=prev[j];
+    }while(j);
   }
-  assign(0);
-  return best;
+  const goals=new Array(n);
+  for(let j=1;j<=n;j++)goals[match[j]-1]=slots[j-1];
+  return goals;
 }
 function orderSquad(x,z){
+  if(!Number.isFinite(x) || !Number.isFinite(z))return false;
   if(!squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return;
   if(rival.active){
     const site=rival.buildings.find(b=>b.known && Math.abs(b.x-x)<=b.hw && Math.abs(b.z-z)<=b.hd);
@@ -240,8 +286,9 @@ function orderAssault(site){
   const centerX=units.reduce((sum,u)=>sum+u.pos.x,0)/units.length;
   const centerZ=units.reduce((sum,u)=>sum+u.pos.z,0)/units.length;
   const bearing=Math.atan2(centerX-site.x,centerZ-site.z);
-  for(let i=0;i<32;i++){
-    const angle=bearing+Math.ceil(i/2)*(i%2?1:-1)*TAU/32;
+  const samples=state.large?64:32;
+  for(let i=0;i<samples;i++){
+    const angle=bearing+Math.ceil(i/2)*(i%2?1:-1)*TAU/samples;
     for(const r of [15,11,19,7]){
       const x=site.x+Math.sin(angle)*r,z=site.z+Math.cos(angle)*r;
       if(!openPoint(x,z,TANK_R+.1) || occupied.some(p=>Math.hypot(p.x-x,p.z-z)<3.6) ||

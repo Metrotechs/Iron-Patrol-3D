@@ -6,7 +6,9 @@
 const touchMode=matchMedia('(pointer: coarse)').matches ||
   (navigator.maxTouchPoints>0 && !matchMedia('(pointer: fine)').matches);
 document.body.classList.toggle('touch',touchMode);
-const CLASSIC_RADIUS=55, COMMANDER_RADIUS=82;
+const CLASSIC_RADIUS=55, COMMANDER_RADIUS=82, FRONTLINE_RADIUS=112;
+const STANDARD_LIMIT=6, FRONTLINE_LIMIT=24;
+let SQUAD_LIMIT=STANDARD_LIMIT;
 let ARENA=CLASSIC_RADIUS; // world half-size, chosen before building each map
 const TANK_R = 1.35;           // collision radius
 const mixChannels=['music','effects','engine','ambience'];
@@ -17,6 +19,7 @@ const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field'};
 const state = {
   mode: 'menu',                // menu | film | play | perk | dying | over
   duel:false,
+  large:false,
   arena: 'depot',
   perk: null,
   reserve: false,
@@ -89,11 +92,11 @@ function restorePreferences(){
 function saveSettings(){
   writeSave('settings',{...settings,muted:AU.muted});
 }
-function resultKey(arena,command){
-  return (command==='skirmish'?'skirmish.best.':command==='strategy'?'strategy.best.':command?'command.best.':'best.')+arena;
+function resultKey(arena,command,large=false){
+  return (large?'frontline.':'')+(command==='skirmish'?'skirmish.best.':command==='strategy'?'strategy.best.':command?'command.best.':'best.')+arena;
 }
-function readBest(arena,command=false){
-  const record=readSave(resultKey(arena,command));
+function readBest(arena,command=false,large=false){
+  const record=readSave(resultKey(arena,command,large));
   if(!validSeed(record.seed) || !['score','wave','kills'].every(k=>
     Number.isSafeInteger(record[k]) && record[k]>=0) || record.wave<1) return null;
   if(command==='skirmish' && (!Number.isSafeInteger(record.fastest) || record.fastest<1))delete record.fastest;
@@ -103,7 +106,10 @@ const bests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id)]
 const commandBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,true)]));
 const strategyBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,'strategy')]));
 const skirmishBests=Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,'skirmish')]));
+const frontlineBests=Object.fromEntries(['strategy','skirmish'].map(mode=>[mode,
+  Object.fromEntries(Object.keys(arenaNames).map(id=>[id,readBest(id,mode,true)]))]));
 function runBests(){
+  if(state.large)return frontlineBests[rival.active?'skirmish':'strategy'];
   return rival.active?skirmishBests:strategy.active?strategyBests:squad.active?commandBests:bests;
 }
 function saveResult(){
@@ -112,7 +118,7 @@ function saveResult(){
   const {arena,seed,score,wave,kills}=state;
   const previous=records[arena];
   // Another tab may have finished a run since this one started.
-  const stored=readBest(arena,mode);
+  const stored=readBest(arena,mode,state.large);
   const oldScore=Math.max(previous?.score || 0,stored?.score || 0);
   const oldSeed=stored?.score===oldScore?stored.seed:previous?.seed;
   const best=records[arena]={
@@ -126,6 +132,6 @@ function saveResult(){
       state.victory?Math.max(1,Math.ceil(state.time)):Infinity);
     if(Number.isFinite(fastest))best.fastest=fastest;
   }
-  writeSave(resultKey(arena,mode),best);
+  writeSave(resultKey(arena,mode,state.large),best);
   return score>oldScore;
 }

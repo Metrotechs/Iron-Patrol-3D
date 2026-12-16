@@ -1,7 +1,6 @@
 'use strict';
 /* IRON PATROL — player.js */
 // ---------------- player ----------------
-const SQUAD_LIMIT=6;
 const patrolModels={
   patrol:{name:'Patrol',armor:100,speed:1,sight:27},
   scout:{name:'Scout',armor:75,speed:1.28,sight:35},

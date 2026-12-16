@@ -223,6 +223,11 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   partsBatch(chassis,marking,stripe,false);
 }
 
+const tankProfiles={
+  hull:[[.29,.78,1.31,.22],[.61,1.06,1.64,.23],[.76,1.02,1.64,.21],[.97,.82,1.25,.13,-.11]],
+  turret:[[-.27,.57,.64,.18],[-.18,.84,.78,.27],[.035,.8,.73,.26],[.26,.58,.58,.21,-.03]],
+  roof:[[.26,.565,.54,.2,-.03],[.295,.515,.48,.18,-.03]]
+};
 function makeTank(colors){
   const g=new THREE.Group(),chassis=new THREE.Group(),turret=new THREE.Group();
   const paint=vehicleFinish(colors.hull,.24,.62),dark=vehicleFinish(colors.dark,.32,.57);
@@ -230,8 +235,7 @@ function makeTank(colors){
   const rubber=new THREE.MeshStandardMaterial({color:0x1e2124,roughness:.91});
   const isPlayer=colors===PLAYER_COLS;
   g.add(groundShade(4.7,5.6),chassis);
-  chassis.add(plating([[.29,.78,1.31,.22],[.61,1.06,1.64,.23],
-    [.76,1.02,1.64,.21],[.97,.82,1.25,.13,-.11]],paint));
+  chassis.add(plating(tankProfiles.hull,paint));
   const tires=[],hubs=[],panels=[],vents=[],studs=[],lights=[],caps=[];
   for(const side of [-1,1]){
     panels.push([side*1.02,.815,-.13,.55,.13,2.25]);
@@ -269,9 +273,8 @@ function makeTank(colors){
   placeLinks(g.userData);
 
   turret.position.set(0,1.245,-.12);
-  turret.add(plating([[-.27,.57,.64,.18],[-.18,.84,.78,.27],[.035,.8,.73,.26],
-    [.26,.58,.58,.21,-.03]],dark));
-  turret.add(plating([[.26,.565,.54,.2,-.03],[.295,.515,.48,.18,-.03]],paint));
+  turret.add(plating(tankProfiles.turret,dark));
+  turret.add(plating(tankProfiles.roof,paint));
   const details=[[0,.04,.65,.54,.34,.46],[0,.05,-.75,.94,.25,.21]];
   for(const side of [-1,1]){
     details.push([side*.69,.04,0,.17,.27,.79,0,0,-side*.29]);
@@ -339,7 +342,9 @@ function animateTreads(mesh,velocity,heading,dt){
   data.prevHeading=heading;
   data.travel=(data.travel+speed*dt/mesh.scale.x)%perimeter;
   data.turnTravel=(data.turnTravel+turn*1.08)%perimeter;
-  if(Math.abs(speed)+Math.abs(turn)>.001)placeLinks(data);
+  // Long-range hulls draw their belts as a single shape. Keep the odometer
+  // running, then restore the current link positions when the model returns.
+  if(!data.compact && Math.abs(speed)+Math.abs(turn)>.001)placeLinks(data);
   const body=data.chassis;
   const acceleration=(speed-data.previousSpeed)/Math.max(dt,.001);
   const bounce=Math.sin(data.travel*11)*Math.min(1,Math.abs(speed)/5);
@@ -350,6 +355,7 @@ function animateTreads(mesh,velocity,heading,dt){
 }
 function resetTreads(mesh){
   const d=mesh.userData;
+  d.compact=false;
   d.travel=d.turnTravel=d.previousSpeed=0;d.prevHeading=undefined;
   d.chassis.rotation.set(0,0,0);d.chassis.position.y=0;
   placeLinks(d);
@@ -434,6 +440,11 @@ function fitPatrolModel(unit){
   const kind=unit.modelType;
   if(kind!=='scout' && kind!=='guardian')return;
   const body=vehicleFittings(unit.mesh.userData.chassis),top=vehicleFittings(unit.turretMesh);
+  patrolTrim(kind,body,top);
+  body.build();top.build();
+}
+// Preserve the exact roof badges and silhouette on the distant models too.
+function patrolTrim(kind,body,top){
   const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
   const dark=0x24313b,white=0xfff6cf;
   if(kind==='scout'){
@@ -476,7 +487,6 @@ function fitPatrolModel(unit){
     top.part(dark,badge,0,.556,-.05,-Math.PI/2);
     top.glow(white,badge.clone().scale(.75,.75,1),0,.566,-.05,-Math.PI/2);
   }
-  body.build();top.build();
 }
 
 function bossProfile(m,boss){

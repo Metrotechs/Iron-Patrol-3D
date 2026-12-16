@@ -3,9 +3,14 @@
 // ================================================================
 // PARTICLES
 // ================================================================
-const spritePool=[];
+// Keep both lists so acquisition is constant time even during a large burst.
+const spritePool=[],idleSprites=[];
+function recycleSprite(s){
+  s.visible=false;
+  idleSprites.push(s);
+}
 function getSprite(){
-  for(const s of spritePool) if(!s.visible) return s;
+  if(idleSprites.length)return idleSprites.pop();
   const mat=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,fog:false});
   const s=new THREE.Sprite(mat);
   scene.add(s);
@@ -13,6 +18,12 @@ function getSprite(){
   return s;
 }
 function burst(x,z,n,color,speed,life,style,size){
+  if(state.large){
+    // Reserve room for flashes and projectile glows when many units hit at
+    // once. Wrecks and their smoke columns use independent instanced draws.
+    const budget=touchMode?108:240;
+    n=Math.min(n,budget-particles.length);
+  }
   for(let i=0;i<n;i++){
     const s=getSprite();
     s.visible=true;
@@ -61,7 +72,7 @@ function blastLight(x,z,intensity){
 function clearEffects(){
   clearTraces();
   heat.t=0;chips.count=fragments.length=0;
-  for(const p of particles) p.s.visible=false;
+  for(const p of particles)recycleSprite(p.s);
   particles.length=0;
   for(const l of blastLights){
     l.userData.on=false;
@@ -74,8 +85,20 @@ function updateParticles(dt){
   for(let i=particles.length-1;i>=0;i--){
     const p=particles[i];
     p.life-=dt;
-    if(p.life<=0){ p.s.visible=false; particles.splice(i,1); continue; }
+    if(p.life<=0){
+      recycleSprite(p.s);
+      particles[i]=particles[particles.length-1];
+      particles.pop();
+      continue;
+    }
     p.vy+=p.grav*dt;
+    if(state.large && p.style==='smoke'){
+      // Turbulence gives off a short wide puff before the plume leans
+      // into the wind. Rain and dust follow the burning wrecks' drift.
+      const wind=graphics.weather==='rain'?-1:graphics.weather==='dust'?1.7:1;
+      p.vx+=(wind*1.9-p.vx)*dt*1.45;
+      p.vz+=(-1.45-p.vz)*dt*1.45;
+    }
     p.s.position.x+=p.vx*dt;
     p.s.position.y+=p.vy*dt;
     p.s.position.z+=p.vz*dt;

@@ -7,8 +7,8 @@ const builders=(()=>{
   const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
   const tip=new THREE.Vector3(),end=new THREE.Vector3();
   let preview=null,revision=-1,priority=null;
-  const stride=2*COMMANDER_RADIUS+1;
-  const cell=(x,z)=>(Math.round(z)+COMMANDER_RADIUS)*stride+Math.round(x)+COMMANDER_RADIUS;
+  let stride;
+  const cell=(x,z)=>(Math.round(z)+ARENA)*stride+Math.round(x)+ARENA;
   let access,queue;
 
   // Stand three units from an open face. Include points beside corners for
@@ -43,10 +43,10 @@ const builders=(()=>{
   function survey(site){
     access.fill(0);
     function block(o){
-      const x0=Math.max(0,Math.ceil(COMMANDER_RADIUS+o.x-o.hw-radius));
-      const x1=Math.min(stride,Math.floor(COMMANDER_RADIUS+o.x+o.hw+radius)+1);
-      const z0=Math.max(0,Math.ceil(COMMANDER_RADIUS+o.z-o.hd-radius));
-      const z1=Math.min(stride,Math.floor(COMMANDER_RADIUS+o.z+o.hd+radius)+1);
+      const x0=Math.max(0,Math.ceil(ARENA+o.x-o.hw-radius));
+      const x1=Math.min(stride,Math.floor(ARENA+o.x+o.hw+radius)+1);
+      const z0=Math.max(0,Math.ceil(ARENA+o.z-o.hd-radius));
+      const z1=Math.min(stride,Math.floor(ARENA+o.z+o.hd+radius)+1);
       for(let z=z0;z<z1;z++)access.fill(1,z*stride+x0,z*stride+x1);
     }
     // Keep the rim impassable, independent of the wall meshes at the edge.
@@ -98,6 +98,7 @@ const builders=(()=>{
   }
   function deploy(){
     reset();
+    stride=2*ARENA+1;
     access=new Uint8Array(stride*stride);
     queue=new Uint16Array(stride*stride);
     const b=strategy.hq;

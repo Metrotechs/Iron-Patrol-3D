@@ -16,7 +16,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     return squad.active && squad.command && state.mode==='play' && !state.paused && rotatePrompt.hidden;
   }
   function centerCommand(x,z,height){
-    if(height!==undefined)goal.height=clamp(height,19,72);
+    if(height!==undefined)goal.height=clamp(height,19,state.large?96:72);
     // Keep enough space past a wall for units along it to clear the corner HUD.
     const wx=Math.max(0,ARENA-goal.height*camera.aspect*.25);
     const wz=ARENA-goal.height*.22;
@@ -60,7 +60,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
   }
   function pan(x,y,toX,toY,height){
     const before=offset(x,y,goal.height);
-    goal.height=clamp(height,19,72);
+    goal.height=clamp(height,19,state.large?96:72);
     const after=offset(toX,toY,goal.height);
     centerCommand(goal.x+before.x-after.x,goal.z+before.z-after.z);
   }

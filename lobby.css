@@ -10,6 +10,14 @@
 }
 #lobby::backdrop{background:#040d12b8;backdrop-filter:blur(5px)}
 #lobby header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:var(--gap)}
+#netSize{
+  display:flex;gap:10px;align-items:center;cursor:pointer;padding:6px 12px;
+  border:1px solid #829c9d70;color:var(--hud);min-height:44px;margin-left:auto;
+  font:700 15px 'Segoe UI',sans-serif
+}
+#netSize:has(:checked){border-color:var(--accent);color:var(--accent);background:#243323}
+#duelFrontline{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+#netSize small{display:block;color:var(--dim);font:12px var(--mono)}
 #netKicker{font:700 13px var(--mono);color:var(--accent);letter-spacing:.14em;text-transform:uppercase}
 #lobby h2{font-size:42px;line-height:1.23;font-style:italic;margin-top:1px}
 #lobby button,#lobby label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -77,6 +85,7 @@
 #netMatch p{text-align:center}
 @media(max-height:500px),(max-width:635px){
   #lobby{--gap:12px;--pad:18px}
+  #netSize{font-size:14px;padding:4px 9px}
   #lobby h2{font-size:32px;margin-top:1px}
   #netKicker{font-size:11px}
   #netChoose label,#netChoose p,#netMessage{font-size:13px}
@@ -98,6 +107,8 @@
   #netExchange label{margin-bottom:4px}
 }
 @media(max-width:500px){
+  #lobby header{flex-wrap:wrap}
+  #netSize{order:1;margin:0;width:100%;justify-content:center}
   #lobby .netPair,#netChoose fieldset,#netExchange .netField{grid-template-columns:1fr}
   #lobby h2{font-size:28px}
   #netChoose legend{line-height:1.45}

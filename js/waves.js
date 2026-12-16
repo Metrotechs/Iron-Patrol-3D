@@ -22,6 +22,7 @@ const formations=[
 ];
 function waveSize(n){
   if(campaign.index===1)return campaign.waveSize(n);
+  if(state.large)return Math.min(36,8+n*2);
   return Math.min(16,3+n);
 }
 function formationRole(n,index){
@@ -133,7 +134,7 @@ function updateWaves(dt){
     state.spawnTimer-=dt;
     if(state.spawnTimer>0) return;
     const late=state.wave>5;
-    if(late && enemies.length>=8) return;
+    if(late && enemies.length>=(state.large?24:8)) return;
     const index=waveSize(state.wave)-state.spawnQueue;
     const first=index===0;
     const next=first && openingFor(state.wave);
@@ -150,7 +151,7 @@ function updateWaves(dt){
         state.spawnQueue--;
         if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();}
       }
-      state.spawnTimer=late?(index%3===2?2.1:.48):state.wave===1?1.05:rnd(.55,1);
+      state.spawnTimer=state.large?(index%4===3?1.7:.3):late?(index%3===2?2.1:.48):state.wave===1?1.05:rnd(.55,1);
     }
   }else if(!enemies.length){
     if(state.waveClearTimer<=0) clearWave();

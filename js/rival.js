@@ -4,26 +4,28 @@
 const rival=(()=>{
   const buildings=[];
   const api={active:false,hq:null,buildings,credits:0,capacity:0,demand:0,income:0,
-    raids:0,nextRaid:0,limit:SQUAD_LIMIT,reset,deploy,update,hit,
-    get queued(){return buildings.find(b=>b.type==='factory')?.queue.length || 0;}};
+    raids:0,nextRaid:0,get limit(){return SQUAD_LIMIT;},reset,deploy,update,hit,
+    get queued(){return buildings.reduce((n,b)=>n+(b.queue?.length || 0),0);}};
   const rebuildAt=new Map();
   let decision=0,expedition=null,produced=0;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  const has=type=>buildings.some(b=>b.type===type);
+  const standardPlan=[['plant',1],['factory',1],['sentry',1]];
+  const frontlinePlan=[...standardPlan,['plant',2],['factory',2]];
+  const count=type=>buildings.filter(b=>b.type===type).length;
 
   function grid(){
     let power=0;
     for(const b of buildings)if(b.progress===1)power+=Math.max(0,strategy.plans[b.type].power);
     api.capacity=power;
     api.demand=0;
-    api.income=api.hq?.alive?1:0;
+    api.income=api.hq?.alive?hqRate():0;
     for(const b of buildings){
       const load=Math.max(0,-strategy.plans[b.type].power);
       api.demand+=load;
       b.powered=b.progress===1 && load<=power;
       if(b.powered){
         power-=load;
-        if(b.type==='extractor')api.income+=4;
+        if(b.type==='extractor')api.income+=extractorRate();
       }
     }
   }
@@ -101,12 +103,14 @@ const rival=(()=>{
   // Starting sites follow the clear north approach shared by all maps.
   // Search nearby cells if terrain or a vehicle blocks the preferred site.
   function locate(type){
-    const [cx,cz]={factory:[-12,-68],plant:[12,-72],sentry:[0,-52]}[type];
+    const [cx,dz]={factory:[-12,-4],plant:[12,-8],sentry:[0,12]}[type];
+    const homeX=count(type)?-cx:cx;
+    const cz=api.hq.z+dz;
     const r=strategy.plans[type].size/2;
     for(let d=0;d<=12;d+=2){
       for(let dx=-d;dx<=d;dx+=2)for(let dz=-d;dz<=d;dz+=2){
         if(Math.max(Math.abs(dx),Math.abs(dz))!==d)continue;
-        const x=cx+dx,z=cz+dz;
+        const x=homeX+dx,z=cz+dz;
         if(vacant(x,z,r))return place(type,x,z);
       }
     }
@@ -124,8 +128,10 @@ const rival=(()=>{
         return;
       }
     }
-    for(const type of ['plant','factory','sentry']){
-      if(has(type) || rebuildAt.get(type)>state.time)continue;
+    // A second line on the far side of the base has to pay its own
+    // construction and power costs. Keep the standard build order intact.
+    for(const [type,amount] of state.large?frontlinePlan:standardPlan){
+      if(count(type)>=amount || rebuildAt.get(type)>state.time)continue;
       if(api.credits>=strategy.plans[type].cost)locate(type);
       return;
     }
@@ -141,18 +147,18 @@ const rival=(()=>{
   function deploy(){
     reset();
     api.active=true;
-    api.credits=350;
+    api.credits=state.large?700:350;
     api.nextRaid=40;
-    api.hq=place('hq',0,-64);
+    api.hq=place('hq',0,state.large?-94:-64);
     grid();
-    for(const [x,z,role] of [[0,-58,'heavy'],[-6,-56,'standard'],[6,-56,'standard']]){
-      guard(role,{x,z});
-    }
+    const posts=[[0,6,'heavy'],[-6,8,'standard'],[6,8,'standard']];
+    if(state.large)posts.push([-11,13,'standard'],[11,13,'standard'],[0,17,'rival']);
+    for(const [x,dz,role] of posts)guard(role,{x,z:api.hq.z+dz});
   }
   function train(){
-    const factory=buildings.find(b=>b.type==='factory');
-    if(!factory?.powered || factory.queue.length || enemies.length>=api.limit)return;
-    const heavy=produced%3===2;
+    const factory=buildings.find(b=>b.type==='factory' && b.powered && !b.queue.length);
+    if(!factory || enemies.length+api.queued>=api.limit)return;
+    const heavy=(produced+api.queued)%3===2;
     const spec=industry.vehicles[heavy?'guardian':'patrol'];
     if(api.credits<spec.cost)return;
     api.credits-=spec.cost;
@@ -169,7 +175,18 @@ const rival=(()=>{
     job.retry=.5;
     const p=industry.exitPoint(b,TANK_R*(job.role==='heavy'?1.3:1));
     if(!p)return false;
-    guard(job.role,p);
+    const unit=guard(job.role,p);
+    // Make room at the factory exits for the next patrol. Occupy vacant
+    // posts along the approaches without teleporting through terrain.
+    if(state.large){
+      for(let i=0;i<20;i++){
+        const x=5*((i%10)-4.5),z=api.hq.z+19+Math.floor(i/10)*6;
+        if(!openPoint(x,z,TANK_R*unit.scale) ||
+           enemies.some(e=>e.rivalOrder==='guard' && distance(e.rally,{x,z})<4.5))continue;
+        unit.rally={x,z};
+        break;
+      }
+    }
     b.queue.shift();
     produced++;
     return false;
@@ -182,14 +199,15 @@ const rival=(()=>{
     }
     if(api.nextRaid<=0 && guards.length>=3 && !squad.units.some(u=>u.alive && distance(u.pos,api.hq)<24)){
       // Always leave a garrison. Send real vehicles from the base.
-      const raiders=guards.splice(1,Math.min(3,guards.length-1));
+      const reserve=state.large?Math.min(3,Math.floor(guards.length/2)):1;
+      const raiders=guards.splice(reserve,Math.min(state.large?8:3,guards.length-reserve));
       for(const e of raiders){
         e.rivalOrder='raid';
         e.target=e.waypoint=null;
         e.routeT=0;
         if(expedition?.unit===e)expedition=null;
       }
-      api.nextRaid=30;
+      api.nextRaid=state.large?42:30;
       state.wave=++api.raids;
       strategy.notify('Redwing raid · '+raiders.length+' tanks');
     }

@@ -1,19 +1,59 @@
 'use strict';
+// Frontline sends self-contained snapshots at the normal 10 Hz. Tuple
+// rows avoid repeating object keys across 48 vehicles, their paths and
+// both bases. Keep validation in duelView identical for both protocols.
+const duelWire=(()=>{
+  const packPoint=p=>[p.x,p.z];
+  const packUnit=u=>[u.id,u.generation,u.kind,u.x,u.z,u.h,u.aimH,u.hp,u.maxHp,
+    u.goal && packPoint(u.goal),u.route.map(packPoint)];
+  const packSite=b=>[b.id,b.type,b.x,b.z,b.hp,b.progress,b.powered,b.heading,
+    b.queue.map(j=>[j.id,j.progress,j.token])];
+  function pack(s){
+    return {...s,ore:s.ore.map(packPoint),units:s.units.map(packUnit),foes:s.foes.map(packUnit),
+      buildings:s.buildings.map(packSite),sites:s.sites.map(packSite),
+      shots:s.shots.map(f=>[f.id,f.x,f.z,f.tx,f.tz,f.enemy])};
+  }
+  function rows(list,max,width,decode){
+    if(!Array.isArray(list) || list.length>max)throw new Error('Invalid row count');
+    return list.map(r=>{
+      if(!Array.isArray(r) || r.length!==width)throw new Error('Invalid match row');
+      return decode(r);
+    });
+  }
+  const point=([x,z])=>({x,z});
+  function unit([id,generation,kind,x,z,h,aimH,hp,maxHp,goal,path]){
+    if(goal!==null && (!Array.isArray(goal) || goal.length!==2))throw new Error('Invalid destination');
+    return {id,generation,kind,x,z,h,aimH,hp,maxHp,goal:goal && point(goal),route:rows(path,24,2,point)};
+  }
+  function site([id,type,x,z,hp,progress,powered,heading,jobs]){
+    const queue=rows(jobs,3,3,([id,progress,token])=>({id,progress,token}));
+    return {id,type,x,z,hp,progress,powered,heading,queue};
+  }
+  function unpack(s){
+    return {...s,ore:rows(s.ore,18,2,point),units:rows(s.units,SQUAD_LIMIT,11,unit),
+      foes:rows(s.foes,SQUAD_LIMIT,11,unit),buildings:rows(s.buildings,strategy.limit,9,site),
+      sites:rows(s.sites,strategy.limit,9,site),
+      shots:rows(s.shots,32,6,([id,x,z,tx,tz,enemy])=>({id,x,z,tx,tz,enemy}))};
+  }
+  return {pack,unpack};
+})();
+
 // Only the host runs the simulation. The other player sends orders, never
 // balances, positions or results. A round number separates rematches.
 const online=(()=>{
   const get=id=>document.getElementById(id);
   const restart=get('btnRestart'),back=get('backMenu'),result=get('over');
-  const version=1;
+  // Standard rooms remain compatible with the original 1v1 protocol.
+  const version=()=>room.large?2:1;
   let phase='idle',side=null,room=null,round=0,local=false,remote=false;
   let heartbeat,lastSeen,started,ping=null,previousSeed;
   let accumulator=0,ticks=0;
   const orders=[[],[]];
 
-  function prepare(seat){
+  function prepare(seat,large=false){
     side=seat;
     phase='linking';
-    room=side===0?{arena:state.arena,seed:parseInt(mapSeed.value,16)}:null;
+    room=side===0?{arena:state.arena,seed:parseInt(mapSeed.value,16),large}:null;
   }
   function cancel(){
     clearInterval(heartbeat);
@@ -61,7 +101,7 @@ const online=(()=>{
       else if(now-lastSeen>20000)lost('Opponent stopped responding.');
       else send('ping',{at:now});
     },1500);
-    if(side===0)send('room',{version,room});
+    if(side===0)send('room',{version:version(),room});
   };
   function connected(){
     phase='waiting';
@@ -82,8 +122,12 @@ const online=(()=>{
     }
     if(side===0 && local && remote){
       load();
-      send('start',{snapshot:duelSim.snapshot(1)});
+      sendView('start');
     }
+  }
+  function sendView(type){
+    const snapshot=duelSim.snapshot(1);
+    return send(type,{snapshot:room.large?duelWire.pack(snapshot):snapshot});
   }
   function load(snapshot){
     phase='loading';
@@ -106,12 +150,13 @@ const online=(()=>{
       duelSim.start();
       snapshot=duelSim.snapshot(0);
     }
-    duelView.apply(snapshot,true);
+    // resetRun sets the roster and map limits before decoding.
+    duelView.apply(side===1 && room.large?duelWire.unpack(snapshot):snapshot,true);
   }
   function go(){
     phase='playing';
     musicStart();
-    announce('ONLINE 1v1','Protect your HQ · Destroy the rival base');
+    announce(room.large?'FRONTLINE 1v1':'ONLINE 1v1','Protect your HQ · Destroy the rival base');
     wakeGame();
     if(document.hidden || !rotatePrompt.hidden)togglePause();
   }
@@ -130,7 +175,7 @@ const online=(()=>{
     silenceSoundscape();
     syncTouchControls();
     result.classList.toggle('victory',won);
-    result.querySelector('.sub').textContent='Private match · 1v1';
+    result.querySelector('.sub').textContent=room.large?'Frontline · 1v1':'Private match · 1v1';
     result.querySelector('h2').textContent=disconnected?'Disconnected':winner===2?'Draw':won?'Victory':'Defeat';
     get('scoreRow').hidden=true;
     get('finalWaveTitle').textContent='match time';
@@ -205,7 +250,7 @@ const online=(()=>{
       if(ticks>=3 || duelSim.winner!==null){
         ticks%=3;
         duelView.apply(duelSim.snapshot(0));
-        if(!send('state',{snapshot:duelSim.snapshot(1)}))return;
+        if(!sendView('state'))return;
         if(duelSim.winner!==null)return endBattle(duelSim.winner);
       }
     }
@@ -219,11 +264,14 @@ const online=(()=>{
       return;
     }
     if(phase==='linking'){
-      if(side===0 && m.type==='joined')return connected();
-      if(side===1 && m.type==='room' && m.version===version && validSeed(m.room?.seed) &&
-         typeof m.room.arena==='string' && Object.hasOwn(arenaNames,m.room.arena)){
-        room={arena:m.room.arena,seed:m.room.seed};
-        if(send('joined'))connected();
+      if(side===0 && m.type==='joined' &&
+         (m.version===version() || (!room.large && m.version===undefined)))return connected();
+      if(side===1 && m.type==='room' && validSeed(m.room?.seed) &&
+         typeof m.room.arena==='string' && Object.hasOwn(arenaNames,m.room.arena) &&
+         ((m.version===1 && (m.room.large===undefined || m.room.large===false)) ||
+          (m.version===2 && m.room.large===true))){
+        room={arena:m.room.arena,seed:m.room.seed,large:m.room.large===true};
+        if(send('joined',{version:version()}))connected();
         return;
       }
       return lost('Game versions differ. Close all game tabs and reopen the game.');
@@ -258,8 +306,9 @@ const online=(()=>{
       if(m.type==='concede' && [0,1].includes(m.playerSide))
         return finish(1-m.playerSide,m.playerSide===side?'You resigned':'Opponent resigned');
       if(m.type==='state'){
-        duelView.apply(m.snapshot);
-        if(m.snapshot.winner!==null)endBattle(m.snapshot.winner);
+        const snapshot=room.large?duelWire.unpack(m.snapshot):m.snapshot;
+        duelView.apply(snapshot);
+        if(snapshot.winner!==null)endBattle(snapshot.winner);
       }
     }
   }

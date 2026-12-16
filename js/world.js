@@ -381,6 +381,10 @@ const freightCars=[
   [-28,-22,1],[-28,12,0],[-11,-11,0],[-11,20,2],
   [11,-20,1],[11,11,0],[28,-12,2],[28,22,1]
 ];
+const frontlineRoads=[
+  [[0,96],[82,96],[96,82],[96,-82],[82,-96],[-82,-96],[-96,-82],[-96,82],[-82,96],[0,96]],
+  [[0,-96],[0,-55]],[[0,55],[0,96]],[[55,0],[96,0]],[[-96,0],[-55,0]]
+];
 const extendedRails=[...railLines,-63,63],outerCrossings=[-68,0,68];
 function paintRails(g,rect,r,tracks,crossings){
   rect('#5d7075',-r,-r,r*2,r*2);
@@ -526,6 +530,18 @@ function buildOuterSectors(){
       put(15+rand()*27,60+rand()*9,4.5,2.9,3.2+rand());
     }
   }
+  if(state.large){
+    // Symmetric supply yards screen the outer lanes. Leave both polar
+    // landing zones and the full perimeter open to vehicles and base sites.
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const wing=sx*sz;
+      const jitter=depot || yard?0:rand()*4;
+      addBlocker(sx*(82+jitter),sz*(22+wing*6),3.1,6.1,4,'building',null,{sector:true,tower:true});
+      addBlocker(sx*(30+wing*4),sz*(81+jitter),5.2,2.8,3.8,'building',null,{sector:true});
+      addBlocker(sx*72,sz*76,3,4,3.2,'rock',null,{grove:true});
+      if(yard)addBlocker(sx*63,sz*88,2,5.2,3.2,'freight',null,{sector:true});
+    }
+  }
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(2*ARENA,2*ARENA),
     terrainMaterial(sectorMap(),2*ARENA,.5));
   floor.rotation.x=-Math.PI/2;
@@ -538,7 +554,7 @@ function buildOuterSectors(){
 // Both are generated from the same painted apron and road markings.
 let outerMap,outerKey,outerPaving;
 function sectorMap(){
-  const key=state.arena==='random'?'field-'+state.seed:state.arena;
+  const key=ARENA+'-'+(state.arena==='random'?'field-'+state.seed:state.arena);
   if(outerKey===key)return outerMap;
   outerKey=key;
   const span=2*ARENA;
@@ -578,6 +594,30 @@ function sectorMap(){
     }
   }
   if(state.arena==='yard')paintRails(g,rect,ARENA,extendedRails,outerCrossings);
+  if(state.large){
+    // The bypass and radial spurs use the same coordinates as the minimap.
+    for(const road of frontlineRoads){
+      line(road,8.7,'#978f79');
+    }
+    for(const road of frontlineRoads)line(road,8,'#454e51');
+    for(const road of frontlineRoads)line(road,.23,'#eed591',[2,1.6]);
+    for(const sign of [-1,1]){
+      g.save();
+      if(sign<0)g.rotate(Math.PI);
+      // Mark the rear loading apron and striped approaches on both sides.
+      rect('#525d5e',-19,88,38,16);
+      rect('#222c34',-18,89,36,14);
+      rect('#354248',-17.7,89.3,35.4,13.4);
+      for(const side of [-1,1]){
+        for(let i=0;i<8;i++){
+          g.save();g.translate(17*side,90+i*1.7);g.rotate(.64);
+          rect('#e9b14a',-.8,-.24,1.6,.48);g.restore();
+        }
+        rect('#93abaf',side*5,89,.18,13.6);
+      }
+      g.restore();
+    }
+  }
   for(const o of obstacles){
     if(!o.sector)continue;
     const {x,z,hw,hd}=o;

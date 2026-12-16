@@ -8,7 +8,7 @@ const industry=(()=>{
     guardian:{name:'Guardian',cost:135,seconds:14,requires:'guardian',detail:'Heavy · 155 HP'}
   };
   const tech={
-    refining:{name:'Refining',cost:60,seconds:8,detail:'+2 ore/s per site'},
+    refining:{name:'Refining',cost:60,seconds:8,get detail(){return '+'+(state.large?3:2)+' ore/s per site';}},
     grid:{name:'Grid',cost:85,seconds:10,requires:'refining',detail:'+4 per plant'},
     assembly:{name:'Assembly',cost:110,seconds:12,requires:'grid',detail:'Rigs & tanks ×1.5'},
     survey:{name:'Survey',cost:60,seconds:8,detail:'Unlock Scout'},

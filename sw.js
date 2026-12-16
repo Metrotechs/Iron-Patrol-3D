@@ -1,11 +1,11 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v16-1';
+const RELEASE='v17-1';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;
 const paths=[
-  'index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','manifest.webmanifest','lib/three.min.js',
+  'index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','manifest.webmanifest','lib/three.min.js',
   'LICENSE','NOTICE.txt',
   'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
   'js/utils.js','js/config.js','js/scene.js','js/textures.js','js/graphics.js',
@@ -15,7 +15,7 @@ const paths=[
   'js/environment.js','js/bullets.js','js/pickups.js','js/input.js','js/camera.js','js/command-camera.js',
   'js/waves.js','js/armory.js','js/recon.js','js/hud.js','js/upgrades.js',
   'js/navigation.js','js/squad.js','js/command-hud.js',
-  'js/base-models.js','js/rival-art.js','js/builders.js','js/strategy.js','js/industry.js','js/rival.js','js/workshop.js','js/base-ui.js','js/flow.js','js/performance.js',
+  'js/base-models.js','js/rival-art.js','js/builders.js','js/strategy.js','js/industry.js','js/rival.js','js/workshop.js','js/base-ui.js','js/fleet.js','js/flow.js','js/performance.js',
   'js/install.js','js/peer-link.js','js/duel-sim.js','js/duel-view.js','js/lobby.js','js/online.js',
   'js/relay-art.js','js/mission-film.js','js/mission-board.js','js/campaign.js','js/main.js'
 ];

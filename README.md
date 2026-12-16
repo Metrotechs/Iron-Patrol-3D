@@ -6,6 +6,34 @@ Lead a squad through **Operation Night Relay**, challenge a friend in **Online 1
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Frontline · Large battles
+
+Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed and choose **Deploy**. For a private match, the host checks **Host Frontline** in **Online 1v1** before creating an invitation. Both players can check the size on the ready screen.
+
+| | Standard | Frontline |
+| --- | ---: | ---: |
+| Map size | 164 × 164 | 224 × 224 |
+| Starting tanks | 3 | 6 |
+| Tanks deployed or on order per side | 6 | 24 |
+| Starting ore | 350 | 700 |
+| Ore per second from HQ | 1 | 2 |
+| Ore per second from each powered Extractor | 4 | 6 |
+| With Refining | 6 | 9 |
+
+Frontline expands all three arenas. Strategy starts with ten attackers in the first wave and builds to waves of 36, with up to 24 opponents active at once. In Skirmish, Redwing can send up to eight tanks on a raid. Frontline has separate solo records. The campaign, Classic and Commander keep their original rules.
+
+### Split your force
+
+Leave one group at HQ and send a second to scout the outer deposits. Select the tanks you want together, then save the group. You can still use **All** to move everyone. When a tank is lost, its replacement starts outside the saved group.
+
+| Action | Keyboard and mouse | Landscape phone |
+| --- | --- | --- |
+| Select tanks | Drag a box or Shift-click tanks | Hold a unit number to add or remove it |
+| Save one of four groups | **Shift + 1–4** | Open **Groups**, then tap an empty slot or hold a group to replace it |
+| Recall a group | **1–4** | Tap the group |
+| Center the view | Recall the selected group again | Tap the selected group again |
+| Browse tanks | **[** and **]** or the roster arrows | Tap **Units** and use the arrows |
+
 ## Campaign · Operation Night Relay
 
 The last train has gone quiet. Choose **Campaign** on the title screen and launch **Dead Air** to pick up its signal. Three missions connect squad command, base defense and a final battle with Redwing.
@@ -31,7 +59,7 @@ Challenge a friend to a private base-building match. Both players need a browser
 3. The other player chooses **Join match**, pastes the invitation, selects **Create reply** and sends the reply code back privately.
 4. The host pastes that reply and chooses **Connect**. Check the map and team positions, then both choose **Ready**.
 
-**Win the match.** You start with three tanks, 350 ore, four power and a nearby deposit. Your HQ is green on your screen. The host starts south and the guest starts north. Select **Rival** or press **End** to find the red HQ. Destroy it or eliminate the last opposing tank to win. If both sides fall together, the match is a draw.
+**Win the match.** In a standard match you start with three tanks, 350 ore, four power and a nearby deposit. Your HQ is green on your screen. The host starts south and the guest starts north. Select **Rival** or press **End** to find the red HQ. Destroy it or eliminate the last opposing tank to win. If both sides fall together, the match is a draw.
 
 Use the overhead command controls, formations, factory and research below. Two construction jobs can progress at once and extra sites wait their turn. Either player can pause or resume. Choose **Resign** twice from pause to concede. After a result both players can select **Rematch** to start fresh on the same map. A lost connection ends an unfinished match without a winner. Make a fresh invite to reconnect.
 
@@ -46,10 +74,10 @@ Keep both game tabs open and in front during play. If one device still shows an 
 
 Choose **Skirmish** to face **Redwing**, an AI commander with a base on the north side of the map. Destroy the red headquarters to win. You lose if your own HQ falls or your last tank is destroyed. Skirmish is single-player and works offline.
 
-1. **Build up.** Both sides start with three vehicles, 350 ore and four power. Try an Extractor, Plant and Factory. Keep a few tanks near home while you expand. The Strategy construction and research controls below work here too.
+1. **Build up.** In a standard game both sides start with three vehicles, 350 ore and four power. Try an Extractor, Plant and Factory. Keep a few tanks near home while you expand. The Strategy construction and research controls below work here too.
 2. **Find Redwing.** Tap **Redwing** beside Build or press **End** to center the camera on the rival HQ. The red diamond on the minimap marks it from the start. Scout to reveal other structures. Tap your HQ bar or press **Home** to return.
 3. **Give orders.** Select tanks or choose **All**, then click or tap a red structure on the battlefield. Each tank looks for an open position from which to attack. You can also right-click the HQ on the minimap or hold it on a phone. **Hold** cancels the order.
-4. **Watch the raid timer.** Redwing can launch its first raid after 40 seconds. Later raids are at least 30 seconds apart. Redwing keeps a garrison, so a shortage of guards or pressure on its base can delay the next raid.
+4. **Watch the raid timer.** Redwing can launch its first raid after 40 seconds. Later raids are at least 30 seconds apart, or 42 seconds in Frontline. Redwing keeps a garrison, so a shortage of guards or pressure on its base can delay the next raid.
 
 Redwing spends ore, needs power and sends an escort to claim a second deposit. Taking the deposit first denies Redwing that income. A destroyed building takes at least 12 seconds to replace. Redwing can rebuild on nearby open ground.
 
@@ -57,7 +85,7 @@ Skirmish has a match clock and raids. Classic, Commander and Strategy have waves
 
 ## Strategy mode
 
-Choose **Strategy** and deploy to defend a headquarters with three tanks and two construction rigs. Your base has **350 ore**, **4 power** and **40 seconds** before wave one. Choose **Start** on the base panel to call the wave early. Keep HQ and at least one tank alive.
+Choose **Strategy** and deploy to defend a headquarters. In a standard game you start with three tanks and two construction rigs. Your base has **350 ore**, **4 power** and **40 seconds** before wave one. Choose **Start** on the base panel to call the wave early. Keep HQ and at least one tank alive.
 
 ### Your first base
 
@@ -86,7 +114,7 @@ Choose **Strategy** and deploy to defend a headquarters with three tanks and two
 
 Select a **Factory** or **Lab** on the map, or use its button on the base panel. **Y** cycles through factories and **T** cycles through labs. You can close the panel and drive while work continues.
 
-Each Factory builds one vehicle at a time and holds three orders, including the active one. **Six tanks** can be active or on order across the whole base. Replacements take the first empty squad slot. Leave room beside the Factory so your new tanks can get out.
+Each Factory builds one vehicle at a time and holds three orders, including the active one. Up to **six tanks** in Standard or **24 in Frontline** can be active or on order across the whole base. Replacements take the first empty squad slot. Leave room beside the Factory so your new tanks can get out.
 
 | Vehicle | Ore | Build time | Base armor | Role |
 | --- | ---: | ---: | ---: | --- |
@@ -96,7 +124,7 @@ Each Factory builds one vehicle at a time and holds three orders, including the 
 
 Each Lab studies one project at a time. Follow the arrows from left to right in either row. Build another Lab to work on both paths at once.
 
-- **Industry** starts with **Refining** (+2 ore per second per powered Extractor). **Grid** then adds 4 power per Plant. **Assembly** speeds up construction and vehicle production by 50%.
+- **Industry** starts with **Refining** (+2 ore per second per powered Extractor, or +3 in Frontline). **Grid** then adds 4 power per Plant. **Assembly** speeds up construction and vehicle production by 50%.
 - **Vehicles** starts with **Survey** to unlock the Scout. **Armor** adds 20 current and maximum armor to existing and future tanks. **Heavy duty** unlocks the Guardian.
 
 Orders cost ore up front. Select a queue entry to cancel it and recover the unused ore. A power cut pauses work. Restoring power resumes it. Completed research survives the loss of a Lab and resets when you start a new run.
@@ -109,7 +137,7 @@ Select a tank or group, then point to open ground. The selected tanks move there
 
 | Action | Desktop | Landscape phone |
 | --- | --- | --- |
-| Select a tank | Click it or press **1–3** in Commander or **1–6** in Strategy and Skirmish | Tap a tank or its number |
+| Select a tank | Click it or press **1–3** in Commander or **1–6** in standard Strategy and Skirmish | Tap a tank or its number |
 | Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
 | Select everyone | **F** or **All** | **All** |
 | Change formation for the next move | **G** or click the formation name | Tap the formation name |
@@ -285,6 +313,7 @@ Every three waves after that, choose one upgrade. The offers alternate between t
 index.html      page shell + script loading order
 style.css       HUD / menu styling
 lobby.css       private match dialog
+groups.css      Frontline roster and control groups
 campaign.css    mission controls and HUD
 mission-board.css  mission selection and briefing
 film.css        cinematic titles, subtitles and controls
@@ -320,7 +349,8 @@ js/
   builders.js        rig assignment, access checks and repairs
   strategy.js        base economy, power, structures and shared services
   command-camera.js  tactical camera, mouse selection and touch gestures
-  command-hud.js     unit cards, order markers, minimap and shortcuts
+  command-hud.js     unit cards, groups, order markers, minimap and shortcuts
+  fleet.js           WebGL instancing for distant Frontline vehicles
   navigation.js      A* routes around obstacles, cached by vehicle size
   recon.js           shared sight, fog of war and explored terrain
   squad.js           roster, formations, movement orders, automatic defense and control handoff
@@ -368,10 +398,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 17 results](tests/phase17-results.md) cover Frontline battles, control groups, private matches and WebGL rendering. Run `node tests/frontline-profile.cjs` on its own to measure 48 vehicles in combat.
 
 The [Phase 16 results](tests/phase16-results.md) cover mission progression, the four cinematics, offline updates, mobile layouts and full campaign trials.
 

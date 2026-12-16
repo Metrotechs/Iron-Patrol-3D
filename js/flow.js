@@ -37,12 +37,17 @@ syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 function resetRun(commander=false,base=false,arena=null){
   rival.reset();
+  fleet.reset();
+  resetGroups();
+  state.large=base && (state.duel?online.room?.large===true:!campaign.active && frontlineChosen());
+  SQUAD_LIMIT=state.large?FRONTLINE_LIMIT:STANDARD_LIMIT;
+  document.body.classList.toggle('frontline',state.large);
   state.victory=false;
   document.body.classList.remove('skirmish');
   document.getElementById('waveTitle').textContent='WAVE';
   strategy.reset(base);
   resetSquad();
-  ARENA=commander?COMMANDER_RADIUS:CLASSIC_RADIUS;
+  ARENA=state.large?FRONTLINE_RADIUS:commander?COMMANDER_RADIUS:CLASSIC_RADIUS;
   clearSounds();
   musicStop();
   syncDeck();
@@ -131,7 +136,13 @@ function strategyChosen(){
 function commanderChosen(){
   return strategyChosen() || document.querySelector('input[value=commander]').checked;
 }
+const frontlineToggle=document.getElementById('frontline');
+function frontlineChosen(){
+  return strategyChosen() && frontlineToggle.checked;
+}
+frontlineToggle.addEventListener('change',showRecords);
 function menuRecord(){
+  if(frontlineChosen())return frontlineBests[skirmishChosen()?'skirmish':'strategy'][state.arena];
   return (skirmishChosen()?skirmishBests:strategyChosen()?strategyBests:commanderChosen()?commandBests:bests)[state.arena];
 }
 for(const radio of document.querySelectorAll('input[name=patrolMode]'))radio.addEventListener('change',showRecords);
@@ -141,8 +152,8 @@ function matchTime(seconds){
 }
 function showRecords(){
   const best=menuRecord();
-  document.getElementById('patrolHeading').textContent=skirmishChosen()?'You vs Redwing':'Endless survival';
-  document.getElementById('bestHeading').textContent=arenaName()+(skirmishChosen()?' · Skirmish bests':strategyChosen()?' · Base bests':commanderChosen()?' · Squad bests':' · Personal bests');
+  document.getElementById('patrolHeading').textContent=frontlineChosen()?'Frontline · 24 tanks':skirmishChosen()?'You vs Redwing':'Endless survival';
+  document.getElementById('bestHeading').textContent=arenaName()+(frontlineChosen()?' · Frontline':skirmishChosen()?' · Skirmish bests':strategyChosen()?' · Base bests':commanderChosen()?' · Squad bests':' · Personal bests');
   document.getElementById('bestScore').textContent=best?.score.toLocaleString('en-US') ?? '—';
   document.getElementById('bestWaveTitle').textContent=skirmishChosen()?'Fastest win':'Wave';
   document.getElementById('bestWave').textContent=skirmishChosen()?
@@ -216,7 +227,7 @@ function finishRun(){
   const title=improved?'New high score!':rival.active?'Skirmish bests':strategy.active?'Base bests':squad.active?'Squad bests':'Personal bests';
   const milestone=rival.active?(best.fastest?'Fastest win '+matchTime(best.fastest):'No wins yet'):'Wave '+best.wave;
   document.getElementById('recordResult').textContent=title+' · '+best.score.toLocaleString('en-US')+' pts · '+milestone+' · '+best.kills+' kills';
-  document.getElementById('mapResult').textContent=(rival.active?'Skirmish · ':strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
+  document.getElementById('mapResult').textContent=(state.large?'Frontline · ':'')+(rival.active?'Skirmish · ':strategy.active?'Strategy · ':squad.active?'Commander · ':'')+arenaName()+' · Seed '+seedCode(state.seed);
 }
 
 function gameOver(){

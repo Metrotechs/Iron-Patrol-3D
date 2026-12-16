@@ -4,13 +4,15 @@
 // BULLETS
 // ================================================================
 const bulletGeo=new THREE.SphereGeometry(0.1,6,6);
+// Reuse the display meshes only. Each shot retains its own simulation state.
+const idleShots=[];
 // opts: { size, color, pierce, ttl, mortar }
 function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
   opts=opts||{};
   const size=opts.size||1;
   const tint=opts.color!==undefined?opts.color:(fromPlayer?0xffe084:0xff7046);
-  const mat=new THREE.MeshBasicMaterial({color:tint});
-  const mesh=new THREE.Mesh(bulletGeo,mat);
+  const mesh=idleShots.pop() || new THREE.Mesh(bulletGeo,new THREE.MeshBasicMaterial());
+  mesh.material.color.setHex(tint);
   mesh.scale.setScalar(size);
   mesh.position.set(x,1.0,z);
   const glow=getSprite();
@@ -29,8 +31,9 @@ function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
 }
 function removeBullet(b){
   scene.remove(b.mesh);
-  b.mesh.material.dispose();
-  b.glow.visible=false;
+  if(idleShots.length<96)idleShots.push(b.mesh);
+  else b.mesh.material.dispose();
+  recycleSprite(b.glow);
 }
 function clearBullets(){
   bullets.forEach(removeBullet);

@@ -2,10 +2,10 @@
 // The squad shares explored ground. Sight of a moving contact is evaluated
 // separately, so terrain memory never displays the live positions of enemies.
 const recon=(()=>{
-  const range=patrolModels.patrol.sight,side=2*COMMANDER_RADIUS;
+  const range=patrolModels.patrol.sight;
+  let side;
   // A single uniform array carries each unit's ground position and sight.
-  const positions=Array.from({length:SQUAD_LIMIT},()=>new THREE.Vector3(999,999,0));
-  const lastStamp=positions.map(p=>p.clone());
+  let positions,lastStamp;
   let layer=null,history=null,terrain=null,stamp=null,nextSample=0;
 
   let baseSight=null,baseRevision=-1;
@@ -37,6 +37,9 @@ const recon=(()=>{
   // One transparent draw after the world. In the overhead views a fine
   // chart grid makes unexplored ground navigable without revealing cover.
   function buildLayer(){
+    side=2*ARENA;
+    positions=Array.from({length:SQUAD_LIMIT},()=>new THREE.Vector3(999,999,0));
+    lastStamp=positions.map(p=>p.clone());
     history=canvas2d(side*2);
     terrain=canvas2d(300);
     const r=(range+2)*2;
@@ -114,6 +117,11 @@ const recon=(()=>{
       for(const x of extendedRails)line(x,-ARENA,x,ARENA,2.7,road);
       for(const z of outerCrossings)line(-ARENA,z,ARENA,z,6,road);
     }
+    if(state.large){
+      for(const road of frontlineRoads){
+        for(let i=1;i<road.length;i++)line(...road[i-1],...road[i],7,'#40565a');
+      }
+    }
     for(const o of obstacles){
       if(o.kind==='wall' || o.barrel || !o.block)continue;
       g.fillStyle=o.kind==='rock'?'#697878':'#85959a';
@@ -158,7 +166,7 @@ const recon=(()=>{
       layer.material.uniforms.hasBase.value=false;
       baseSight=null;
     }
-    if(!active){
+    if(!active || side!==2*ARENA){
       if(layer){
         scene.remove(layer);
         layer.geometry.dispose();
@@ -166,7 +174,7 @@ const recon=(()=>{
         layer.material.dispose();
         layer=history=stamp=terrain=null;
       }
-      return;
+      if(!active)return;
     }
     if(!layer)buildLayer();
     if(strategy.active){
@@ -230,7 +238,8 @@ const recon=(()=>{
     g.globalCompositeOperation='source-over';
     g.strokeStyle='#92afbb38';g.lineWidth=.6;
     g.beginPath();
-    for(let a=-60;a<=60;a+=20){
+    const limit=state.large?100:60;
+    for(let a=-limit;a<=limit;a+=20){
       g.moveTo(X(a),start);g.lineTo(X(a),start+w);
       g.moveTo(start,Z(a));g.lineTo(start+w,Z(a));
     }

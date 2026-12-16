@@ -6,7 +6,7 @@ const duelView=(()=>{
   const kinds=patrolModels;
   const listed=(obj,id)=>typeof id==='string' && Object.hasOwn(obj,id);
   const finite=n=>Number.isFinite(n) && Math.abs(n)<=1e7;
-  const point=p=>p && finite(p.x) && finite(p.z) && Math.max(Math.abs(p.x),Math.abs(p.z))<=90;
+  const point=p=>p && finite(p.x) && finite(p.z) && Math.max(Math.abs(p.x),Math.abs(p.z))<=ARENA;
   const validId=id=>Number.isSafeInteger(id) && id>0;
   const list=(a,n,check)=>Array.isArray(a) && a.length<=n && a.every(check);
   const distinct=a=>new Set(a.map(x=>x.id)).size===a.length;
@@ -24,12 +24,13 @@ const duelView=(()=>{
   function valid(s){
     return s && [s.time,s.credits,s.capacity,s.demand,s.income,s.kills].every(finite) &&
       [null,0,1,2].includes(s.winner) && list(s.tech,6,id=>listed(industry.tech,id)) &&
-      list(s.ore,10,point) && strategy.ore.every(o=>s.ore.some(p=>p.x===o.x && p.z===o.z)) &&
-      list(s.units,SQUAD_LIMIT,vehicle) && s.units.length>=3 &&
+      list(s.ore,state.large?18:10,point) && strategy.ore.every(o=>s.ore.some(p=>p.x===o.x && p.z===o.z)) &&
+      list(s.units,SQUAD_LIMIT,vehicle) && s.units.length>=(state.large?6:3) &&
       s.units.every((u,i)=>u.id===i+1) && list(s.foes,SQUAD_LIMIT,vehicle) && distinct(s.foes) &&
       [s.buildings,s.sites].every(a=>list(a,strategy.limit,structure) &&
         a.filter(b=>b.type==='hq').length===1) && distinct([...s.buildings,...s.sites]) &&
-      list(s.shots,32,f=>point(f) && typeof f.enemy==='boolean' && finite(f.tx) && finite(f.tz) && Math.abs(f.tx)<100 && Math.abs(f.tz)<100);
+      list(s.shots,32,f=>point(f) && typeof f.enemy==='boolean' && finite(f.tx) && finite(f.tz) &&
+        Math.max(Math.abs(f.tx),Math.abs(f.tz))<=ARENA);
   }
   function structures(items,side,enemy){
     const arr=side.buildings;
@@ -172,7 +173,8 @@ const duelView=(()=>{
     if(initial){
       const hq=strategy.hq;
       el.cross.style.display='none';
-      centerCommand(hq.x,hq.z-Math.sign(hq.z)*6,touchMode?49:47);
+      const near=hq.z-Math.sign(hq.z)*(state.large?8:6);
+      centerCommand(hq.x,near,touchMode?49:47);
       updateCommandCamera(0,true);
       frame(0);
       updateHUD();

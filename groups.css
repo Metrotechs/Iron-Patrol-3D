@@ -1,0 +1,61 @@
+/* Frontline keeps command, formation, and drive in one strip. At phone widths
+   the group bank shares the card area with the paged roster. */
+#commandDock.army{
+  --cyan:#69eaff;--cards:6;--card:58px;--gap:4px;
+  padding:5px;gap:var(--gap);font-size:13px
+}
+#commandDock.army button{min-width:44px;min-height:44px;padding:3px 6px}
+#commandDock.army #squadRoster{
+  display:grid;grid-template-columns:repeat(var(--cards),var(--card));gap:var(--gap)
+}
+#commandDock.army #squadRoster button{
+  min-width:0;flex-direction:column;gap:1px;padding:2px 0 6px;font-size:11px;
+  -webkit-touch-callout:none;touch-action:none
+}
+#commandDock.army #squadRoster b{font-size:16px}
+#commandDock.army #squadRoster span{display:block}
+#commandDock.army #squadRoster svg{display:none}
+body #commandDock.army #commandFormation{width:88px}
+body #commandDock.army #commandSwitch{width:84px}
+#commandDock.army :is(#rosterNext,#rosterBack){
+  padding:0;font:600 30px/1 "Segoe UI",sans-serif;color:var(--accent);background:#18272c
+}
+#commandDock.army #squadGroups{display:flex;gap:var(--gap)}
+#commandDock.army :is(#squadGroups button,#showGroups){
+  flex-direction:column;gap:1px;padding:2px 0;min-width:46px;
+  color:var(--cyan);font-size:12px;background:#102830;border-color:#69eaff55;
+  -webkit-touch-callout:none;touch-action:none
+}
+#commandDock.army #squadGroups b{font-size:15px}
+#commandDock.army #squadGroups span{color:var(--hud);font-size:11px}
+#commandDock.army #squadGroups [aria-pressed=true]{background:#154453;border-color:var(--cyan)}
+#commandDock.army #showGroups{font-size:11px;width:56px}
+#commandDock.army #showGroups svg{width:19px;height:18px;fill:currentColor}
+#commandDock.army button:not(:disabled):hover{border-color:white}
+#commandDock.army #orderHint{max-width:96vw}
+@media(max-width:1279px){
+  #commandDock.army{--card:54px}
+  #commandDock.army #squadGroups button{min-width:60px}
+}
+/* Keep the desktop strip to the left of the minimap until the map moves up. */
+@media(min-width:981px){
+  body:not(.touch) #commandDock.army{transform:translateX(min(-50%,50vw - var(--map-size) - 30px - 100%))}
+}
+@media(max-width:1060px){
+  #commandDock.army{--card:47px;--gap:3px;padding:4px;font-size:12px}
+  body #commandDock.army #commandFormation{width:63px;flex-direction:column;gap:1px;font-size:11px;padding:1px}
+  body #commandDock.army #commandSwitch{width:71px}
+}
+@media(max-width:819px){
+  #commandDock.army{--cards:4;--card:44px}
+  #commandDock.army #squadGroups button{min-width:48px}
+  body #commandDock.army #commandSwitch{width:47px;padding:1px;white-space:normal}
+  body #commandDock.army #commandFormation{width:54px}
+  body #commandDock.army #commandHalt{padding-inline:2px}
+  #commandDock.army #showGroups{width:48px;font-size:10px}
+}
+@media(max-width:639px){
+  #commandDock.army{--gap:2px;padding:3px}
+  #commandDock.army #rosterBack{display:none}
+  #commandDock.army #orderHint{font-size:11px}
+}

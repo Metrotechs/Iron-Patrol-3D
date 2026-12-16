@@ -194,10 +194,13 @@ function renderView(view){
     const lift=Math.max(0,camera.position.y-40);
     scene.fog.near+=lift;scene.fog.far+=lift;
   }
+  const batch=state.large && squad.active && view===camera;
   try{
+    if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);
     else renderer.render(scene,view);
   }finally{
+    if(batch)fleet.restore();
     scene.fog.near=near;scene.fog.far=far;
     renderer.info.autoReset=true;
   }

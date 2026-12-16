@@ -11,6 +11,10 @@ const lobby=(()=>{
         <div id="netKicker"></div>
         <h2 id="netHeading"></h2>
       </div>
+      <label id="netSize" hidden>
+        <input type="checkbox" id="duelFrontline">
+        <span>Host Frontline<small>Up to 24 per side</small></span>
+      </label>
       <button type="button" id="netCancel" aria-label="Close lobby">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
       </button>
@@ -75,6 +79,7 @@ const lobby=(()=>{
   const get=id=>box.querySelector('#net'+id);
   const incoming=get('In'),outgoing=get('Out'),submit=get('Submit'),copy=get('Copy');
   const readyButton=get('Ready'),message=get('Message'),internet=get('Internet');
+  const frontline=box.querySelector('#duelFrontline');
   let version=0,hosting=false;
   const visible=()=>box.open;
   function note(text='',problem=false){
@@ -84,6 +89,7 @@ const lobby=(()=>{
   function page(name,title,kicker){
     version++;
     for(const id of ['Choose','Exchange','Match','Return'])get(id).hidden=id!==name;
+    get('Size').hidden=name!=='Choose';
     get('Kicker').textContent=kicker;
     get('Heading').textContent=title;
     incoming.value=outgoing.value='';
@@ -94,6 +100,7 @@ const lobby=(()=>{
   }
   function show(){
     const seed=document.getElementById('mapSeed');
+    frontline.checked=frontlineChosen();
     get('Map').textContent=arenaNames[state.arena]+' · '+seed.value.toUpperCase();
     page('Choose','Private match','Online · 1 vs 1');
     get(internet.checked?'Internet':'Local').focus();
@@ -130,13 +137,14 @@ const lobby=(()=>{
   }
   async function create(){
     hosting=true;
+    const large=frontline.checked;
     exchange('Create invite','Preparing your private invitation…','','');
     const id=version;
     try{
-      online.prepare(0);
+      online.prepare(0,large);
       const code=await peerLink.host(internet.checked);
       if(id!==version)return;
-      exchange('Host match','Send the code privately. Keep this lobby open for the reply.',
+      exchange(large?'Host Frontline':'Host match','Send the code privately. Keep this lobby open for the reply.',
         '1 · Send your invite','2 · Paste their reply',code);
       note('Invitation valid for 5 minutes.');
     }catch(error){
@@ -185,8 +193,9 @@ const lobby=(()=>{
       note(touchMode?'Code selected. Touch and hold it, then choose Copy.':'Code selected. Press Ctrl+C or ⌘C to copy.');
     }
   }
-  function connected({arena,seed},side){
-    page('Match',arenaNames[arena],'Connected · '+seedCode(seed));
+  function connected({arena,seed,large},side){
+    const size=(large?'Frontline · '+FRONTLINE_LIMIT:'Standard · '+STANDARD_LIMIT)+' per side';
+    page('Match',arenaNames[arena],size+' · '+seedCode(seed));
     const places=['Host · South','Guest · North'];
     get('MySide').textContent='You · '+places[side];
     get('OtherSide').textContent=places[1-side];

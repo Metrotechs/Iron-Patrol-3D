@@ -4,6 +4,9 @@
 // independent of each player's selection, camera, frame rate and effects.
 const duelSim=(()=>{
   const teams=[],ore=[];
+  // Most pairs never come within view. Compare squared ranges before
+  // running sight checks, especially with two full Frontline armies.
+  const distanceSq=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const living=u=>u.hp>0;
   const coord=n=>Number.isFinite(n) && Math.abs(n)<=ARENA;
@@ -22,22 +25,27 @@ const duelSim=(()=>{
     stop();
     // Rotate both openings through 180 degrees. These patches are clear
     // even on seeded Random fields and in the Switchyard sidings.
+    const base=state.large?94:64;
     for(const side of [0,1]){
       const sign=side?-1:1;
-      const team={side,credits:350,capacity:4,income:1,demand:0,kills:0,tech:new Set(),
+      const team={side,credits:state.large?700:350,capacity:4,income:0,demand:0,kills:0,tech:new Set(),
         buildings:[],units:[],deposits:new Set(),shots:[],hq:null};
       teams.push(team);
-      team.hq=build(team,'hq',0,64*sign);
-      for(const dx of [0,-5,5])spawn(team,'patrol',dx*sign,56*sign);
-      ore.push({x:-8*sign,z:66*sign});
+      team.hq=build(team,'hq',0,base*sign);
+      for(const dz of state.large?[8,13]:[8]){
+        for(const dx of [0,-5,5])spawn(team,'patrol',dx*sign,(base-dz)*sign);
+      }
+      ore.push({x:-8*sign,z:(base+2)*sign});
     }
     // Only accept paired sites with clear footprints on both sides.
-    for(const [cx,cz] of [[-34,36],[36,30],[60,-20],[0,12]]){
+    const sites=[[-34,36],[36,30],[60,-20],[0,12]];
+    if(state.large)sites.push([90,0],[-90,40],[-48,92],[48,92]);
+    for(const [cx,cz] of sites){
       search:for(let d=0;d<=18;d+=2){
         for(let i=-d;i<=d;i+=2)for(let j=-d;j<=d;j+=2){
           if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;
           const x=cx+i,z=cz+j;
-          if(Math.max(Math.abs(x),Math.abs(z))>74 || Math.hypot(x,z)<7)continue;
+          if(Math.max(Math.abs(x),Math.abs(z))>ARENA-8 || Math.hypot(x,z)<7)continue;
           const pair=[{x,z},{x:-x,z:-z}];
           if(!pair.every(p=>openPoint(p.x,p.z,3.2) && ore.every(o=>distance(o,p)>=12)))continue;
           ore.push(...pair);
@@ -86,22 +94,22 @@ const duelSim=(()=>{
     }
     t.capacity=power;
     t.demand=0;
-    t.income=1;
+    t.income=hqRate();
     for(const b of t.buildings){
       const load=Math.max(0,-strategy.plans[b.type].power);
       t.demand+=load;
       b.powered=b.progress===1 && power>=load;
       if(!b.powered)continue;
       power-=load;
-      if(b.type==='extractor')t.income+=t.tech.has('refining')?6:4;
+      if(b.type==='extractor')t.income+=extractorRate(t.tech.has('refining'));
     }
   }
   function sees(t,p,cover=false){
-    for(const u of t.units)if(living(u) && distance(u,p)<=patrolModels[u.kind].sight &&
+    for(const u of t.units)if(living(u) && distanceSq(u,p)<=patrolModels[u.kind].sight**2 &&
       (!cover || !losBlocked(u.x,u.z,p.x,p.z)))return true;
     for(const b of t.buildings){
       const range=b.progress<1?6:b===t.hq?27:23;
-      if(b.progress>0 && distance(b,p)<=range && (!cover || !losBlocked(b.x,b.z,p.x,p.z,b)))return true;
+      if(b.progress>0 && distanceSq(b,p)<=range*range && (!cover || !losBlocked(b.x,b.z,p.x,p.z,b)))return true;
     }
     return false;
   }
@@ -217,6 +225,8 @@ const duelSim=(()=>{
   // order. A blocked route leaves the entire selection on its last order.
   function maneuver(t,cmd){
     if(!Array.isArray(cmd.ids) || !cmd.ids.length || cmd.ids.length>SQUAD_LIMIT)return 'Select units';
+    if(cmd.generations!==undefined &&
+       (!Array.isArray(cmd.generations) || cmd.generations.length!==cmd.ids.length))return 'Squad changed';
     const units=[];
     for(const id of cmd.ids){
       if(!Number.isInteger(id) || id<1 || id>t.units.length)return 'Unknown unit';
@@ -255,13 +265,9 @@ const duelSim=(()=>{
         }
       }
     }else{
-      const sx=Math.sin(a),sz=Math.cos(a);
-      for(let i=0;i<n;i++){
-        const offset=(i-(n-1)/2)*3.9;
-        const side=cmd.formation==='column'?0:offset;
-        const forward=cmd.formation==='column'?offset:cmd.formation==='wedge'?
-          (Math.floor(n*n/4)/n-Math.abs(i-(n-1)/2))*3.6:0;
-        const x=cmd.x+side*sz+forward*sx,z=cmd.z-side*sx+forward*sz;
+      // Preserve standard matches' two-unit wedge across client versions.
+      const shape=!state.large && n===2 && cmd.formation==='wedge'?'line':cmd.formation;
+      for(const {x,z} of formationPattern(n,cmd.x,cmd.z,a,shape)){
         if(accept(x,z))continue;
         seek:for(let r=1;r<=16;r++)for(let j=0;j<16;j++){
           const bearing=a+j*Math.PI/8;
@@ -269,15 +275,26 @@ const duelSim=(()=>{
         }
       }
     }
+    // Fill gaps near the perimeter or a defended HQ. One ideal rank can
+    // intersect cover, but a large force can still form up a few rows back.
+    if(n>6 && slots.length<n){
+      for(let r=7;r<=(target?19:25) && slots.length<n;r+=4){
+        for(let i=0;i<32 && slots.length<n;i++){
+          const bearing=a+Math.PI+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/16;
+          accept(dest.x+r*Math.sin(bearing),dest.z+r*Math.cos(bearing));
+        }
+      }
+    }
     if(slots.length<n)return 'No approach';
-    const goals=assignSlots(units.map(pos=>({pos})),slots);
+    const goals=assignSlots(units,slots);
+    const version=patrolRoutes.version();
     const routes=units.map((u,i)=>patrolRoutes.plan(u,goals[i]));
     if(routes.some(path=>!path))return 'No route';
     for(const [i,u] of units.entries()){
       u.target=target;
       u.goal=goals[i];
       u.route=routes[i];
-      u.version=patrolRoutes.version();
+      u.version=version;
     }
     return '';
   }
@@ -295,7 +312,7 @@ const duelSim=(()=>{
     // Opposing squads can contest the same location without occupying
     // each other. Resume the route once the opponent moves or falls.
     const next=d<=step+.001?to:{x:u.x+(to.x-u.x)*step/d,z:u.z+(to.z-u.z)*step/d};
-    if(foes.some(p=>living(p) && distance(p,next)<TANK_R*2))return;
+    if(foes.some(p=>living(p) && distanceSq(p,next)<4*TANK_R*TANK_R))return;
     u.x=next.x;u.z=next.z;
     if(next===to){
       u.route.shift();
@@ -305,15 +322,15 @@ const duelSim=(()=>{
   function aim(t,source,dt,hits){
     const post=source.type==='sentry',other=teams[1-t.side];
     source.cd=Math.max(0,source.cd-dt);
-    let range=post?strategy.plans.sentry.range:20,target=null;
+    let rangeSq=(post?strategy.plans.sentry.range:20)**2,target=null;
     const clear=p=>!losBlocked(source.x,source.z,p.x,p.z,source,p);
     const primary=source.target;
-    if(primary?.alive && distance(primary,source)<range && clear(primary))target=primary;
+    if(primary?.alive && distanceSq(primary,source)<rangeSq && clear(primary))target=primary;
     if(!target)for(const group of [other.units,other.buildings]){
       for(const p of group){
         if(!living(p))continue;
-        const d=distance(p,source);
-        if(d<range && clear(p)){target=p;range=d;}
+        const d=distanceSq(p,source);
+        if(d<rangeSq && clear(p)){target=p;rangeSq=d;}
       }
       if(target)break;
     }

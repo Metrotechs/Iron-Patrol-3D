@@ -6,7 +6,8 @@ const roleColors={
 // Only cache the render objects. Projectiles and cues can still reference a
 // defeated actor, so each spawn needs its own game state and identity.
 const enemyModels=[];
-const enemyModelLimit=8; // The largest active group in the wave schedule.
+// Retain at most one wave's worth of spares. A new run empties the cache.
+function enemyModelLimit(){return state.large?FRONTLINE_LIMIT:8;}
 function takeEnemyModel(role,boss){
   const i=enemyModels.findIndex(m=>m.role===role && m.boss===boss);
   if(i>=0){
@@ -21,7 +22,7 @@ function takeEnemyModel(role,boss){
     return m;
   }
   // On a role change, evict the oldest spare before allocating a new model.
-  if(enemyModels.length && enemies.length+enemyModels.length>=enemyModelLimit){
+  if(enemyModels.length && enemies.length+enemyModels.length>=enemyModelLimit()){
     disposeObj(enemyModels.shift().mesh);
   }
   const elite=role==='elite',rival=role==='rival';
@@ -49,7 +50,7 @@ function takeEnemyModel(role,boss){
 function recycleEnemyModel(e){
   const {role,boss,mesh,turret,ring}=e;
   scene.remove(mesh);
-  if(enemyModels.length<enemyModelLimit)enemyModels.push({role,boss,mesh,turret,ring});
+  if(enemyModels.length<enemyModelLimit())enemyModels.push({role,boss,mesh,turret,ring});
   else disposeObj(mesh);
   e.dead=true;
   e.mesh=e.turret=e.ring=null;
