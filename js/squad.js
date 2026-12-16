@@ -24,7 +24,7 @@ function resetSquad(){
 function deploySquad(){
   squad.active=squad.command=true;
   squad.formation='line';
-  const south=state.large && skirmishChosen();
+  const south=state.large && (campaign.dawn || skirmishChosen());
   const slots=state.large?[[0,0],[-5,0],[5,0],[0,-5],[-5,-5],[5,-5]]:
     [[0,0],[-4.4,-2.5],[4.4,-2.5]];
   for(const [x,z] of slots.slice(1)){
@@ -56,7 +56,7 @@ function reinforceSquad(kind,x,z){
   const id=previous?previous.id:squad.units.length+1;
   if(id>SQUAD_LIMIT)return null;
   const unit=createPatrolUnit(id,x,z,kind);
-  unit.maxHp+=15*perkLevels.plating;
+  unit.maxHp+=15*perkLevels.plating+campaign.loadout.hp;
   unit.hp=unit.maxHp;
   applyHullResearch(unit);
   // Keep earned team upgrades. Do not copy damage, cooldowns or orders.

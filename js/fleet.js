@@ -30,7 +30,8 @@ const fleet=(()=>{
   }
   function model(kind,enemy){
     const body=parts(),top=parts();
-    const {hull,dark}=enemy?roleColors[kind]:PLAYER_COLS;
+    const finish=enemy?roleColors[kind]:patrolFinish();
+    const {hull,dark}=finish;
     const steel=0x585953,rubber=0x25282a;
     const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
     const tube=(r,h)=>new THREE.CylinderGeometry(r,r,h,8);
@@ -74,6 +75,7 @@ const fleet=(()=>{
     top.part(steel,tube(.11,1.63),0,.03,1.5,Math.PI/2);
     top.part(dark,tube(.16,.53),0,.03,1.04,Math.PI/2);
     top.part(steel,tube(.166,.3),0,.03,2.22,Math.PI/2);
+    if(!enemy && finish!==PLAYER_COLS)dawnStripes(finish,body.glow,top.part);
     if(!enemy && kind!=='patrol')patrolTrim(kind,body,top);
     return {body:body.batch(),top:top.batch()};
   }

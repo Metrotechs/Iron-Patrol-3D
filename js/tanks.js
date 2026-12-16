@@ -220,7 +220,7 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
     chassis.add(light);
     for(let i=0;i<2;i++)stripe.push([side*1.097,.903,1.042+i*.121,.525,.014,.057,.17]);
   }
-  partsBatch(chassis,marking,stripe,false);
+  return partsBatch(chassis,marking,stripe,false);
 }
 
 const tankProfiles={
@@ -283,6 +283,7 @@ function makeTank(colors){
   partsBatch(turret,paint,details);
   if(isPlayer){
     const label=new THREE.MeshLambertMaterial({map:stencilMap,transparent:true,depthWrite:false});
+    g.userData.livery={paint,dark,label,turret,finish:PLAYER_COLS,layers:[]};
     const face=new THREE.PlaneGeometry(.59,.40);
     for(const side of [-1,1]){
       const mark=new THREE.Mesh(face,label);
@@ -309,7 +310,10 @@ function makeTank(colors){
   const muzzleTip=cylinder(.166,.157,.3,steel,0,.03,2.22,Math.PI/2);
   cylinder(.114,.114,.01,rubber,0,.03,2.375,Math.PI/2);
   if(isPlayer)cylinder(.17,.17,.075,paint,0,.03,2.16,Math.PI/2);
-  if(isPlayer)fieldDetails(g,chassis,turret,paint,dark,steel,rubber);
+  if(isPlayer){
+    g.userData.livery.stripes=fieldDetails(g,chassis,turret,paint,dark,steel,rubber);
+    applyPatrolLivery(g);
+  }
   chassis.add(turret);
   return {group:g,turret,barrel,muzzleTip};
 }
@@ -370,6 +374,72 @@ function resetTreads(mesh){
 const PLAYER_COLS={hull:0x85895e,dark:0x565e43};
 const ENEMY_COLS={hull:0xcb593d,dark:0x803b2b};
 const HEAVY_COLS={hull:0x788698,dark:0x495569};
+
+
+// The same two insignia are stamped on both detailed and distant models.
+// They replace the existing side numbers and fender paint in Iron Dawn.
+const dawnFinishes={
+  ironclad:{hull:0xb69954,dark:0x464636,stripe:0xffb545},
+  pathfinders:{hull:0x357f88,dark:0x213f50,stripe:0x69f7ff}
+};
+function patrolFinish(){
+  return campaign.dawn?dawnFinishes[campaign.faction]:PLAYER_COLS;
+}
+function dawnStripes(finish,body,top){
+  const wing=finish===dawnFinishes.pathfinders,ink=0x142128;
+  const badge=new THREE.ShapeGeometry(new THREE.Shape((wing?
+    [[0,8],[4,3],[11,6],[10,1],[2,-2],[5,-6],[0,-10],[-5,-6],[-2,-2],[-10,1],[-11,6],[-4,3]]:
+    [[-9,9],[9,9],[9,-3],[0,-10],[-9,-3]]
+  ).map(([x,y])=>new THREE.Vector2(x,y))));
+  const detail=new THREE.ShapeGeometry(new THREE.Shape((wing?
+    [[-5,1],[-4,3],[0,0],[4,3],[5,1],[1,-2],[1,-6],[-1,-6],[-1,-2]]:
+    [[-6,6],[-4,6],[-4,-1],[-1,-3],[-1,6],[1,6],[1,-3],[4,-1],[4,6],[6,6],[6,-3],[0,-7],[-6,-3]]
+  ).map(([x,y])=>new THREE.Vector2(x,y))));
+  for(const side of [-1,1]){
+    // Match the slope of both turret cheeks. The inner lines sit just
+    // above the coloured stencil so they stay legible in the workshop.
+    for(const [shape,color,offset] of [[badge,finish.stripe,.841],[detail,ink,.85]]){
+      top(color,shape.clone().scale(.023,.0165,1).rotateY(side*TAU/4).rotateZ(side*.29),
+        side*offset,.025,0);
+    }
+    for(const k of [-1,1]){
+      body(finish.stripe,new THREE.BoxGeometry(.53,.021,k>0?.19:.071),
+        side*1.097,.913-.034*k,1.14+.11*k,.17);
+    }
+    for(const j of [-1,0,1]){
+      body(finish.stripe,new THREE.BoxGeometry(.032,.24,j?.055:.19),side*1.4,.78,-.04+j*.174);
+    }
+  }
+  // The Scout and Guardian carry their own higher roof panels. Place the
+  // patrol crest under those panels to preserve the role silhouettes.
+  top(ink,new THREE.CylinderGeometry(.31,.33,.08,12),0,.487,-.08);
+  top(finish.stripe,badge.scale(.026,.026,1),0,.531,-.08,-TAU/4);
+  top(ink,detail.scale(.026,.026,1),0,.534,-.08,-TAU/4);
+}
+function applyPatrolLivery(mesh){
+  const skin=mesh.userData.livery;
+  if(!skin)return;
+  const finish=patrolFinish();
+  if(skin.finish===finish)return;
+  skin.finish=finish;
+  skin.paint.color.setHex(finish.hull);
+  skin.dark.color.setHex(finish.dark);
+  skin.label.visible=skin.stripes.visible=finish===PLAYER_COLS;
+  for(const layer of skin.layers){
+    layer.removeFromParent();
+    disposeObj(layer);
+  }
+  skin.layers.length=0;
+  if(finish===PLAYER_COLS)return;
+  const fittings=[mesh.userData.chassis,skin.turret].map(parent=>{
+    const layer=new THREE.Group();
+    parent.add(layer);
+    skin.layers.push(layer);
+    return vehicleFittings(layer);
+  });
+  dawnStripes(finish,fittings[0].glow,fittings[1].glow);
+  for(const f of fittings)f.build();
+}
 
 function identifyPlayer(m){
   const lime=new THREE.MeshBasicMaterial({color:0xbfff41});

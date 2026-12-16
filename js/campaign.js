@@ -1,8 +1,8 @@
 'use strict';
-// Night Relay reuses the solo simulation, with its own fixed battlefields,
-// objectives and records. Only completed missions unlock the next chapter.
+// Both operations use the solo simulation with fixed maps, objectives and
+// records. Only completed missions unlock the next chapter.
 const campaign=(()=>{
-  const missions=[
+  const nightRelay=[
     {index:0,title:'Dead Air',arena:'depot',seed:0xA7160001,mode:'Commander',
       brief:'Dispatch has lost contact with the night train. Lead three tanks across the depot to restore the radio link.',
       objective:'Hold relay A, then B, with a tank for 3 seconds each.',
@@ -24,19 +24,51 @@ const campaign=(()=>{
   ];
   const get=id=>document.getElementById(id);
   const goal=get('missionTarget'),meter=get('missionMeter'),label=get('targetName'),hint=get('targetHint');
-  const records=missions.map(()=>null),relays=[];
-  const save='nightRelay';
+  // Keep the original three-slot save intact. The second operation has
+  // independent bests and optional medals, including on slower replays.
+  const pages=[nightRelay,ironDawn.missions],logs=pages.map(list=>list.map(()=>null));
+  const relays=[],neutral={hp:0,speed:1,sight:0,ore:0,power:0};
+  let operation=0,missions=pages[0],records=logs[0],loadout=neutral;
   let index=-1,previousSeed,previousWeather,restored=0,cleared=false,delivered=false;
-  function readRecords(){
-    const stored=readSave(save);
-    for(let i=0;i<missions.length;i++){
+  let faction='ironclad',earned=0;
+  const validFaction=id=>ironDawn.factions.some(f=>f.id===id);
+  const dawnUnlocked=()=>logs[0].every(Boolean);
+  const medals=()=>logs[1].reduce((total,r)=>total+(r?r.medal?2:1:0),0);
+  const ranks=['Cadet','Corporal','Captain','Marshal'];
+  const rewards=['2 medals · +80 ore','4 medals · +2 power','6 medals · +10 HP','All perks earned'];
+  function merge(op,stored){
+    if(!Array.isArray(stored))return;
+    for(let i=0;i<pages[op].length;i++){
       const entry=stored[i];
       if(!entry || !Number.isFinite(entry.time) || entry.time<=0 ||
         !Number.isSafeInteger(entry.kills) || entry.kills<0)break;
-      if(!records[i] || entry.time<records[i].time)records[i]={time:entry.time,kills:entry.kills};
+      const previous=logs[op][i];
+      const best=previous && previous.time<=entry.time?previous:{time:entry.time,kills:entry.kills};
+      if(op)best.medal=previous?.medal===true || entry.medal===true;
+      logs[op][i]=best;
     }
   }
+  function readRecords(){
+    merge(0,readSave('nightRelay'));
+    if(dawnUnlocked())merge(1,readSave('ironDawn'));
+  }
+  function selectOperation(n){
+    if(index>=0 || state.mode!=='menu' || (n!==0 && n!==1) || (n===1 && !dawnUnlocked()))return false;
+    operation=n;
+    missions=pages[n];
+    records=logs[n];
+    return true;
+  }
+  function chooseFaction(id){
+    if(!operation || index>=0 || state.mode!=='menu' || !validFaction(id))return false;
+    faction=id;
+    writeSave('dawnFaction',id);
+    return true;
+  }
   readRecords();
+  const saved=readSave('dawnFaction');
+  if(validFaction(saved))faction=saved;
+  if(dawnUnlocked() && (logs[1][0] || validFaction(saved)))selectOperation(1);
   function unlocked(){
     const next=records.indexOf(null);
     return next===-1?missions.length-1:next;
@@ -58,17 +90,34 @@ const campaign=(()=>{
     }
     resetObjectives();
     index=i;
+    earned=0;
+    loadout=operation?ironDawn.loadout(faction,medals()):neutral;
     const mission=missions[i];
     document.body.classList.add('campaign');
     state.seed=mission.seed;
     // Use the three story lighting setups unless the player chose a different
     // condition in the menu. Restore their preference on leaving the campaign.
-    const sky=previousWeather==='clear'?['night','rain','clear'][i]:previousWeather;
+    const sky=previousWeather==='clear'?[operation?'snow':'night','rain','clear'][i]:previousWeather;
     if(sky!==graphics.weather)applyGraphics(graphics.quality,sky);
     resetRun(true,i!==0,mission.arena);
-    waveDelayT=i===1?25:0;
+    waveDelayT=!operation && i===1?25:0;
     deploySquad();
-    if(i===0){
+    if(operation){
+      for(const unit of squad.units){
+        unit.hp+=loadout.hp;
+        unit.maxHp+=loadout.hp;
+      }
+      if(i!==0){
+        strategy.deploy();
+        strategy.credits+=loadout.ore;
+      }
+      if(i===2){
+        rival.deploy();
+        document.body.classList.add('skirmish');
+      }
+      get('waveTitle').textContent=['CREWS','TOWERS','RAIDS'][i];
+      ironDawn.deploy(i,relays);
+    }else if(i===0){
       get('waveTitle').textContent='RELAY';
       relays.push({x:-20,z:-32,active:true,progress:0},{x:44,z:-48,active:false,progress:0});
       relayArt.create(relays);
@@ -99,7 +148,7 @@ const campaign=(()=>{
   }
   function resetObjectives(){
     goal.hidden=true;
-    if(relays.length)relayArt.clear();
+    if(relays.length)(operation?dawnArt:relayArt).clear();
     relays.length=restored=0;
     cleared=delivered=false;
   }
@@ -108,6 +157,7 @@ const campaign=(()=>{
     resetObjectives();
     state.seed=previousSeed;
     index=-1;
+    loadout=neutral;
     if(graphics.weather!==previousWeather)applyGraphics(graphics.quality,previousWeather);
     document.body.classList.remove('campaign');
     get('btnRestart').textContent='REDEPLOY ▸';
@@ -131,17 +181,19 @@ const campaign=(()=>{
     goal.hidden=true;
     if(!state.victory)return;
     readRecords();
-    const best=records[index];
-    if(!best || state.time<best.time){
-      records[index]={time:Math.max(.001,state.time),kills:state.kills};
-      writeSave(save,records);
-    }
+    const before=medals(),best=records[index];
+    const improved=!best || state.time<best.time;
+    const record=improved?{time:Math.max(.001,state.time),kills:state.kills}:best;
+    if(operation)record.medal=best?.medal===true || ironDawn.bonus(index);
+    records[index]=record;
+    earned=medals()-before;
+    if(improved || earned)writeSave(operation?'ironDawn':'nightRelay',records);
   }
   function debrief(){
     const m=missions[index],won=state.victory,final=won && index===missions.length-1;
     const panel=get('over');
     panel.querySelector('.sub').textContent='0'+(index+1)+' / '+m.title;
-    panel.querySelector('h2').textContent=final?'Signal restored':won?'Mission clear':'Mission failed';
+    panel.querySelector('h2').textContent=final?(operation?'Frostline open':'Signal restored'):won?'Mission clear':'Mission failed';
     get('lossCause').textContent=won?m.result:
       strategy.active && !strategy.hq.alive?'Your HQ fell.':'Your squad was lost.';
     get('scoreRow').hidden=true;
@@ -151,8 +203,14 @@ const campaign=(()=>{
     get('recordResult').textContent=won?'Best '+matchTime(records[index].time)+' · '+
       records.filter(Boolean).length+' / 3 complete':m.objective;
     get('mapResult').textContent=final?'Operation Night Relay complete':won?'Next · '+missions[index+1].title:'';
+    if(final && !operation)get('mapResult').textContent='Operation Iron Dawn unlocked';
+    if(operation && won){
+      get('recordResult').textContent='Best '+matchTime(records[index].time)+' · '+medals()+'/6 medals'+(earned?' (+'+earned+')':'');
+      get('mapResult').textContent=final?'Operation Iron Dawn complete':'Next · '+missions[index+1].title;
+      get('lastSplit').textContent=ironDawn.bonus(index)?'★ '+m.bonus:'Bonus · '+m.bonus;
+    }
     get('btnRestart').textContent=final?'Main menu ▸':won?'Next mission ▸':'Retry ▸';
-    get('backMenu').textContent='Mission select';
+    get('backMenu').textContent=final && !operation?'Open Iron Dawn':'Mission select';
   }
 
   // Train crossings give the squad a clear approach to each reported group.
@@ -204,6 +262,10 @@ const campaign=(()=>{
   }
   function update(dt){
     if(index<0 || state.mode!=='play' || state.paused)return;
+    if(operation){
+      if(ironDawn.update(index,relays,dt))win();
+      return;
+    }
     if(index===0)return updateRelays(dt);
     if(index===1){
       // Let a player recover from a last-second power loss without a wave
@@ -227,6 +289,10 @@ const campaign=(()=>{
     if(!squad.command)setControlMode(true);
     if(!squad.selected.size)selectSquad(squad.units);
     baseUI.close();
+    if(operation){
+      goal.blur();
+      return ironDawn.locate(index,relays);
+    }
     if(index===0){
       const p=relays[restored];
       if(p)centerCommand(p.x,p.z,42);
@@ -246,6 +312,14 @@ const campaign=(()=>{
   goal.addEventListener('click',locate);
   function pauseDetails(){
     const m=missions[index];
+    if(operation){
+      const side=ironDawn.factions.find(f=>f.id===faction);
+      get('pauseProgress').textContent='Iron Dawn · 0'+(index+1)+' / 03 · '+matchTime(state.time);
+      get('fullGear').textContent=side.name+' · '+ranks[medals()>>1];
+      get('recentReward').textContent=m.objective;
+      get('pauseHit').textContent='★ '+m.bonus+' · '+(ironDawn.bonus(index)?'On track':'Missed');
+      return;
+    }
     get('pauseProgress').textContent='Night Relay · 0'+(index+1)+' / 03 · '+matchTime(state.time);
     get('fullGear').textContent=m.mode+' · '+m.title;
     get('recentReward').textContent=m.objective;
@@ -254,7 +328,9 @@ const campaign=(()=>{
   function hud(){
     if(goal.hidden)return;
     let title,detail,ratio;
-    if(index===0){
+    if(operation){
+      [title,detail,ratio]=ironDawn.status(index,relays);
+    }else if(index===0){
       const p=relays[restored];
       if(!p)return;
       title='Relay '+(restored?'B':'A')+' · '+(restored+1)+'/2';
@@ -286,13 +362,16 @@ const campaign=(()=>{
       if(!p.active)continue;
       g.fillStyle=g.strokeStyle;
       g.font='bold 9px monospace';g.textAlign='center';
-      g.fillText(restored?'B':'A',x,z+3);
+      g.fillText(p.name==='HOME'?'H':p.name || (restored?'B':'A'),x,z+3);
     }
     g.restore();
   }
   function draw(g){
-    const p=relays[restored];
-    if(!p || !squad.command || !projectContact(p.x,0,p.z))return;
+    if(!squad.command)return;
+    for(const p of relays)if(p.active)drawPoint(g,p);
+  }
+  function drawPoint(g,p){
+    if(!projectContact(p.x,0,p.z))return;
     const x=(1+screenPos.x)*innerWidth/2,y=(1-screenPos.y)*innerHeight/2;
     g.save();
     g.lineWidth=2;
@@ -305,14 +384,23 @@ const campaign=(()=>{
     }
     g.stroke();
     g.translate(Math.round(x),Math.round(y));
-    if(!p.progress){
+    if(!p.progress && !p.held){
       g.fillStyle='#07141de8';g.fillRect(-39,-10,78,20);
       g.fillStyle='#84f8ff';g.font='bold 12px monospace';g.textAlign='center';
-      g.fillText('MOVE TO '+(restored?'B':'A'),0,4);
+      g.fillText(p.name==='HOME'?'RETURN':'MOVE TO '+(p.name || (restored?'B':'A')),0,4);
     }
     g.restore();
   }
-  return {missions,records,relays,launch,leave,advance,finish,debrief,pauseDetails,update,hud,locate,map,draw,entry,
+  function counter(){
+    if(index===0)return relays.slice(0,2).filter(p=>!p.active).length;
+    return relays.filter(p=>p.held).length;
+  }
+  return {selectOperation,chooseFaction,counter,factions:ironDawn.factions,
+    get operation(){return operation;},get dawn(){return operation===1 && index>=0;},
+    get dawnUnlocked(){return dawnUnlocked();},get faction(){return faction;},
+    get medals(){return medals();},get rank(){return ranks[medals()>>1];},
+    get reward(){return rewards[medals()>>1];},get loadout(){return loadout;},
+    get records(){return records;},get missions(){return missions;},relays,launch,leave,advance,finish,debrief,pauseDetails,update,hud,locate,map,draw,entry,
     waveSize:n=>approaches[n-1].length,
     weatherChange(value){previousWeather=value;},get menuWeather(){return previousWeather;},
     get unlocked(){return unlocked();},get active(){return index>=0;},get index(){return index;}};

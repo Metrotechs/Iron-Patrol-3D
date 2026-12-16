@@ -1,8 +1,8 @@
-/* Operation Night Relay */
+/* Campaign operations */
 #missionBoard{
   --edge:max(12px,var(--safe-l,0px),var(--safe-r,0px));
-  --pad:26px;--gap:20px;
-  width:min(896px,100vw - 2 * var(--edge));max-width:none;
+  --pad:26px;--gap:18px;--column:37%;--space:15px;
+  width:min(924px,100vw - 2 * var(--edge));max-width:none;
   --top:max(6px,var(--safe-t,0px));--bottom:max(6px,var(--safe-b,0px));
   inset-block:var(--top) var(--bottom);max-height:calc(100dvh - var(--top) - var(--bottom));
   margin:auto;padding:var(--pad);border:1px solid #8cabac69;border-top:3px solid var(--accent);
@@ -12,15 +12,27 @@
 #missionBoard::backdrop{background:#040d12b8;backdrop-filter:blur(5px)}
 #missionBoard button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
 #missionBoard button:focus-visible{outline-offset:2px}
-#missionBoard button svg,#missionMap svg,#missionOrder svg{
+#missionBoard button svg,#missionMap svg,#missionOrder svg,#missionBonus svg{
   flex:none;width:20px;height:20px;stroke:currentColor;stroke-width:2.4;fill:none
 }
 #missionBoard header{display:flex;align-items:center;gap:14px}
 #missionBoard header>svg{width:40px;height:38px;color:var(--accent)}
 #operationName{font-style:italic;font-size:34px;letter-spacing:.02em}
-#operationName span{color:var(--accent)}
+#operations{
+  margin-left:auto;display:grid;grid-template-columns:1fr 1fr;
+  width:min(55%,410px);border:1px solid #819b9d7d;background:#06131780
+}
+#operations button{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:4px 8px;color:#eff7f2;font-size:17px;font-weight:750;line-height:1.15
+}
+#operations button:disabled{color:#b6c6ca;cursor:default}
+#operations button[aria-pressed=true]{background:#87dfef24;color:#85ecff;box-shadow:inset 0 -3px currentColor}
+#operations button small{display:block;font-size:12px;font-weight:500;color:var(--gold)}
+#opDawn:disabled small{color:inherit}
+#opDawn:disabled svg+svg,#opDawn:enabled svg:first-child{display:none}
 #missionClose{
-  margin-left:auto;width:44px;display:grid;place-items:center;border:1px solid #819b9d7d;background:#1b2b30
+  flex:none;width:44px;display:grid;place-items:center;border:1px solid #819b9d7d;background:#1b2b30
 }
 #missionSteps{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
@@ -37,10 +49,15 @@
 #missionSteps button[aria-pressed=true]{
   background:#2b3e23;color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)
 }
-#missionClose:hover,#missionSteps button:enabled:hover{border-color:white;filter:brightness(1.12)}
-#missionBriefing{display:grid;grid-template-columns:38% 1fr;gap:var(--pad)}
+#missionBoard button:enabled:hover{border-color:white;filter:brightness(1.12)}
+#operations button:enabled:hover{background:#88ecff31}
+#missionBriefing{
+  display:grid;grid-template-columns:var(--column) 1fr;gap:var(--space) var(--pad);
+  grid-template-areas:"poster details" "poster deploy"
+}
+#missionBoard.dawn #missionBriefing{grid-template-areas:"poster details" "poster factions" "career deploy"}
 #missionPoster{
-  position:relative;overflow:hidden;border:1px solid #c3e5ed44;
+  grid-area:poster;position:relative;overflow:hidden;border:1px solid #c3e5ed44;
   background:#07181e;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)
 }
 #missionArt,#missionArt svg{position:absolute;inset:0;width:100%;height:100%}
@@ -50,76 +67,158 @@
   color:var(--hud);font:700 15px var(--mono);text-transform:uppercase;letter-spacing:.07em
 }
 #missionMap svg{color:var(--accent)}
-#missionDetails{min-width:0;display:flex;flex-direction:column;gap:16px}
+#missionDetails{grid-area:details;min-width:0;display:flex;flex-direction:column;gap:var(--space)}
 #missionMeta{
   display:flex;justify-content:space-between;gap:4px;
   text-transform:uppercase;color:#88e3ef;font:700 14px var(--mono);letter-spacing:.09em
 }
 #missionMeta strong{color:var(--gold)}
 #missionTitle{font-size:clamp(32px,5vw,48px);font-style:italic;margin-top:-9px}
-#missionBrief{font-size:16px;line-height:1.48;color:#ccdad6}
-#missionOrder{
-  display:flex;align-items:flex-start;gap:10px;margin-bottom:auto;
-  padding-top:16px;border-top:1px solid var(--line);color:var(--hud);font:650 16px/1.38 "Segoe UI",system-ui,sans-serif
+#missionBrief{font-size:16px;line-height:1.45;color:#ccdad6}
+#missionOrder,#missionBonus{
+  display:flex;align-items:flex-start;gap:10px;
+  color:var(--hud);font:650 16px/1.35 "Segoe UI",system-ui,sans-serif
 }
+#missionOrder{padding-top:var(--space);border-top:1px solid var(--line)}
 #missionOrder svg{color:var(--accent);margin-top:2px}
-#launchMission{display:flex;align-items:center;justify-content:space-between;margin:0;padding:16px 22px}
-@media(max-width:820px),(max-height:575px){
-  #missionBoard{--pad:18px;--gap:14px}
+#missionBonus{color:var(--gold);font-size:15px}
+#missionBonus.earned{color:var(--accent)}
+#launchMission{
+  grid-area:deploy;display:flex;align-items:center;justify-content:space-between;
+  margin:0;padding:16px 22px
+}
+#missionRank{
+  grid-area:career;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px
+}
+#missionRank>div:first-child{
+  display:flex;justify-content:space-between;align-items:center;
+  color:var(--gold);font:700 15px var(--mono);text-transform:uppercase;letter-spacing:.06em
+}
+#missionRank small{color:#e9ede1;font-size:14px}
+#medalBar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#medalBar i{height:5px;background:#425960;transform:skew(-18deg)}
+#medalBar .earned{background:var(--gold)}
+#missionFactions{
+  grid-area:factions;display:grid;grid-template-columns:1fr 1fr;gap:8px
+}
+#missionFactions button{
+  display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;
+  background:#102126;border:1px solid #819b9d7d
+}
+#missionFactions button[aria-pressed=true]{
+  border-color:var(--crest);box-shadow:inset 0 -3px var(--crest);
+  background:color-mix(in srgb,var(--crest) 11%,#102126)
+}
+#missionFactions button svg{width:34px;height:34px;color:var(--crest)}
+#missionFactions b{display:block;font-size:16px;color:var(--crest)}
+#missionFactions small{display:block;font-size:14px;color:#dfebe7}
+@media(max-width:840px),(max-height:650px){
+  #missionBoard{--pad:18px;--gap:14px;--space:11px;--column:34%}
   #operationName{font-size:30px}
   #missionSteps button{gap:8px;font-size:15px;padding:7px 10px;min-height:50px}
   #missionSteps b{font-size:15px}
-  #missionBriefing{grid-template-columns:34% 1fr}
-  #missionDetails{gap:12px}
-  #missionBrief,#missionOrder{font-size:15px;line-height:1.4}
-  #missionOrder{padding-top:11px}
+  #missionBrief,#missionOrder,#missionBonus{font-size:15px;line-height:1.32}
   #missionMeta{font-size:13px;letter-spacing:.04em}
   #missionTitle{font-size:36px;margin-top:-4px}
   #launchMission{padding:13px 18px;font-size:16px}
+  #missionRank>div:first-child{font-size:14px;letter-spacing:0}
+  #missionFactions button{padding:8px;gap:6px}
+  #missionFactions button svg{width:26px;height:26px}
+  #missionFactions small{font-size:13px}
 }
-@media(max-height:450px),(max-width:665px){
-  #missionBoard{--pad:14px;--gap:10px}
+@media(max-height:540px),(max-width:750px){
+  #missionBoard{--pad:14px;--gap:10px;--space:9px;--column:33%}
   #missionBoard header{gap:10px}
   #missionBoard header>svg{width:31px;height:28px}
   #operationName{font-size:26px}
+  #operations button{font-size:15px;padding:3px;gap:6px}
   #missionSteps{gap:5px}
   #missionSteps button{min-height:44px;padding:5px 8px;gap:6px;font-size:14px}
   #missionSteps b{font-size:14px}
-  #missionSteps button svg,#missionOrder svg,#missionMap svg{width:16px;height:16px}
+  #missionSteps button svg,#missionOrder svg,#missionBonus svg,#missionMap svg{width:16px;height:16px}
   #missionMap{padding:24px 10px 10px;font-size:13px;letter-spacing:.02em;gap:5px}
-  #missionBriefing{grid-template-columns:33% 1fr}
   #missionMeta{font-size:12px}
-  #missionDetails{gap:9px}
-  #missionBrief,#missionOrder{font-size:14px;line-height:1.35}
-  #missionOrder{padding-top:9px;gap:8px}
+  #missionBrief,#missionOrder,#missionBonus{font-size:14px;line-height:1.32}
+  #missionOrder,#missionBonus{gap:8px}
   #launchMission{padding:10px 14px;font-size:15px}
   #missionTitle{font-size:30px}
+  #missionFactions button{padding:6px;gap:5px}
+  #missionFactions b{font-size:14px}
+  #missionFactions small,#missionRank small{font-size:12px}
+  #missionRank>div:first-child{font-size:13px}
 }
-@media(max-height:394px){
-  #missionBriefing{grid-template-columns:min(33%,232px) 1fr}
+/* Compact landscape. The poster and promotion track share the left side,
+   leaving a full-width bottom row for faction selection and deployment. */
+@media(max-height:455px),(max-width:700px){
+  #missionBoard{--column:min(33%,250px)}
+  #missionBoard.dawn #missionBriefing{
+    grid-template-areas:"poster details details" "career details details" "factions factions deploy";
+    grid-template-columns:var(--column) 1fr 28%;gap:var(--space)
+  }
+  #missionBoard.dawn #missionPoster{min-height:100px}
+  #missionFactions button{padding:5px 8px}
+  #missionRank{gap:3px}
+  #missionMap{padding:15px 9px 7px}
+  #missionBoard.dawn #launchMission{justify-content:center;letter-spacing:.05em}
+  #missionBoard.dawn #launchMission svg{display:none}
+}
+@media(max-height:410px){
+  #missionBoard{--pad:10px;--gap:8px;--space:7px}
   #missionTitle{display:none}
-  #missionPoster{min-height:180px}
+  #missionBoard:not(.dawn) #missionPoster{min-height:175px}
+  #missionBoard.dawn #missionPoster{min-height:90px}
 }
 @media(max-height:360px),(max-width:598px){
-  #missionBoard{--pad:8px;--gap:6px}
-  #missionBriefing{grid-template-columns:min(33%,214px) 1fr}
+  #missionBoard{--pad:8px;--gap:6px;--space:6px}
   #missionBoard header{gap:8px}
   #operationName{font-size:24px}
+  #operations{width:58%}
+  #operations button{font-size:14px}
+  #operations button small{font-size:11px}
   #missionSteps button{font-size:13px;gap:5px;padding:5px 7px}
   #missionMeta{font-size:11px;letter-spacing:.01em}
-  #missionBrief,#missionOrder{font-size:13px;line-height:1.3}
-  #missionOrder{padding-top:7px}
-  #missionDetails{gap:7px}
+  #missionBrief,#missionOrder,#missionBonus{font-size:13px;line-height:1.25}
   #missionMap{font-size:12px}
-  #missionPoster{min-height:164px}
+  #missionBoard:not(.dawn) #missionPoster{min-height:156px}
+  #missionBoard.dawn #missionPoster{min-height:74px}
+  #missionBoard.dawn #launchMission{font-size:13px;padding:6px}
+  #missionFactions{gap:5px}
+  #missionFactions button{padding:4px;line-height:1.2}
+  #missionFactions button svg{width:22px;height:22px}
+  #missionRank>div:first-child{font-size:12px}
+  #medalBar i{height:4px}
 }
-@media(max-width:520px){
-  #missionBoard{--edge:8px}
+@media(min-width:850px){
+  #missionFactions button:after{
+    content:"";flex:none;margin-left:auto;width:10px;height:10px;
+    border:2px solid #809699;border-radius:50%
+  }
+  #missionFactions button[aria-pressed=true]:after{
+    border-color:var(--crest);background:var(--crest);box-shadow:inset 0 0 0 2px #102126
+  }
+}
+@media(max-width:700px) and (max-height:430px){
+  #missionBoard{--pad:8px;--space:6px;--gap:6px}
+}
+@media(max-width:560px){
+  #missionBoard header>svg{display:none}
+  #missionBoard{--edge:max(8px,var(--safe-l,0px),var(--safe-r,0px));--space:5px}
+  #missionSteps button{font-size:12px;gap:4px;padding:4px}
+  #missionFactions button svg{width:18px;height:18px}
+  #missionBoard.dawn #launchMission{letter-spacing:0}
+}
+@media(max-width:560px) and (orientation:portrait),(max-width:479px){
   #missionSteps button{justify-content:center}
   #missionSteps button span{display:none}
   #missionSteps button svg{margin:0}
-  #missionBriefing{grid-template-columns:1fr}
-  #missionTitle{display:block}
-  #missionPoster{min-height:105px}
-  #missionBoard header>svg{display:none}
+  #missionBoard #missionTitle{display:block}
+  #missionBoard #missionBriefing,#missionBoard.dawn #missionBriefing{
+    grid-template-columns:1fr;grid-template-areas:"poster" "details" "deploy"
+  }
+  #missionBoard.dawn #missionBriefing{
+    grid-template-areas:"poster" "details" "career" "factions" "deploy"
+  }
+  #missionBoard #missionPoster{min-height:105px}
+  #operations{flex:1}
+  #operations button svg{display:none}
 }

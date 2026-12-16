@@ -100,7 +100,11 @@ const baseUI=(()=>{
     ghost={mesh,material};
     mesh.visible=false;
     if(at)cursor={...at};
-    else if(type==='extractor'){
+    else if(type==='plant' && campaign.dawn && campaign.index===1 &&
+      !strategy.check('plant',-10,10).reason){
+      cursor={x:-10,z:10};
+      centerCommand(-1,-4,touchMode?54:49);
+    }else if(type==='extractor'){
       const closest=strategy.ore.filter(o=>o.known && !o.owner).sort((a,b)=>
         Math.hypot(a.x-camTarget.x,a.z-camTarget.z)-Math.hypot(b.x-camTarget.x,b.z-camTarget.z))[0];
       if(closest){
@@ -265,12 +269,14 @@ const baseUI=(()=>{
       hudText(rivalHP,Math.ceil(100*health)+'%');
       hudMeter(rivalMeter,health);
     }else if(waveDelayT>0)hudText(start,'Start '+Math.ceil(waveDelayT)+'s');
+    else if(campaign.dawn)hudText(wave,campaign.counter()+'/2 linked');
     else hudText(wave,'W'+state.wave+' · '+(enemies.length+state.spawnQueue)+' foes');
     workshop.shortcuts();
     const jobs=strategy.buildings.reduce((total,b)=>total+(b.progress<1),0);
     const busy=builders.units.filter(u=>u.job).length;
     const notice=strategy.noticeUntil>state.time?strategy.notice:outage?'Low power · Add plant':
       jobs?(state.duel?'Building · '+Math.min(2,jobs)+' of '+jobs:'Rigs '+busy+'/2 · '+jobs+' to build'):busy?'Repairing base':
+      campaign.dawn && campaign.index===1?ironDawn.statusLine():
       strategy.income===hqRate()?'Build on cyan ore':'Base online';
     hudText(status,notice);
     if(site){

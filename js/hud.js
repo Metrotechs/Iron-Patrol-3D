@@ -390,7 +390,7 @@ function updateHUD(){
   const paint=player.hp>50? 'linear-gradient(90deg,#69c33f,#a4e05a)' :
     player.hp>25? 'linear-gradient(90deg,#d8b93a,#e8d35a)':'linear-gradient(90deg,#d84a3a,#e8705a)';
   if(paint!==armorPaint)el.hp.style.background=armorPaint=paint;
-  hudText(el.wave,rival.active?rival.raids:state.wave||1);
+  hudText(el.wave,rival.active?rival.raids:campaign.dawn?campaign.counter():state.wave||1);
   hudText(el.foes,enemies.length+state.spawnQueue);
   hudText(el.score,state.score);
   hudText(el.kills,state.kills);

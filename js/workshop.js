@@ -117,8 +117,8 @@ const workshop=(()=>{
       if(btn.dataset.state!==style)btn.dataset.state=style;
       if(btn.getAttribute('aria-disabled')!==String(!!reason))btn.setAttribute('aria-disabled',!!reason);
       if(!lab){
-        const hp=patrolModels[id].armor+15*perkLevels.plating+(industry.has('armor')?20:0);
-        const label=id==='scout'?'35 sight':id==='guardian'?'Heavy':'Balanced';
+        const hp=patrolModels[id].armor+campaign.loadout.hp+15*perkLevels.plating+(industry.has('armor')?20:0);
+        const label=id==='scout'?(patrolModels[id].sight+campaign.loadout.sight)+' sight':id==='guardian'?'Heavy':'Balanced';
         hudText(btn.querySelector('span'),label+' · '+hp+' HP');
       }
       const duration=seconds({spec,progress:0});

@@ -71,7 +71,7 @@ function frame(timestamp){
     return;
   }
   if(state.mode==='film'){
-    if(campaign.relays.length)relayArt.update(dt);
+    if(campaign.relays.length)(campaign.dawn?dawnArt:relayArt).update(dt);
     missionFilm.frame(dt);
     renderView(camera);
     queueFrame();

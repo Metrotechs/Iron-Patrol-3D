@@ -25,6 +25,11 @@ const designArt=(()=>{
     pixels=new Uint8Array(width*height*4);
   }
   function show(canvas,id){
+    // A recipe can be reused after switching campaign faction or mode.
+    if(model && model.group.userData.livery.finish!==patrolFinish()){
+      applyPatrolLivery(model.group);
+      current=null;
+    }
     if(display===canvas && current===id)return;
     if(!stage)setup();
     for(const mount of [body,top]){

@@ -1,6 +1,6 @@
 # Iron Patrol 3D
 
-Lead a squad through **Operation Night Relay**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
+Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
@@ -15,7 +15,7 @@ Take a **Patrol** into the Factory, give it the **Sprint** drive and a **Beacon*
 3. Try any combination. A padlock marks a part that needs research. Select **Lab →** to visit the right research page. Choose a project to spend ore. **Designer** takes you back to your draft. Scout and Guardian hulls use the existing vehicle research path.
 4. Select **+ Build** to place the order. **Production** shows the queue and lets you cancel an order. Later edits affect future orders only. In solo play, select the new unit and choose **Drive** to take control.
 
-**Save** keeps one favorite per hull in this browser. Choose the hull and tap **Load** to recall it. **Replace** updates that hull’s favorite. You still need to research the selected parts in each match. A saved design never transfers research, resources or vehicle upgrades. A 1v1 match with a compatible pre-designer version uses stock vehicles only. The campaign retains its original vehicles and research.
+**Save** keeps one favorite per hull in this browser. Choose the hull and tap **Load** to recall it. **Replace** updates that hull’s favorite. You still need to research the selected parts in each match. A saved design never transfers research, resources or vehicle upgrades. A 1v1 match with a compatible pre-designer version uses stock vehicles only. Night Relay retains its original vehicles and research. Iron Dawn enables custom designs in Power Run and Breakwater.
 
 ### Lab modules
 
@@ -44,7 +44,7 @@ Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed 
 | Ore per second from each powered Extractor | 4 | 6 |
 | With Refining | 6 | 9 |
 
-Frontline expands all three arenas. Strategy starts with ten attackers in the first wave and builds to waves of 36, with up to 24 opponents active at once. In Skirmish, Redwing can send up to eight tanks on a raid. Frontline has separate solo records. The campaign, Classic and Commander keep their original rules.
+Frontline expands all three arenas. Strategy starts with ten attackers in the first wave and builds to waves of 36, with up to 24 opponents active at once. In Skirmish, Redwing can send up to eight tanks on a raid. Frontline has separate solo records. Iron Dawn’s last mission uses Frontline. Night Relay, Classic and Commander keep their original rules.
 
 ### Split your force
 
@@ -73,6 +73,30 @@ The last train has gone quiet. Choose **Campaign** on the title screen and launc
 **Watch or skip.** The opening scenes and the final signoff use the live 3D battlefield and an original score. Game time stops during playback. Use **Skip**, **Space**, **Enter** or **Escape**. Reduce camera shake or enable reduced motion on your device for stationary shots. The default daylight setting gives the story a night, rain and daylight sequence. Other selected conditions carry through.
 
 **Pick up where you left off.** Winning saves the mission unlock and your best completion time in this browser. Reopen Campaign to start the next mission or replay any unlocked one. Leaving mid-mission means starting that mission over. The campaign works offline after installation and keeps its progress separate from solo records and private matches.
+
+## Campaign · Operation Iron Dawn
+
+Finish **Last Broadcast** in Night Relay, then choose **Open Iron Dawn** on the results screen. If you already finished Night Relay in this browser, choose **Campaign → Iron Dawn**. Your old mission times carry over.
+
+Two rail crews are stranded beyond the depot. Bring them home, power the line and clear the crossing for the first passenger train in years. Each briefing and the final crossing are skippable. Turn on reduced motion for stationary shots.
+
+| Mission | Orders | Bonus medal |
+| --- | --- | --- |
+| **Cold Rescue** | Hold each snowcat ring for three seconds in either order. Once both crews are aboard, drive back into the home ring and stay for a second. | Keep all three tanks alive. |
+| **Power Run** | Tap the objective or press **O** to plan a Plant. Keep it powered and station a tank at each tower. Both towers take 12 seconds to charge together. Losing a link slowly drains the charge. | Keep HQ undamaged. |
+| **Breakwater** | Command six vehicles from the southern base and destroy Redwing HQ. Use the Lab and Factory to field custom vehicles and grow your squad to 24. | Win in four minutes or less. |
+
+**Choose a faction** before launching a mission. Ironclad vehicles carry an amber shield and get 25 extra HP each. Pathfinders wear cyan wings, travel 15% faster and see six units farther. The bonuses apply to reinforcements and custom designs too. Change sides between missions without losing progress.
+
+Each mission awards one medal on the first clear and another for its optional objective. You can earn a missed medal on a slower replay and keep your fastest time. Pause to check your current bonus. Both factions share the six medals. The following rewards stack and take effect on your next Iron Dawn deployment.
+
+| Medals | Rank | New reward |
+| ---: | --- | --- |
+| 2 | Corporal | 80 extra starting ore in base missions |
+| 4 | Captain | Two extra units of HQ power |
+| 6 | Marshal | 10 extra HP per vehicle |
+
+The game saves progress and your faction in this browser. Campaign bonuses stay in Iron Dawn. Night Relay, standalone modes and private matches keep their own rules.
 
 ## Multiplayer
 
@@ -375,7 +399,9 @@ js/
   scene.js      renderer, menu preview, lights
   camera.js     gameplay views, transitions and obstacle clearance
   base-models.js     animated buildings, ore and rig models
-  campaign.js        story missions, objectives, rewards and local progress
+  campaign.js        operation unlocks, records, faction selection and medals
+  iron-dawn.js       rescue, tower charging and Frontline mission rules
+  dawn-art.js        snowcats, extraction gate and power towers
   mission-board.js   mission selection and illustrated briefings
   mission-film.js    camera shots, cutscene playback, music and closing scene
   relay-art.js       animated relay stations and capture indicators
@@ -447,10 +473,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 20 results](tests/phase20-results.md) cover Iron Dawn, faction bonuses, mission records, the campaign board, new cinematics and offline upgrades.
 
 The [Phase 19 results](tests/phase19-results.md) cover Co-op, 2v2, team controls, invitations, four-player WebRTC matches and offline updates.
 

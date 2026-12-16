@@ -41,7 +41,7 @@ function spawnPlayer(unit=player){
 }
 
 function speedBonus(unit=player){
-  return patrolModels[unit.modelType].speed*(1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0));
+  return patrolModels[unit.modelType].speed*campaign.loadout.speed*(1+.10*perkLevels.turbo+(activeBoost?.id==='sprint' ? .15 : 0));
 }
 
 // ================================================================

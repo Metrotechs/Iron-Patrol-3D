@@ -36,7 +36,7 @@ const strategy=(()=>{
     document.body.classList.toggle('strategy',active);
   }
   function grid(){
-    let available=0,demand=0,income=hqRate();
+    let available=campaign.loadout.power,demand=0,income=hqRate();
     for(const b of buildings){
       if(b.progress<1)continue;
       available+=Math.max(0,plans[b.type].power);
@@ -75,7 +75,7 @@ const strategy=(()=>{
     return b;
   }
   function deploy(){
-    const south=state.large && skirmishChosen();
+    const south=state.large && (campaign.dawn || skirmishChosen());
     api.hq=create('hq',0,south?94:12);
     // The first deposit is in the starting lane. Other deposits are anchored
     // in different sectors, with a deterministic search around blocked sites.
@@ -125,6 +125,8 @@ const strategy=(()=>{
     if(Math.max(Math.abs(x),Math.abs(z))+hw>ARENA-5)return bad('Keep inside the perimeter');
     if(!recon.nearby(x,z))return bad('Scout this area first');
     if(ore.some(o=>o!==deposit && Math.abs(o.x-x)<hw+2 && Math.abs(o.z-z)<hw+2))return bad('Reserve ore for extractors');
+    if(campaign.dawn && campaign.relays.some(p=>Math.hypot(Math.max(0,Math.abs(p.x-x)-hw),
+      Math.max(0,Math.abs(p.z-z)-hw))<6))return bad('Keep tower clear');
     if(!openPoint(x,z,hw))return bad('Ground blocked');
     const overlaps=(p,r)=>Math.abs(p.x-x)<hw+r && Math.abs(p.z-z)<hw+r;
     if(squad.units.some(u=>u.alive && (overlaps(u.pos,TANK_R) || (u.order && overlaps(u.order,TANK_R)))) ||

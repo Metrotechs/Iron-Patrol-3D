@@ -35,6 +35,11 @@ body.filming > :not(#missionFilm,#game,#rotatePrompt,#err){visibility:hidden!imp
 }
 #skipFilm svg{width:1.35em;fill:var(--accent)}
 #skipFilm:hover{color:var(--accent)}
+#missionFilm.dawn #skipFilm:focus-visible{outline-color:var(--accent)}
+#missionFilm.dawn small{letter-spacing:.12em}
+@media(max-width:620px){
+  #missionFilm.dawn small{letter-spacing:.04em}
+}
 #skipFilm:focus-visible{outline:1px solid #c0f1518c;outline-offset:0}
 #missionFilm footer{
   position:relative;justify-content:center;padding-top:8px;

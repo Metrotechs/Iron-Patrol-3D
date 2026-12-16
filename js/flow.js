@@ -40,7 +40,8 @@ function resetRun(commander=false,base=false,arena=null){
   fleet.reset();
   resetGroups();
   designer.reset();
-  state.large=base && (state.duel?online.room?.large===true:!campaign.active && frontlineChosen());
+  state.large=base && (state.duel?online.room?.large===true:
+    campaign.active?campaign.dawn && campaign.index===2:frontlineChosen());
   SQUAD_LIMIT=state.large?FRONTLINE_LIMIT:STANDARD_LIMIT;
   document.body.classList.toggle('frontline',state.large);
   state.victory=false;
@@ -75,6 +76,7 @@ function resetRun(commander=false,base=false,arena=null){
   patrolRoutes.version();
   recon.reset(commander);
   if(!player.mesh) spawnPlayer();
+  applyPatrolLivery(player.mesh);
   player.mesh.visible=true;
   resetTreads(player.mesh);
   player.mesh.position.set(0,0,0);player.mesh.rotation.y=player.turretMesh.rotation.y=0;
@@ -293,8 +295,10 @@ for(const name of mixChannels){
 }
 document.getElementById('backMenu').addEventListener('click',()=>{
   const index=campaign.index;
+  const next=index===2 && !campaign.operation && state.victory;
   returnToMenu();
-  if(index>=0)missionBoard.show(index);
+  if(next && campaign.selectOperation(1))missionBoard.show();
+  else if(index>=0)missionBoard.show(index);
 });
 function returnToMenu(){
   if(state.duel)online.cancel();

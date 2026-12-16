@@ -23,7 +23,7 @@ const industry=(()=>{
   const known=new Set();
   const has=id=>known.has(id);
   const expanded=id=>!!(tech[id]?.module || vehicles[id]?.parts);
-  const designs=()=>!campaign.active && (!state.duel || online.designs);
+  const designs=()=>(!campaign.active || campaign.dawn) && (!state.duel || online.designs);
   function requirement(spec,unlocked=has){
     if(spec.parts)return spec.parts.find(id=>!unlocked(id));
     if(spec.requires && !unlocked(spec.requires))return spec.requires;

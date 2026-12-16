@@ -101,10 +101,10 @@ const designer=(()=>{
       designArt.show(preview,id);
       preview.setAttribute('aria-label',model.name+' · '+spec.detail);
       hudText(el('workTitle'),model.name);
-      hudText(el('designSpeed'),Math.round(model.speed*100)+'%');
-      hudText(el('designSight'),model.sight);
+      hudText(el('designSpeed'),Math.round(model.speed*campaign.loadout.speed*100)+'%');
+      hudText(el('designSight'),model.sight+campaign.loadout.sight);
     }
-    hudText(el('designHP'),model.armor+15*perkLevels.plating+(industry.has('armor')?20:0));
+    hudText(el('designHP'),model.armor+campaign.loadout.hp+15*perkLevels.plating+(industry.has('armor')?20:0));
     for(const {button,key,value,tech} of buttons){
       const pressed=String(draft[key]===value);
       if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
