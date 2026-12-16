@@ -96,8 +96,8 @@ function updateWreckage(dt){
   clearWreckage();
   const {parts,scrap,coals,flames,smoke,fade}=wreckage;
   const density=qualityLevels[graphics.quality].density;
-  const damp=graphics.weather==='rain'?.72:graphics.weather==='snow'?.84:1;
-  const breeze=graphics.weather==='dust'?1.7:graphics.weather==='rain'?-1:1;
+  const damp=raining()?.72:graphics.weather==='snow'?.84:1;
+  const breeze=graphics.weather==='dust'?1.7:raining()?-1:1;
   for(const w of traces.wrecks){
     if(!w.visible)continue;
     const age=w.userData.age+=dt;

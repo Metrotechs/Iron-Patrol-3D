@@ -119,6 +119,7 @@ function terrainMaterial(map,meters,alphaTest=0){
   const material=new THREE.MeshStandardMaterial({map,alphaTest,roughness:.88});
   material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest;
   material.onBeforeCompile=shader=>{
+    yardLight.attach(shader);
     Object.assign(shader.uniforms,{wetRoad,puddleImage,puddleProjection,puddleActive});
     shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
@@ -173,6 +174,7 @@ function terrainMaterial(map,meters,alphaTest=0){
         float sheen=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
         // A grazing view catches more of the overcast sky on standing water.
         vec3 reflectedSky=mix(vec3(.094,.143,.195),vec3(.46,.59,.69),sheen);
+        reflectedSky*=mix(vec3(1.),vec3(.17,.25,.37),nightLight);
         ${field?'':`
           // Stagger small expanding rings across the puddles, in metres.
           float ripple=0.;
@@ -182,7 +184,31 @@ function terrainMaterial(map,meters,alphaTest=0){
             float age=fract(weatherClock*1.38+jitter.r*17.);
             float radius=length(fract(cell)-.5-(jitter-.5)*.54);
             ripple=(1.-smoothstep(.004,.047,abs(radius-age*.32)))*(1.-age);
-            reflectedSky+=ripple*.25;
+            reflectedSky+=ripple*mix(.25,.09,nightLight);
+            // Mirror the bulbs in the road plane. The elongated highlights
+            // persist when the real lamp is just outside the camera frustum.
+            if(yardPower>0.){
+              vec3 world=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
+              vec3 eye=normalize(cameraPosition-world);
+              vec3 bounce=vec3(-eye.x,eye.y,-eye.z);
+              float glint=0.;
+              for(int i=0;i<4;i++){
+                vec3 delta=fixtures[i].xyz-world;
+                float d2=max(.01,dot(delta,delta));
+                vec3 l=delta*inversesqrt(d2);
+                vec2 mismatch=bounce.xz-l.xz;
+                float across=dot(mismatch,vec2(eye.z,-eye.x));
+                float along=bounce.y-l.y;
+                float blur=.02+.085*(1.-pool)+.06*abs(relief);
+                across+=grit.r*.071+ripple*.017;
+                float norm=dot(mismatch,mismatch)*.7+
+                  across*across/(blur*blur)+along*along*10.;
+                glint+=fixtures[i].w*(1.-smoothstep(55.,176.,d2))/(1.+d2*.016)*
+                  (exp(-norm*1.7)+.13*exp(-norm*.15));
+              }
+              totalEmissiveRadiance+=vec3(2.8,1.34,.4)*yardPower*glint*
+                (.065+pool*.76+sheen*.5)*clamp(.94+aggregate*2.9,.14,1.66);
+            }
           }
           if(puddleActive>.5){
             vec3 worldPoint=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
@@ -198,6 +224,12 @@ function terrainMaterial(map,meters,alphaTest=0){
         totalEmissiveRadiance+=nightLight*diffuseColor.rgb*vec3(.025,.046,.094);
       `);
     skyShade(shader);
+    // Opaque HDR pavement can use spare alpha for the reflection mask.
+    // The mirror preview already has its own projected image.
+    if(!field)shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`
+      #include <output_fragment>
+      gl_FragColor.a=1.-wetRoad*(1.-puddleActive)*clamp(.15+.7*pool+.33*sheen+.2*relief,.025,.95);
+    `);
   };
   return material;
 }
@@ -341,10 +373,12 @@ function industrialDetail(){
   const girder=[],rust=[],olive=[],rubber=[],concrete=[],glass=[],pool=[],yellow=[],foliage=[];
   const forms=[],paints=[];
   workLights.clear();worldGroup.add(workLights);
+  yardLight.lamps.length=0;
   // The lights sit on existing structures and beyond the perimeter.
   function lamp(x,y,z,direction){
     girder.push([x,y*.5,z,.12,y,.12],[x+.55*direction,y,z,1.2,.12,.22],[x+direction,y,z,.62,.19,.48]);
     glass.push([x+direction,y-.12,z,.46,.17,.34]);
+    yardLight.lamps.push([x+direction,y-.12,z,direction,1,1]);
     pool.push([x+3*direction,.085,z,12,15,1,-Math.PI/2]);
   }
   for(const o of obstacles){
@@ -503,6 +537,7 @@ function industrialDetail(){
   for(let i=0;i<foliage.length;i++){
     trees.setColorAt(i,new THREE.Color().setScalar(.58+.19*(i%4)+.18*Math.sin(i)));
   }
+  yardLight.build();
   partsBatch(workLights,lampGlass,glass,false);
   partsBatch(workLights,glowPool,pool,false,new THREE.PlaneGeometry());
   workLights.visible=nightLight.value>0;

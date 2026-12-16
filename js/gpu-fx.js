@@ -81,7 +81,9 @@ const gpuFX=(()=>{
     if(!session?.finish || !canvas.width || !canvas.height)return;
     try{
       session.finish.draw(canvas,{night:nightLight.value,weather:graphics.weather,
-        preview:view===preview,scale:pacing.scale});
+        preview:view===preview,scale:pacing.scale,time:weatherClock.value,
+        lens:!squad.command && (view===preview || view.position.y<10) &&
+          !settings.reducedShake && !reducedMotion.matches});
       if(status==='loading'){
         status='active';
         frameStats.textContent='';

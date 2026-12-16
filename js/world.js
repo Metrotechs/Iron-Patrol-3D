@@ -52,6 +52,7 @@ const concreteMap=canvasTexture(256,(g,s)=>{
 },1);
 concreteMap.encoding=THREE.sRGBEncoding;
 concreteMap.repeat.x=10;
+concreteMap.anisotropy=4;
 function buildWalls(){
   const mat=new THREE.MeshStandardMaterial({map:concreteMap,roughness:.91});
   const dark=weatherRoof(enamel(0x595950,.18,.83));

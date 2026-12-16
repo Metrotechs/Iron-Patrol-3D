@@ -12,11 +12,19 @@ const assert=require('node:assert/strict');
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     await p.goto(pathToFileURL(path.resolve('index.html')).href);
-    await p.evaluate(({quality,weather})=>{
+    const gpu=process.env.QUALITY==='gpu';
+    if(gpu){
+      await p.selectOption('#menu [data-graphics=quality]','gpu');
+      await p.waitForFunction(()=>gpuFX.active || gpuFX.status==='unavailable');
+      assert.ok(await p.evaluate(()=>gpuFX.active),'WebGPU FX unavailable');
+    }
+    await p.evaluate(({quality,weather,view})=>{
       if(!Object.hasOwn(qualityLevels,quality) || !Object.hasOwn(conditions,weather)){
         throw new Error('Unsupported QUALITY or WEATHER');
       }
       // Compare identical pixel counts, even when testing a slow GPU.
+      if(!Object.hasOwn(cameraViews,view))throw Error('Unsupported CAMERA');
+      setCameraMode(view);
       adaptiveControl.checked=false;
       applyGraphics(quality,weather);
       state.seed=42;
@@ -33,7 +41,8 @@ const assert=require('node:assert/strict');
       player.graceT=999;keys.KeyW=keys.KeyA=keys.Space=true;
       enemies.forEach(e=>e.hp=e.maxHp=1e8);
       el.ann.classList.remove('show');
-    },{quality:process.env.QUALITY||'high',weather:process.env.WEATHER||'clear'});
+    },{quality:gpu?'high':process.env.QUALITY||'high',weather:process.env.WEATHER||'clear',
+      view:process.env.CAMERA||'overhead'});
     for(const width of (process.env.WIDTHS||'1280,1920,2560').split(',').map(Number)){
       await p.setViewportSize({width,height:width*9/16});
       const report=await p.evaluate(async()=>{
@@ -48,11 +57,12 @@ const assert=require('node:assert/strict');
         }
         const mean=ms.reduce((s,v)=>s+v)/ms.length;
         const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
-        return {quality:graphics.quality,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+        return {quality:gpuFX.active?'gpu':graphics.quality,camera:cameraRig.mode,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
           fps:Math.round(10000/mean)/10,mean:+mean.toFixed(2),p95:+ms.sort((a,b)=>a-b)[170].toFixed(2),max:+ms.at(-1).toFixed(2),enemies:enemies.length,
           memory:renderer.info.memory,glError:gl.getError()};
       });
       console.log(JSON.stringify(report));
+      assert.equal(report.quality,process.env.QUALITY||'high');
       assert.equal(report.glError,0);
       assert.equal(report.enemies,8);
     }

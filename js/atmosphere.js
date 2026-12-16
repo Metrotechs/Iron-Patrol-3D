@@ -36,7 +36,7 @@ scene.add(headlamp,headlamp.target);
 function setAtmosphere(){
   const {weather,quality}=graphics;
   const scale=qualityLevels[quality].density;
-  const night=weather==='night',wet=weather==='rain',dust=weather==='dust';
+  const night=weather==='night' || weather==='storm',wet=raining(),dust=weather==='dust';
   wetRoad.value=wet?1:0;
   // A change in snow cover replaces the surface beneath the old prints.
   if(!!snowCover.value!==(weather==='snow'))resetTrails();
@@ -46,6 +46,7 @@ function setAtmosphere(){
   yardLights(night?1:0);
   cloudStrength.value=quality==='low' || night?0:wet || dust?.11:.25;
   drizzle.visible=wet;
+  drizzle.material.opacity=night?.145:.32;
   streaks.setDrawRange(0,Math.floor(rainCount*scale)*2);
   wind.visible=dust || wet || night;
   wind.children.forEach((m,i)=>{

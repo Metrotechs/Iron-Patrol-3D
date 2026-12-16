@@ -73,6 +73,7 @@ function vehicleFinish(color,metalness=.26,roughness=.56){
   const mat=new THREE.MeshStandardMaterial({color,metalness,roughness,map:finishMap,
     roughnessMap:finishMap,bumpMap:finishMap,bumpScale:.0032});
   mat.onBeforeCompile=shader=>{
+    yardLight.attach(shader);
     Object.assign(shader.uniforms,{wetCoat:wetRoad,darkSky:nightLight});
     shader.fragmentShader='uniform float wetCoat,darkSky;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
@@ -93,6 +94,21 @@ function vehicleFinish(color,metalness=.26,roughness=.56){
         float sheen=(.008+.065*metalness+.08*wetCoat+.37*rim)*(.35+sky);
         outgoingLight+=mix(vec3(.31,.245,.16),vec3(.66,.82,1.),sky)*sheen*
           (1.-.64*darkSky)*coat;
+        if(yardPower>0.){
+          vec3 world=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
+          vec3 up=inverseTransformDirection(normal,viewMatrix);
+          float light=0.;
+          for(int i=0;i<4;i++){
+            vec3 toBulb=fixtures[i].xyz-world;
+            float d2=max(dot(toBulb,toBulb),.01);
+            vec3 L=toBulb*inversesqrt(d2);
+            float ndl=max(dot(up,L),0.);
+            float shine=pow(max(dot(ray,L),0.),mix(13.,45.,wetCoat));
+            float reach=1.-smoothstep(40.,144.,d2);
+            light+=fixtures[i].w*reach*ndl*(.18+shine*(.64+wetCoat*1.86))/(1.+d2*.0625);
+          }
+          outgoingLight+=vec3(1.,.59,.24)*light*yardPower*coat;
+        }
         #include <output_fragment>
       `);
   };

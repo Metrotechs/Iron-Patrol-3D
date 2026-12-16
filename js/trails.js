@@ -23,7 +23,7 @@ function isPaved(x,z){
 function trailSurface(x,z){
   if(graphics.weather==='snow')return 'snow';
   if(isPaved(x,z))return 'pavement';
-  return graphics.weather==='rain'?'mud':'dirt';
+  return raining()?'mud':'dirt';
 }
 
 // Each layer holds a matched pair of 54 cm belts on 2.16 m centres.
@@ -183,7 +183,7 @@ function emitTrail(actor,p,dt,scale){
   actor.dustT=(actor===player?.09:.15)/((.48+.52*density)*(.55+.45*power));
   const sin=Math.sin(actor.h),cos=Math.cos(actor.h);
   const dir=actor.vel.x*sin+actor.vel.z*cos<0?-1:1;
-  const wet=graphics.weather==='rain';
+  const wet=raining();
   for(let side=-1;side<=1;side+=2){
     const x=p.x+(side*1.08*cos-dir*1.37*sin)*scale;
     const z=p.z-(side*1.08*sin+dir*1.37*cos)*scale;

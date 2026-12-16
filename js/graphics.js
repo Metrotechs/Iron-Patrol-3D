@@ -14,6 +14,9 @@ const conditions={
   night:{name:'Night',sky:0x91a9d4,ground:0x585375,fill:.51,sun:0xa7ceff,key:.81,angle:[25,36,-48],fog:0x243450,near:40,far:123}
 };
 conditions.cycle={...conditions.clear,name:'Day cycle'};
+conditions.storm={...conditions.night,name:'Storm',sky:0x92bce9,ground:0x675672,fill:.63,
+  sun:0x8fcaff,key:1.03,fog:0x284566,near:24,far:98};
+function raining(){return graphics.weather==='rain' || graphics.weather==='storm';}
 const graphics={quality:'high',weather:'clear'};
 
 // Render illuminated surfaces in linear space. Use the native antialiased canvas
@@ -28,7 +31,11 @@ function makePipeline(){
   const uniforms={
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     texel:{value:new THREE.Vector2()},haze:{value:new THREE.Vector3()},
-    focus:{value:0},occlusion:{value:0},lightMapFx:{value:bright.texture}
+    focus:{value:0},occlusion:{value:0},lightMapFx:{value:bright.texture},
+    toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
+    clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
+    skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:{value:new THREE.Vector3()},
+    fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const plane=new THREE.PlaneGeometry(2,2);
@@ -54,8 +61,96 @@ function makePipeline(){
     uniform vec2 texel;
     uniform vec3 haze;
     uniform float occlusion,focus;
+    uniform mat4 toWorld,toView,clipMap;
+    uniform vec3 viewUp,skyFog,skyKey,skyDir;
+    uniform sampler2D fieldNoise;
+    uniform float clockSky,dusk,wet,mirrorRoad;
     float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
     float viewZ(vec2 p){return 40./(400.-texture2D(depthMap,p).r*399.9);}
+    vec3 viewRay(vec2 p){
+      vec3 r=(toView*vec4(p*2.-1.,1.,1.)).xyz;
+      return r/max(.001,-r.z);
+    }
+    // Sample sky in world space, so turning the camera reveals the same
+    // horizon and cloud layers. Match the fog at the skyline.
+    vec3 skyAt(vec3 ray){
+      float h=max(0.,ray.y);
+      vec2 wind=clockSky*vec2(.0042,-.0014);
+      vec2 uv=ray.xz/(h+.068)*.118;
+      float mist=texture2D(fieldNoise,uv+wind).b*.68+
+        texture2D(fieldNoise,uv*2.9+wind*1.24).b*.23+
+        texture2D(fieldNoise,uv*8.1+wind*1.83).b*.09;
+      float clouds=smoothstep(.425-.036*wet,.552,mist);
+      float key=max(0.,dot(ray,skyDir));
+      vec3 blue=mix(vec3(.054,.282,.726),vec3(.005,.012,.065),dusk);
+      vec3 zenith=mix(blue,mix(vec3(.105,.175,.26),vec3(.006,.014,.045),dusk),wet);
+      vec3 vault=mix(skyFog,zenith,smoothstep(.0,.252,h));
+      vec3 tops=mix(vec3(.82,.91,1.),vec3(.065,.104,.201),dusk);
+      vec3 liner=mix(vec3(.34,.45,.58),vec3(.025,.046,.103),dusk);
+      vec3 cloud=mix(liner,tops,smoothstep(.45,.71,mist))*(1.-wet*.49);
+      float rim=pow(key,18.)*(1.-wet*.58);
+      cloud+=skyKey*rim*(1.-clouds)*.58;
+      vec2 starGrid=ray.xz/(.155+h)*295.;
+      vec2 rnd=texture2D(fieldNoise,(floor(starGrid)+.5)/512.,-10.).rg;
+      float stars=step(.675,rnd.g)*(1.-smoothstep(.01,.21,length(fract(starGrid)-.5)));
+      vault+=stars*dusk*(1.-wet)*.45;
+      vec3 sky=mix(vault,cloud,clouds*.86);
+      sky+=skyKey*(rim*.39+pow(key,225.)*.93+smoothstep(.99968,.99978,key)*3.)*
+        (1.-.86*clouds)*(1.-.74*dusk);
+      sky=mix(skyFog*1.42,sky,smoothstep(.01,.151,h));
+      // Two distant ridgelines sampled around a circle avoid a seam when
+      // the camera turns through north. Haze separates the overlapping hills.
+      vec2 heading=ray.xz/max(.001,length(ray.xz));
+      vec3 ridge=texture2D(fieldNoise,heading*.72).rgb-.5;
+      vec3 hill=texture2D(fieldNoise,heading*1.91).rgb-.5;
+      float high=.117+ridge.b*.39+ridge.r*.016+hill.b*.066;
+      float low=.061+hill.b*.144+ridge.r*.023+hill.g*.016;
+      vec3 air=mix(skyFog,vec3(.42,.68,.93),.15*(1.-dusk));
+      vec3 distant=air*vec3(.54,.76,.96);
+      vec3 closeHill=air*vec3(.29,.49,.66);
+      float haze=wet*.34+.38*(1.-smoothstep(.0,.11,h));
+      sky=mix(sky,mix(distant,air,haze),1.-smoothstep(high-.008,high+.008,h));
+      sky=mix(sky,mix(closeHill,air,haze*.81),1.-smoothstep(low-.003,low+.003,h));
+      return sky;
+    }
+    // Trace from visible wet pavement against the depth of the *same*
+    // render. A short refinement keeps reflections attached to moving edges.
+    vec3 wetImage(vec2 p,float z,vec3 base,float mask){
+      vec3 ray=viewRay(p);
+      vec3 origin=ray*z;
+      vec3 dir=normalize(reflect(ray,viewUp));
+      if(dir.z>-.05)return base;
+      float rough=texture2D(fieldNoise,(toWorld*vec4(origin,1.)).xz*.26).g-.5;
+      dir.xy+=rough*vec2(.045,.125);
+      vec4 start=clipMap*vec4(origin,1.);
+      vec4 stepRay=clipMap*vec4(dir,0.);
+      float lo=.03;
+      for(int i=1;i<=16;i++){
+        float hi=float(i)*(.14+.065*float(i));
+        vec4 point=start+hi*stepRay;
+        vec2 at=point.xy/point.w*.5+.5;
+        if(any(lessThan(at,vec2(.002))) || any(greaterThan(at,vec2(.998))))break;
+        float sampleZ=viewZ(at);
+        if(point.w>=sampleZ){
+          for(int j=0;j<4;j++){
+            float mid=(lo+hi)*.5;
+            vec4 hit=start+mid*stepRay;
+            vec2 test=hit.xy/hit.w*.5+.5;
+            if(hit.w<viewZ(test))lo=mid;
+            else{hi=mid;at=test;}
+          }
+          float gap=z-hi*dir.z-viewZ(at);
+          float edge=min(min(at.x,1.-at.x),min(at.y,1.-at.y));
+          float weight=(1.-smoothstep(.25,1.1,gap))*smoothstep(.004,.09,edge)*
+            (1.-smoothstep(9.,19.,hi))*smoothstep(.06,.38,hi);
+          vec3 reflected=texture2D(frameMap,at).rgb;
+          float glossy=pow(1.-abs(dot(dir,viewUp)),2.);
+          return mix(base,min(vec3(2.6),reflected),mask*weight*(.26+.39*glossy));
+        }
+        lo=hi;
+      }
+      return base;
+    }
     void main(){
       vec2 p=v;
       if(haze.z>0.){
@@ -64,7 +159,8 @@ function makePipeline(){
         p+=delta*.06*sin(r*145.+haze.z*28.)*haze.z*(1.-smoothstep(.03,.19,r));
       }
       vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
-      vec3 c=texture2D(frameMap,p).rgb;
+      vec4 scenePixel=texture2D(frameMap,p);
+      vec3 c=scenePixel.rgb;
       // Blend along high-contrast edges, preserving flat surfaces and markings.
       float n=luma(texture2D(frameMap,p+y).rgb),s=luma(texture2D(frameMap,p-y).rgb);
       float e=luma(texture2D(frameMap,p+x).rgb),w=luma(texture2D(frameMap,p-x).rgb);
@@ -77,6 +173,8 @@ function makePipeline(){
       vec3 glow=texture2D(lightMapFx,p).rgb*2.;
       float ao=0.;
       float z=viewZ(p);
+      if(mirrorRoad>0. && scenePixel.a<.97 && z<38.)
+        c=wetImage(p,z,c,(1.-scenePixel.a)*mirrorRoad);
       // The playable view always stays in focus. On the title screen
       // only far scenery falls outside the focus distance.
       if(focus>0. && z>focus+1.9){
@@ -90,17 +188,25 @@ function makePipeline(){
         c=mix(c,sum/17.,.94);
         c=mix(c,vec3(.16,.205,.24)*(.25+luma(c)),.41*smoothstep(10.,48.,z));
       }
+      if(z>395.){
+        vec3 sky=skyAt(normalize(mat3(toWorld)*viewRay(p)));
+        // Keep foreground weather, without subtracting fog from a blurred edge.
+        c=mix(c,sky+max(scenePixel.rgb-skyFog,vec3(0.)),focus>0.?.49:1.);
+      }
       for(int i=0;i<8;i++){
         float a=float(i)*.785398;
         vec2 ray=vec2(cos(a),sin(a));
         glow+=texture2D(lightMapFx,p+ray*texel*7.).rgb;
         if(occlusion>0.){
-          float scale=focus>0.?.16:1.;
-          float diff=(z-viewZ(p+ray*texel*(i<4?5.:9.)))/scale;
-          ao+=smoothstep(.15,.54,diff)*(1.-smoothstep(1.7,4.,diff));
+          // Alternate two radii around the full circle. Keep the footprint
+          // in world units so contact shadows survive a resolution change.
+          float radius=(i%2==0?.13:.39);
+          float reach=clamp(radius*clipMap[1][1]/(2.*max(z,.1)*texel.y),2.,24.);
+          float diff=(z-viewZ(p+ray*texel*reach))/radius;
+          ao+=smoothstep(.55,1.6,diff)*(1.-smoothstep(4.,10.,diff));
         }
       }
-      c=c*(1.-.065*ao*occlusion)+glow*.053;
+      c=c*(1.-.071*ao*occlusion)+glow*.053;
       // Filmic highlight rolloff, gently cool shadows and a soft optical edge.
       c=max(vec3(0.),c*1.09-.008);
       c=c*(1.0+c*.16)/(.90+c);
@@ -109,14 +215,14 @@ function makePipeline(){
       c*=1.-.47*dot(v-.5,v-.5);
       gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.45455)),1.);
     }`);
-  // Only the rain preview needs a ground reflection. The vehicle and yard
-  // stand still here, so reuse one capture across animated weather frames.
+  // Only the wet preview needs a mirrored scene render. The vehicle and
+  // yard stand still here, so reuse one capture across animated weather frames.
   const mirror=new THREE.PerspectiveCamera();
   const reflection=new THREE.WebGLRenderTarget(896,504);
   const direction=new THREE.Vector3();
-  let capturedGround=null;
+  let capturedGround=null,capturedWeather=null;
   function capturePuddles(view){
-    if(capturedGround===groundMesh && mirror.aspect===view.aspect &&
+    if(capturedGround===groundMesh && capturedWeather===graphics.weather && mirror.aspect===view.aspect &&
        mirror.view.fullWidth===view.view.fullWidth)return;
     mirror.copy(view);
     mirror.position.y=.07-view.position.y; // pavement is at y=.035
@@ -134,6 +240,7 @@ function makePipeline(){
       renderer.setRenderTarget(reflection);
       renderer.render(scene,mirror);
       capturedGround=groundMesh;
+      capturedWeather=graphics.weather;
     }finally{
       drizzle.visible=rainVisible;wind.visible=windVisible;
       renderer.setRenderTarget(null);
@@ -167,8 +274,16 @@ function makePipeline(){
         point.applyMatrix4(view.projectionMatrix);
         uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,heat.t*2);
       }else uniforms.haze.value.z=0;
+      uniforms.toWorld.value.copy(view.matrixWorld);
+      uniforms.toView.value.copy(view.projectionMatrixInverse);
+      uniforms.clipMap.value.copy(view.projectionMatrix);
+      uniforms.viewUp.value.set(0,1,0).transformDirection(view.matrixWorldInverse);
+      uniforms.skyDir.value.subVectors(sun.position,sun.target.position).normalize();
+      // Keep tactical views and unexplored ground out of the trace.
+      uniforms.mirrorRoad.value=wetRoad.value && !close && !squad.command &&
+        view.position.y<12?1-THREE.MathUtils.smoothstep(view.position.y,7,12):0;
       uniforms.focus.value=close?view.position.length():0;
-      uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.54;
+      uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.78;
       screen.material=finish;
       renderer.render(screen,quadCamera);
     },
@@ -196,6 +311,7 @@ function renderView(view){
   }
   const batch=state.large && squad.active && view===camera;
   try{
+    yardLight.prepare(view);
     fieldLighting.prepare(view);
     if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);

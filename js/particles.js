@@ -95,7 +95,7 @@ function updateParticles(dt){
     if(state.large && p.style==='smoke'){
       // Turbulence gives off a short wide puff before the plume leans
       // into the wind. Rain and dust follow the burning wrecks' drift.
-      const wind=graphics.weather==='rain'?-1:graphics.weather==='dust'?1.7:1;
+      const wind=raining()?-1:graphics.weather==='dust'?1.7:1;
       p.vx+=(wind*1.9-p.vx)*dt*1.45;
       p.vz+=(-1.45-p.vz)*dt*1.45;
     }

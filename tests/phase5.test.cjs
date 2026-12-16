@@ -70,7 +70,7 @@ test('resolution limits, shadow maps, HDR fallback and resource reuse across qua
   }),[false,false,0,'play']);
 });
 
-test('rain reflections refresh with the preview and never render during play',async t=>{
+test('wet preview captures refresh with the map and never rerender the scene during play',async t=>{
   const p=await game(t);
   const result=await p.evaluate(()=>{
     let captures=0;

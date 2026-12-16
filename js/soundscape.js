@@ -159,7 +159,7 @@ function updateSoundscape(dt){
   s.gear.rate.setTargetAtTime(.55+travel*.97,now,.085);
   level(s.gear,.009*travel+.007*turn);
   const paved=isPaved(player.pos.x,player.pos.z);
-  const wet=graphics.weather==='rain',snow=graphics.weather==='snow';
+  const wet=raining(),snow=graphics.weather==='snow';
   const trackGain=.033*Math.sqrt(travel);
   for(const channel of [s.steel,s.gravel,s.mud]){
     channel.rate.setTargetAtTime(.48+travel*1.26,now,.06);
