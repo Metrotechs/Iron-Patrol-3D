@@ -196,9 +196,11 @@ function renderView(view){
   }
   const batch=state.large && squad.active && view===camera;
   try{
+    fieldLighting.prepare(view);
     if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);
     else renderer.render(scene,view);
+    gpuFX.present(view);
   }finally{
     if(batch)fleet.restore();
     scene.fog.near=near;scene.fog.far=far;
@@ -220,6 +222,7 @@ function sizeGraphics(){
 function applyGraphics(quality,weather){
   const level=qualityLevels[quality],sky=conditions[weather];
   if(!Object.hasOwn(qualityLevels,quality) || !Object.hasOwn(conditions,weather))return;
+  if(quality!=='high' && gpuFX.status!=='idle')gpuFX.stop();
   graphics.quality=quality;graphics.weather=weather;
   const shadow=Math.min(level.shadow,renderer.capabilities.maxTextureSize);
   if(shadow!==sun.shadow.mapSize.x || !shadow){
@@ -239,7 +242,12 @@ function applyGraphics(quality,weather){
   resetPacing(true);
   sizeGraphics();
   setAtmosphere();
-  for(const input of document.querySelectorAll('[data-graphics]'))input.value=graphics[input.dataset.graphics];
+  gpuFX.sync();
+  for(const input of document.querySelectorAll('[data-graphics="weather"]'))input.value=weather;
+}
+function saveGraphics(){
+  writeSave('graphics',{quality:gpuFX.active?'gpu':graphics.quality,
+    weather:campaign.active?campaign.menuWeather:graphics.weather});
 }
 function initGraphics(){
   const saved=readSave('graphics');
@@ -247,14 +255,24 @@ function initGraphics(){
     const field=input.dataset.graphics;
     const choices=field==='quality'?qualityLevels:conditions;
     for(const [id,choice] of Object.entries(choices))input.add(new Option(choice.name,id));
+    if(field==='quality'){
+      const option=new Option(touchMode?'WebGPU':'WebGPU FX','gpu');
+      option.title='High with WebGPU glow and sharpening';
+      input.add(option);
+    }
     input.addEventListener('change',()=>{
-      const next={...graphics,[field]:input.value};
+      const gpu=field==='quality' && input.value==='gpu';
+      if(field==='quality' && !gpu)gpuFX.stop();
+      const next={...graphics,[field]:gpu?'high':input.value};
       applyGraphics(next.quality,next.weather);
+      if(gpu)gpuFX.start();
       if(campaign.active && field==='weather')campaign.weatherChange(input.value);
-      writeSave('graphics',campaign.active?{...graphics,weather:campaign.menuWeather}:graphics);
+      saveGraphics();
       wakeGame();
     });
   }
-  applyGraphics(typeof saved.quality==='string' && Object.hasOwn(qualityLevels,saved.quality)?saved.quality:touchMode?'medium':'high',
+  const quality=saved.quality==='gpu'?'high':saved.quality;
+  applyGraphics(typeof quality==='string' && Object.hasOwn(qualityLevels,quality)?quality:touchMode?'medium':'high',
     typeof saved.weather==='string' && Object.hasOwn(conditions,saved.weather)?saved.weather:'clear');
+  if(saved.quality==='gpu')gpuFX.start(true);
 }

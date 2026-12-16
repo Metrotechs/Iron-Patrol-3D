@@ -1,6 +1,6 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v20-1';
+const RELEASE='v21-1';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;
@@ -17,7 +17,8 @@ const paths=[
   'js/navigation.js','js/squad.js','js/command-hud.js',
   'js/base-models.js','js/rival-art.js','js/builders.js','js/strategy.js','js/blueprints.js','js/industry.js','js/design-art.js','js/designer.js','js/rival.js','js/workshop.js','js/base-ui.js','js/fleet.js','js/flow.js','js/performance.js',
   'js/install.js','js/peer-link.js','js/duel-sim.js','js/duel-view.js','js/lobby.js','js/room-links.js','js/team-ai.js','js/online.js','js/team-hud.js',
-  'js/relay-art.js','js/dawn-art.js','js/iron-dawn.js','js/mission-film.js','js/mission-board.js','js/campaign.js','js/main.js'
+  'js/relay-art.js','js/dawn-art.js','js/iron-dawn.js','js/mission-film.js','js/mission-board.js','js/campaign.js',
+  'js/field-lighting.js','js/gpu-finish.js','js/gpu-fx.js','js/main.js'
 ];
 const assets=new Set(paths.map(path=>new URL(path,scope).href));
 

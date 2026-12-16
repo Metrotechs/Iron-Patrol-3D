@@ -53,7 +53,7 @@ function sampleFrame(timestamp){
   const ms=pacing.elapsed/pacing.count;
   pacing.elapsed=pacing.count=0;
   if(statsControl.checked){
-    frameStats.textContent=Math.round(1000/ms)+' FPS · '+ms.toFixed(1)+' ms\n'+
+    frameStats.textContent=Math.round(1000/ms)+' FPS · '+ms.toFixed(1)+' ms'+(gpuFX.active?' · GPU FX':'')+'\n'+
       canvas.width+'×'+canvas.height+' · '+renderer.info.render.calls+' draws';
   }
   if(!adaptiveControl.checked)return;

@@ -1,6 +1,6 @@
 # Iron Patrol 3D
 
-Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**.
+Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**, with optional **WebGPU FX**.
 
 **[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
@@ -311,17 +311,26 @@ Grass and pine branches move in the wind. Passing clouds shade the roads and roo
 | Medium (touch default) | 1920 × 1080 | 1024² | Soft shadows and denser weather |
 | High (desktop default) | 2560 × 1440 | 2048² | HDR lighting, bloom, color grading, ambient occlusion, edge smoothing and heat distortion |
 | Ultra | 3840 × 2160 | 4096² | High effects with stronger ambient occlusion and full particle density |
+| WebGPU FX | 2560 × 1440 | 2048² | High plus wider light halos, warm flares and adaptive sharpening |
+
+Try **Night** in Depot 07 with **High**, **Ultra** or **WebGPU FX**. Turn the hull beside a warehouse to see the two headlight beams sweep across the road and stop at the wall. Rain brings out the light in the mist. Explosions briefly light up the pavement. **Reduce camera shake** or your device’s reduced motion setting disables the extra explosion flashes.
 
 On High and Ultra, the menu uses finer shadows and softens distant scenery. In rain, puddles in Depot 07 and Switchyard 12 reflect the parked vehicle and buildings. The game captures this reflection once per view and keeps the entire arena in focus during play.
 
-The game uses WebGL. High and Ultra use a half-float render target when WebGL 2 and `EXT_color_buffer_float` are available. Otherwise the game renders directly to the antialiased canvas and skips the post-processing passes. **Reduce camera shake** also turns off heat distortion. If busy waves slow down, try Medium.
+Every preset uses WebGL to render the world. High, Ultra and WebGPU FX use a half-float render target when WebGL 2 and `EXT_color_buffer_float` are available. Otherwise WebGL renders directly to the antialiased canvas. **Reduce camera shake** also turns off heat distortion. If busy waves slow down, try Medium.
+
+### Trying WebGPU FX
+
+Choose **Graphics → WebGPU FX** (**WebGPU** on touchscreens) in the menu or while paused. Choose **High** to turn the extra effects off at the same resolution. WebGPU filters the finished scene, leaving the HUD and touch targets alone. Players using different presets can join the same match.
+
+The extra work can lower the frame rate. WebGL stays the default. If the browser cannot start WebGPU or the device stops responding, the game returns to **High** and keeps the run going. The game only requests a WebGPU adapter when you choose the effect or load a saved WebGPU preference.
 
 ### Performance and battery
 
 Open **Pause** to change either setting. Both preferences are saved on this device.
 
 - **Adaptive resolution** starts on. After two sustained slow seconds below 50 FPS, the game lowers the rendering width and height in 10% steps, down to 70% of the preset size. Six smooth seconds near 60 FPS allow one step back up. Turning this off restores full resolution immediately. The controls, HUD, camera and selected graphics preset stay fixed.
-- **Show performance** displays FPS, average frame time, actual render resolution and draw calls above the reload bar. The display updates once a second.
+- **Show performance** displays FPS, average frame time, actual render resolution and WebGL draw calls above the reload bar. **GPU FX** indicates that the extra pass is active. The display updates once a second.
 
 The minimap samples motion at 15 Hz. Classic skips identical views between waves. Commander caches the terrain map and updates its exploration texture at most ten times per game second as the squad moves. The daylight menu, pause, perk and results screens stop continuous WebGL rendering. Hiding the tab pauses a live run. Return and press **Resume** to continue.
 
@@ -433,6 +442,9 @@ js/
   install.js    offline status and browser install prompt
   performance.js  adaptive resolution and frame statistics
   graphics.js   graphics presets, lighting, post-processing and saved preferences
+  field-lighting.js   paired headlight beams and light reflected from explosions
+  gpu-fx.js           optional WebGPU device, presentation canvas and recovery
+  gpu-finish.js       WGSL compute filters and final composite
   scenery.js    ground and vehicle materials, weathering and industrial props
   atmosphere.js rain, dust, night lights and debris
   environment.js  snowfall, day cycle and lamp brightness
@@ -473,10 +485,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 21 results](tests/phase21-results.md) compare WebGL High with WebGPU FX in Classic and a 48-vehicle Frontline scene. Run `node tests/renderer-profile.cjs` separately from other tests. Set `BASELINE_DIR` to a Phase 20 checkout for the original WebGL numbers. Set `WEBGL_ONLY=1` to skip WebGPU.
 
 The [Phase 20 results](tests/phase20-results.md) cover Iron Dawn, faction bonuses, mission records, the campaign board, new cinematics and offline upgrades.
 
@@ -528,7 +542,7 @@ The profiler prints one JSON line per wave. `last` is seconds with a single oppo
 
 ## Tech
 
-- three.js r149 (vendored in `lib/`), WebGL
+- three.js r149 (vendored in `lib/`), WebGL and optional WebGPU effects
 - Bundled assets and scripts run without a build step
 - WebRTC data channels for two or four players, with optional Google STUN for Internet connections
 - Procedural tank models, particles, WebAudio synth SFX, canvas HUD + minimap

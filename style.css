@@ -6,6 +6,13 @@ button{color:inherit;background:none;border:none}
 [hidden]{display:none!important}
 button:focus-visible,input:focus-visible,#arena input:focus-visible+span{outline:2px solid white;outline-offset:4px}
 #game{position:fixed;inset:0;display:block;cursor:none}
+#gpuFrame{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#gpuNotice{
+  position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:94vw;padding:8px 14px;z-index:90;pointer-events:none;
+  background:#101b1ff5;border-left:3px solid var(--accent);color:var(--hud);
+  text-align:center;font:700 clamp(11px,1.5vw,14px) var(--mono);box-shadow:0 4px 18px #0006
+}
 .ovl{position:fixed;inset:0;display:none;overflow:auto;z-index:20;background:#071014ad;backdrop-filter:blur(5px);padding:24px}
 .ovl.show{display:flex}
 .panel{margin:auto;text-align:center;padding:36px 42px;background:linear-gradient(145deg,#202c30,#10191cf7);border:1px solid var(--line);border-top:3px solid var(--accent);box-shadow:0 28px 80px #0007;width:min(720px,98%);max-width:100%}

@@ -36,6 +36,7 @@ restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 function resetRun(commander=false,base=false,arena=null){
+  fieldLighting.reset();
   rival.reset();
   fleet.reset();
   resetGroups();

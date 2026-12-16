@@ -27,6 +27,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="gpuNotice" role="status" hidden></div>
 <button id="missionTarget" type="button" title="Locate objective (O)" hidden>
   <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9"/><path d="M0 14h9m10 0h9M14 0v9m0 10v9"/><circle cx="14" cy="14" r="2"/></svg>
   <span><b id="targetName"></b><small id="targetHint"></small></span><i id="missionMeter"></i>
@@ -457,6 +458,9 @@ if(!window.THREE){
 <script src="js/mission-film.js"></script>
 <script src="js/mission-board.js"></script>
 <script src="js/campaign.js"></script>
+<script src="js/field-lighting.js"></script>
+<script src="js/gpu-finish.js"></script>
+<script src="js/gpu-fx.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
