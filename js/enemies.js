@@ -31,7 +31,7 @@ function takeEnemyModel(role,boss){
   if(role!=='standard'){
     const stripe=new THREE.MeshBasicMaterial({color:elite?boss.accent:rival?0xa2ffff:0xff5030});
     for(const side of [-1,1]){
-      const rail=new THREE.Mesh(new THREE.BoxGeometry(.23,.08,rival?1.9:2.6),stripe);
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(.23,.08,rival?1.9:boss?.id==='foundry'?2.1:2.6),stripe);
       rail.position.set(side*1.04,.84,0);
       m.group.add(rail);
     }
@@ -57,6 +57,9 @@ function recycleEnemyModel(e){
   e.mesh=e.turret=e.ring=null;
 }
 function clearEnemyModels(){
+  // A replacement encounter can open a choice before the next frame.
+  // Release the camera and its input handlers along with the subject.
+  showdown.reset();
   for(const e of enemies)recycleEnemyModel(e);
   while(enemyModels.length)disposeObj(enemyModels.pop().mesh);
 }

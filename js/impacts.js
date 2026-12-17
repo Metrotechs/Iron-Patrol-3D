@@ -113,13 +113,14 @@ const impacts=(()=>{
     batch.count=Math.min(batch.count+1,batch.instanceMatrix.count);
     batch.userData.cursor=(i+1)%batch.instanceMatrix.count;
   }
-  function strike(o,x,z,blast=false){
+  function strike(o,x,z,blast=false,shot=null){
     if(squad.active && !recon.nearby(x,z))return;
     const dx=x-o.x,dz=z-o.z;
     const side=Math.abs(dx)-o.hw>Math.abs(dz)-o.hd;
     const nx=side?Math.sign(dx)||1:0,nz=side?0:Math.sign(dz)||1;
     const depot=o.kind==='building' && state.arena==='depot' && !o.sector;
     const wagon=o.kind==='freight',steel=depot||wagon||o.kind==='base'||o.kind==='rival';
+    if(shot && steel)tracers.glance(shot,nx,nz);
     if(!blast)spray(steel?'metal':'concrete',x+nx*.14,1,z+nz*.14,nx,nz);
     if(!['building','wall','freight'].includes(o.kind) || o.sector)return;
     const yaw=Math.atan2(nx,nz);

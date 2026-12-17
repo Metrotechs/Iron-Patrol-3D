@@ -174,6 +174,14 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='Space' && e.target.closest?.('#baseDock button'))return;
   if(e.code==='KeyM') return toggleMute();
+  if(showdown.active){
+    if(e.code==='KeyP')return togglePause();
+    if(['Enter','Space','Escape'].includes(e.code)){
+      e.preventDefault();
+      showdown.skip();
+    }
+    return;
+  }
   if(state.mode==='perk'){
     const option=['Digit1','Digit2','Digit3','Escape'].indexOf(e.code);
     if(option>=0){ e.preventDefault(); perkButtons[option].click(); }

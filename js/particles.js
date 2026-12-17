@@ -78,6 +78,7 @@ function blastLight(x,z,intensity){
 }
 function clearEffects(){
   clearTraces();
+  ordnance.clear();demolition.clear();tracers.clear();
   heat.t=0;chips.count=fragments.length=0;
   for(const p of particles)recycleSprite(p.s);
   particles.length=0;
@@ -87,17 +88,24 @@ function clearEffects(){
     l.intensity=0;
   }
 }
-function updateParticles(dt){
+function updateParticles(dt,closeUp=false){
+  ordnance.update(dt);demolition.update(dt);tracers.update(dt);
   animateDebris(dt);
   for(let i=particles.length-1;i>=0;i--){
     const p=particles[i];
-    p.life-=dt;
+    // A close-up can finish a puff early, but keep the sprite reserved
+    // until its usual game tick. Creating a new Three.js sprite generates
+    // random IDs, which must not change the next round's spread on skip.
+    if(closeUp)p.extraAge=(p.extraAge||0)+dt;
+    else p.life-=dt;
     if(p.life<=0){
       recycleSprite(p.s);
       particles[i]=particles[particles.length-1];
       particles.pop();
       continue;
     }
+    const life=p.life-(p.extraAge||0);
+    if(life<=0){p.s.visible=false;continue;}
     p.vy+=p.grav*dt;
     if(state.large && p.style==='smoke'){
       // Turbulence gives off a short wide puff before the plume leans
@@ -110,9 +118,10 @@ function updateParticles(dt){
     p.s.position.y+=p.vy*dt;
     p.s.position.z+=p.vz*dt;
     if(p.s.position.y<1)p.s.position.y=Math.max(p.s.position.y,.05+landscape.at(p.s.position.x,p.s.position.z));
-    const t=p.life/p.maxLife;
+    const t=life/p.maxLife;
     p.s.material.opacity=p.style==='smoke'?t*.56:t;
     if(p.style==='fire'){
+      p.s.material.opacity=t*(settings.reducedShake || reducedMotion.matches?1:.37);
       p.s.material.color.setRGB(4.6*t,2.2*t*t,.58*t*t*t);
       p.s.scale.setScalar(p.s.scale.x+dt*1.4);
     }
@@ -175,6 +184,7 @@ function leaveWreck(e){
   wreck.scale.setScalar(e.scale);
   wreck.userData.phase=wreckage.random()*TAU;
   updateWreckage(0);
+  return wreck;
 }
 function updateTraces(dt){
   updateTrails(dt);
@@ -185,6 +195,7 @@ function updateTraces(dt){
     if(age>=25) b.visible=false;
   }
   updateWreckage(dt);
+  showdown.settle();
 }
 function clearTraces(){
   resetTrails();

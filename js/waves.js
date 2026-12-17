@@ -86,7 +86,7 @@ function deployOpening(next){
     for(const e of group) e.wait=1.7;
     showCue(next.cue,drums[0],3.5);
   }else showCue(next.cue,group[0],2);
-  if(group[0].role==='elite') eliteAccent();
+  if(group[0].role==='elite'){eliteAccent();showdown.arrive(group[0]);}
   state.spawnQueue-=group.length;
   return true;
 }
@@ -149,7 +149,7 @@ function updateWaves(dt){
       const arrival=spawnEnemy(state.wave,role,entry);
       if(arrival){
         state.spawnQueue--;
-        if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();}
+        if(arrival.boss){showCue(next.cue,arrival,2);eliteAccent();showdown.arrive(arrival);}
       }
       state.spawnTimer=state.large?(index%4===3?1.7:.3):late?(index%3===2?2.1:.48):state.wave===1?1.05:rnd(.55,1);
     }

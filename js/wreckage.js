@@ -87,14 +87,14 @@ function stampWreck(mesh,x,y,z,width,height,depth=1){
   mesh.setMatrixAt(mesh.count,wreckPose.matrix);
   mesh.setColorAt(mesh.count++,wreckTint);
 }
-function faceWreckParticle(angle){
-  wreckPose.quaternion.copy(camera.quaternion);
+function faceWreckParticle(view,angle){
+  wreckPose.quaternion.copy(view.quaternion);
   wreckPose.rotateZ(angle);
 }
 function clearWreckage(){
   for(const mesh of wreckage.batches)mesh.count=0;
 }
-function updateWreckage(dt){
+function updateWreckage(dt,view=camera){
   clearWreckage();
   const {parts,scrap,coals,flames,smoke,fade}=wreckage;
   const density=qualityLevels[graphics.quality].density;
@@ -123,7 +123,7 @@ function updateWreckage(dt){
       wreckPose.rotation.set(-Math.PI/2,0,0);
       stampWreck(coals,x,.09,z,radius,radius);
       wreckTint.setRGB(1.35*fire,.18*fire,.01*fire);
-      faceWreckParticle(0);
+      faceWreckParticle(view,0);
       stampWreck(coals,x,s,z,2.69*s*fire,1.96*s*fire);
       for(let i=0;i<(density<.5?2:3);i++){
         const t=phase+age*(13+2*i)+i*2;
@@ -131,7 +131,7 @@ function updateWreckage(dt){
         const height=s*fire*(i===0?2.48:1.49)*(1+.19*Math.sin(t));
         const width=s*Math.sqrt(fire)*(i===0?1.64:1.08);
         wreckTint.setRGB(2.9*pulse,1.32*pulse,.68);
-        faceWreckParticle(.14*Math.cos(.7*t)-.11*breeze);
+        faceWreckParticle(view,.14*Math.cos(.7*t)-.11*breeze);
         stampWreck(flames,x+s*(dx+.07*Math.sin(t)),1.1*s,
           z+s*(i*.18-.33),width,height);
       }
@@ -140,7 +140,7 @@ function updateWreckage(dt){
         const drift=breeze*1.47*t*t+(.6+t)*Math.cos(angle);
         const size=s*fire*(1-t*t);
         wreckTint.setRGB(4.5,1.65,.15);
-        faceWreckParticle(-drift*.35);
+        faceWreckParticle(view,-drift*.35);
         stampWreck(coals,x+s*drift,(.72+t*3.6)*s,z+s*(Math.sin(angle)-1.85*t),
           .25*size,.48*size);
       }
@@ -158,7 +158,7 @@ function updateWreckage(dt){
       fade.setX(smoke.count,.71*clamp(t*7,0,1)*(1-t*t)*clamp(3.6-born,0,1));
       const soot=.009+.08*t*t+nightLight.value*.21*t;
       wreckTint.setRGB(soot+.024*fire*(1-t),soot,soot*1.06);
-      faceWreckParticle(phase+born*3+t);
+      faceWreckParticle(view,phase+born*3+t);
       stampWreck(smoke,x+s*drift,s*(1.7+t*5),z-s*(.93+1.95*t),size,size);
     }
   }

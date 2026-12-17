@@ -81,6 +81,7 @@ const rival=(()=>{
     // Give an attacker a window to occupy the site. Other jobs, including
     // training replacements after a sentry loss, continue in the meantime.
     rebuildAt.set(b.deposit || b.type,state.time+12);
+    demolition.capture(b);
     release(b);
     buildings.splice(buildings.indexOf(b),1);
     grid();

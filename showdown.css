@@ -1,0 +1,46 @@
+/* Classic boss shots leave the gameplay camera and HUD state intact. */
+.bossShot :is(.hud,#hint,#mapGuide,#reload,#minimap,#announce,#entryCue,#warnings,#cross,#touchControls,#vignette,#cameraToast){
+  display:none!important;
+}
+body.squadRun label:has(#bossShots){display:none!important}
+#showdown{
+  position:fixed;inset:0;z-index:22;overflow:hidden;touch-action:none;isolation:isolate;
+  --pad:max(5vw,calc(env(safe-area-inset-left) + 16px));
+  background:linear-gradient(0deg,#030709 0 7%,transparent 7% 93%,#030709 93%),
+    radial-gradient(ellipse 64% 52% at 2% 97%,#030608f7,#070e14a3 53%,transparent),
+    linear-gradient(0deg,#03080bd9,transparent 35%);
+}
+#showdown .bossCaption{
+  position:absolute;left:var(--pad);bottom:13.2%;max-width:74%;
+  padding-left:clamp(12px,1.6vw,35px);text-shadow:0 2px 6px #0009;
+}
+#showdown .bossCaption:before{
+  content:"";position:absolute;top:1%;bottom:1%;left:0;width:clamp(4px,.46vw,10px);
+  background:var(--boss);box-shadow:0 0 19px color-mix(in srgb,var(--boss) 46%,transparent);
+}
+#bossLine{
+  color:var(--boss);font:900 clamp(11px,1.1vw,24px) var(--mono);
+  text-transform:uppercase;letter-spacing:.17em;white-space:pre;
+}
+#bossName{
+  color:#fff9e9;font:italic 1000 min(6vw,11vh)/.99 "Arial Black","Segoe UI",system-ui,sans-serif;
+  text-transform:uppercase;letter-spacing:-.052em;margin:.085em 0 .14em -.037em;
+}
+#bossHint{font-size:clamp(12px,1.42vw,28px);font-weight:650;line-height:1.2;letter-spacing:.008em}
+#showdown.defeated #bossHint{color:var(--accent);font-family:var(--mono);font-weight:900}
+#showdown button{
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:.7em;
+  min-height:44px;min-width:44px;padding:0 16px;background:#071015bc;border:1px solid #eefffaaa;
+  font:800 clamp(12px,1.04vw,19px) var(--mono);letter-spacing:.1em;text-transform:uppercase;
+}
+#showdown button:hover{background:#1d272c}
+#showdown button svg{width:1.24em;fill:none;stroke:currentColor;stroke-width:2.4}
+#skipBoss{bottom:max(12%,env(safe-area-inset-bottom));right:max(4vw,calc(env(safe-area-inset-right) + 12px))}
+#skipBoss svg{color:var(--boss)}
+#showdown #pauseBoss{display:none;left:var(--pad);top:10%;padding:0}
+#showdown #pauseBoss svg{stroke-width:5}
+.touch #showdown #pauseBoss{display:flex}
+@media (prefers-reduced-motion:no-preference){
+  #showdown .bossCaption{animation:bossTitleIn .28s cubic-bezier(.15,.85,.22,1) both}
+  @keyframes bossTitleIn{from{opacity:0;transform:translateX(-5vw)}to{opacity:1;transform:none}}
+}

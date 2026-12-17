@@ -34,7 +34,7 @@ function makePipeline(){
   const uniforms={
     ...volumeLight.uniforms,
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
-    texel:{value:new THREE.Vector2()},haze:{value:new THREE.Vector3()},
+    texel:{value:new THREE.Vector2()},...thermal.uniforms,
     traceSteps:{value:12},focus:{value:0},vehicleImage:{value:0},edgeResolve:{value:1},occlusion:{value:0},lightMapFx:{value:bright.texture},
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
@@ -144,7 +144,6 @@ function makePipeline(){
     varying vec2 v;
     uniform sampler2D frameMap,lightMapFx,depthMap;
     uniform vec2 texel;
-    uniform vec3 haze;
     uniform float occlusion,focus,vehicleImage,edgeResolve;
     uniform mat4 toWorld,toView,clipMap;
     uniform vec3 viewUp,skyFog,skyKey,skyDir;
@@ -156,16 +155,12 @@ function makePipeline(){
       vec3 r=(toView*vec4(p*2.-1.,1.,1.)).xyz;
       return r/max(.001,-r.z);
     }
+    ${thermal.warp}
     ${optics.edges}
     ${optics.mirrors}
     float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
     void main(){
-      vec2 p=v;
-      if(haze.z>0.){
-        vec2 delta=(v-haze.xy)*vec2(texel.y/texel.x,1.);
-        float r=length(delta);
-        p+=delta*.06*sin(r*145.+haze.z*28.)*haze.z*(1.-smoothstep(.03,.19,r));
-      }
+      vec2 p=refraction(v);
       vec4 scenePixel=texture2D(frameMap,p);
       vec3 c=scenePixel.rgb;
       if(edgeResolve>0.)c=resolveEdge(p,c);
@@ -274,7 +269,6 @@ function makePipeline(){
       renderer.setRenderTarget(null);
     }
   }
-  const point=new THREE.Vector3();
   return {
     resize(w,h){
       target.setSize(w,h);
@@ -318,11 +312,6 @@ function makePipeline(){
       screen.material=threshold;
       renderer.render(screen,quadCamera);
       renderer.setRenderTarget(null);
-      point.set(heat.x,1+landscape.at(heat.x,heat.z),heat.z).applyMatrix4(view.matrixWorldInverse);
-      if(heat.t>0 && !settings.reducedShake && point.z < -view.near){
-        point.applyMatrix4(view.projectionMatrix);
-        uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,heat.t*2);
-      }else uniforms.haze.value.z=0;
       uniforms.traceSteps.value=graphics.quality==='ultra'?18:12;
       uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.78;
       screen.material=finish;
@@ -372,11 +361,15 @@ function renderView(view){
     yardLight.prepare(view);
     fieldLighting.prepare(view);
     battleWear.prepare(view);
+    tracers.prepare(view);
+    thermal.prepare(view);
+    shotBatch.prepare(view);
     if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);
     else renderer.render(scene,view);
     gpuFX.present(view);
   }finally{
+    shotBatch.restore();
     if(batch)fleet.restore();
     landscape.restore();
     scene.fog.near=near;scene.fog.far=far;

@@ -141,13 +141,13 @@ test('settings persist across reload, including zero volume, master mute and act
 test('bad storage data falls back to defaults and blocked storage leaves replay playable',async t=>{
   const p=await game(t);
   await p.evaluate(()=>{
-    localStorage.setItem(saveKey+'settings','{"muted":"no","effects":-10,"music":777,"reducedShake":42}');
+    localStorage.setItem(saveKey+'settings','{"muted":"no","effects":-10,"music":777,"reducedShake":42,"bossShots":"no"}');
     localStorage.setItem(saveKey+'best.depot','{');
     localStorage.setItem(saveKey+'map','{"arena":"junk","seed":-1}');
   });
   await p.reload();
   assert.deepEqual(await p.evaluate(()=>[settings,AU.muted,bests.depot,state.arena]),
-    [{music:75,effects:100,engine:70,ambience:60,reducedShake:false},false,null,'depot']);
+    [{music:75,effects:100,engine:70,ambience:60,reducedShake:false,bossShots:true},false,null,'depot']);
   await p.addInitScript(()=>{
     Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Denied','SecurityError');}});
   });

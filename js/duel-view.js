@@ -41,6 +41,7 @@ const duelView=(()=>{
       const b=arr[i];
       if(items.some(item=>item.id===b.id && item.type===b.type))continue;
       b.alive=false;
+      if(recon.nearby(b.x,b.z))demolition.capture(b);
       if(enemy)rivalArt.release(b);
       baseArt.dispose(b.mesh);
       arr.splice(i,1);
@@ -103,6 +104,7 @@ const duelView=(()=>{
       }
       if(u.alive && row.hp<=0){
         squad.selected.delete(u);
+        ordnance.ignite(row.x,row.z,1);
         leaveWreck({x:row.x,z:row.z,h:row.h,scale:1});
         sfxExplode(row.x,row.z,1);
         changed=true;
@@ -224,7 +226,7 @@ const duelView=(()=>{
       g.fillStyle='#160b0adb';g.fillRect(x-2,y-2,30,8);
       g.fillStyle='#ff735c';g.fillRect(x,y,26*clamp(e.hp/e.maxHp,0,1),4);
     }
-    for(const shot of traces){
+    if(!tracers.enabled())for(const shot of traces){
       if(!projectContact(shot.x,1,shot.z))continue;
       const x=(1+screenPos.x)*innerWidth/2,y=(1-screenPos.y)*innerHeight/2;
       if(!projectContact(shot.tx,1,shot.tz))continue;
@@ -242,5 +244,5 @@ const duelView=(()=>{
     leadUnit.remote=null;
     duelSim.stop();
   }
-  return {apply,frame,draw,clear};
+  return {apply,frame,draw,clear,get shots(){return traces;}};
 })();

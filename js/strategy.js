@@ -185,6 +185,7 @@ const strategy=(()=>{
     if(b===api.hq && state.time-b.damagedAt>=2)notify('HQ under attack');
     b.damagedAt=state.time;
     if(b.hp>0)return;
+    demolition.capture(b);
     remove(b);
     baseArt.destroy(b.x,b.z,b.type);
     sfxExplode(b.x,b.z,1.1);

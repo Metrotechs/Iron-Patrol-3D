@@ -81,6 +81,7 @@ function frame(timestamp){
     renderView(camera);
     return;
   }
+  if(showdown.active && showdown.frame(dt)){queueFrame();return;}
   if(state.mode==='play'){
     if(state.duel)online.frame(dt);
     else updateSolo(dt);
@@ -115,7 +116,7 @@ function frame(timestamp){
     sampleFrame(timestamp);
     updateHUD();
   }
-  renderView(camera);
+  if(!showdown.active || !showdown.frame(0))renderView(camera);
   if(state.mode==='play' || state.mode==='dying')queueFrame();
 }
 

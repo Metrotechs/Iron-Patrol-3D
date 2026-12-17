@@ -40,7 +40,7 @@ const baseArt=(()=>{
     function add(geo,c,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
       const lit=!!c.isColor;
       if(!parts.has(parent))parts.set(parent,[null,null]);
-      const dst=parts.get(parent)[+lit]??={p:[],uv:[],rgb:[]};
+      const dst=parts.get(parent)[+lit]??={p:[],uv:[],rgb:[],ends:[]};
       const {position,uv}=geo.attributes,idx=geo.index;
       pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);
       pose.updateMatrix();
@@ -53,6 +53,7 @@ const baseArt=(()=>{
         dst.uv.push(uv.getX(j),uv.getY(j));
         dst.rgb.push(tint.r,tint.g,tint.b);
       }
+      dst.ends.push(dst.p.length/3);
     }
     function box(c,x,y,z,w,h,d,rx,ry,rz){
       add(cube,c,x,y,z,w,h,d,rx,ry,rz);
@@ -463,6 +464,7 @@ const baseArt=(()=>{
         geo.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uv,2));
         geo.setAttribute('color',new THREE.Float32BufferAttribute(batch.rgb,3));
         geo.computeVertexNormals();
+        geo.userData.panelEnds=batch.ends;
         const mesh=new THREE.Mesh(geo,i?light:paint);
         mesh.castShadow=mesh.receiveShadow=!i;
         group.add(mesh);
@@ -557,6 +559,7 @@ const baseArt=(()=>{
   }
   function destroy(x,z,kind){
     const k=kind==='hq'?1.55:kind==='wall'?.55:1;
+    ordnance.ignite(x,z,k,'structure');
     leaveScorch(x,z,k);
     debris(x,z,k);
     blastLight(x,z,12*k);

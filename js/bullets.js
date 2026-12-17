@@ -60,7 +60,7 @@ function updateBullets(dt){
             if(o.kind==='base' && !b.fromPlayer)strategy.hit(o,b.dmg);
             if(o.kind==='rival' && b.fromPlayer)rival.hit(o,b.dmg);
             sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base'||o.kind==='rival');
-            impacts.strike(o,b.x,b.z);
+            impacts.strike(o,b.x,b.z,false,b);
             burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
             dead=true;
           }
@@ -74,6 +74,7 @@ function updateBullets(dt){
           if(e.dead||e===b.lastE) continue;
           const rr=TANK_R*e.scale*0.9+b.size*0.12;
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
+            tracers.glance(b,b.x-e.x,b.z-e.z);
             const bonus=b.owner.kind!=='base' && b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
             damageEnemy(e,b.dmg*(1+bonus),b.source);
             if(!e.dead)sfxImpact(b.x,b.z,true);
@@ -91,6 +92,7 @@ function updateBullets(dt){
           if(!unit.alive || unit.graceT>0)continue;
           const dx=b.x-unit.pos.x,dz=b.z-unit.pos.z;
           if(dx*dx+dz*dz<TANK_R*TANK_R){
+            tracers.glance(b,dx,dz);
             damagePlayer(b.dmg,b.source,unit);dead=true;
             break;
           }
@@ -100,6 +102,7 @@ function updateBullets(dt){
     if(dead){
       // mortar shells detonate wherever they stop (bounds / range / obstacle)
       if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.0,'self'); }
+      tracers.stop(b);
       removeBullet(b);
       bullets.splice(i,1); continue;
     }
@@ -112,6 +115,7 @@ function updateBullets(dt){
 // DAMAGE / DEATH / EXPLOSIONS
 // ================================================================
 function explode(x,z,radius,dmg,scale=1,kind='blast'){
+  ordnance.ignite(x,z,scale,kind);
   leaveScorch(x,z,scale);
   impacts.blast(x,z,radius);
   scatterProps(x,z,radius);
@@ -173,13 +177,15 @@ function damageEnemy(e,dmg,source){
   if(e.hp<=0){
     e.dead=true;
     if(e.warningVoice)fadeEffect(e.warningVoice);
-    leaveWreck(e);
-    explode(e.x,e.z, e.heavy?5:3.6, 0, e.heavy?1.3:1);
+    const wreck=leaveWreck(e);
+    explode(e.x,e.z, e.heavy?5:3.6, 0, e.heavy?1.3:1,e.boss?'boss':'blast');
     burst(e.x,e.z,10,0x33363a,4,0.9,'smoke',1.4);
+    const points=(e.role==='elite'?1000:e.heavy?250:e.role==='rival'?150:100)+
+      25*perkLevels.bounty+(activeBoost?.id==='bonus'?50:0);
+    if(e.boss)showdown.defeat(e,points,wreck);
     recycleEnemyModel(e);
     state.kills++;
-    state.score+=25*perkLevels.bounty+(activeBoost?.id==='bonus'?50:0);
-    state.score+= e.role==='elite'?1000:e.heavy?250:e.role==='rival'?150:100;
+    state.score+=points;
     if(Math.random()<0.22) dropPickup(e.x,e.z);
     const ix=enemies.indexOf(e);
     if(ix>=0) enemies.splice(ix,1);

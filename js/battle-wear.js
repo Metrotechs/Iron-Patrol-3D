@@ -5,13 +5,13 @@ const battleWear=(()=>{
   function create(){
     return {base:{value:0},coat:new THREE.Vector4(0,0,0,0),
       hits:Array.from({length:4},()=>new THREE.Vector4(0,0,0,0)),
-      count:0,lastX:null,lastZ:null,kick:0,pitch:0,bank:0};
+      count:0,lastX:null,lastZ:null,kick:0,heat:0,exhaust:0,pitch:0,bank:0};
   }
   function reset(data){
     const w=data.wear;
     w.coat.set(0,0,0,0);
     for(const hit of w.hits)hit.set(0,0,0,0);
-    w.count=w.kick=w.pitch=w.bank=0;
+    w.count=w.kick=w.heat=w.exhaust=w.pitch=w.bank=0;
     w.lastX=w.lastZ=null;
     for(const part of data.slide)part.position.z=part.userData.restZ;
   }
@@ -119,7 +119,10 @@ const battleWear=(()=>{
   }
 
   function fire(actor){
-    if(actor?.mesh?.visible && actor.mesh.userData.wear)actor.mesh.userData.wear.kick=.21;
+    if(!actor?.mesh?.visible || !actor.mesh.userData.wear)return;
+    const w=actor.mesh.userData.wear;
+    w.kick=.21;
+    w.heat=Math.min(1,w.heat+.81);
   }
   function recoil(actor,w,dt){
     if(!w.kick)return;
@@ -153,6 +156,9 @@ const battleWear=(()=>{
       c.w=Math.max(0,c.w-dt*2);
       if(!c.w){w.count=0;for(const v of w.hits)v.w=0;}
     }
+    // Integrate travel so changing throttle cannot jump the exhaust animation.
+    w.exhaust=(w.exhaust+.094*step)%1;
+    w.heat=Math.max(0,w.heat-.56*dt);
     recoil(actor,w,dt);
   }
   function update(dt){

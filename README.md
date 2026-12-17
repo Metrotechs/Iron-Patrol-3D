@@ -6,6 +6,10 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Cinematic combat
+
+Drive solo in **Classic** to meet the Foundry King on wave 5. Watch for his brass crown, read the attack tip, then steer clear of the red ring. Take him down to see the turret fly off and your points appear over the wreck. [Meet all four bosses](#gameplay-in-wave-modes).
+
 ## Vehicle designer
 
 Take a **Patrol** into the Factory, give it the **Sprint** drive and a **Beacon**, and you have a fast scout with 36 sight and 85 base HP. It costs 105 ore and takes 11 seconds to build before Assembly. Switch to **Bulwark** and **Mender** for a slower vehicle that recovers between fights.
@@ -264,6 +268,7 @@ When the menu says **Update on next launch**, close every Iron Patrol tab and ap
 | Mouse | Aim turret |
 | Click / `Space` | Fire main gun |
 | `P` / `Esc` | Pause or resume, review your loadout and change audio, camera or graphics settings |
+| `Enter` / `Space` / `Esc` during a boss close-up | Skip and return to your driving view |
 | `C` | Cycle camera views |
 | `M` | Mute |
 | `F3` | Toggle performance stats during a run |
@@ -309,7 +314,11 @@ Choose **Graphics** and **Conditions** before deploying or while paused. Both se
 
 **Battle damage.** Try **Depot 07 → Sunset → Trackside** and fire at the loading doors. Shells leave scorch marks and break the narrow windows. Steel throws sparks, concrete sheds chips and blasts kick up dirt, mud or powder depending on the surface. Watch the barrel slide back and the hull rock when you fire.
 
-Dust, mud and snow collect on the tank as you drive. Up close you can see where shells struck the hull and turret. Below 55% health, smoke rises from damaged vehicles and completed base buildings. A full repair clears the armor scars. These effects leave armor strength, aim, cover and movement unchanged. **Reduce camera shake** or your device’s reduced-motion setting keeps smoke still and disables the extra recoil animation and flying fragments.
+Try **Trackside** to see the exhaust pulse as you accelerate. On High, Ultra and WebGPU FX with HDR, hot air bends the view behind the engine and above the muzzle. The barrel cools between shots.
+
+Follow the bright streak behind each round. A glancing hit on metal can send a spark skipping away. An explosion throws pieces of armor into the air and sends a pressure wave across the ground. Destroy a base building to see its roof and walls give way. The spark, pressure wave and falling parts are visual effects. They deal no extra damage and leave the path open. Permanent cover stays in place.
+
+Dust, mud and snow collect on the tank as you drive. Up close you can see where shells struck the hull and turret. Below 55% health, smoke rises from damaged vehicles and completed base buildings. A full repair clears the armor scars. These effects leave armor strength, aim, cover and movement unchanged. **Reduce camera shake** or your device’s reduced-motion setting keeps smoke still and disables the new combat effects, extra recoil and boss close-ups. The regular boss warnings remain visible.
 
 Try **Depot 07** at **Sunset** in **Chase** view. Drive north along the dashed center line to see a diesel locomotive pull boxcars and tankers above the wall. A second train runs the other way along the south side. Look east and west for a loading crane, excavator, power substation and abandoned trucks. All four sites and both trains stay outside the battle area.
 
@@ -368,6 +377,8 @@ Your records, settings and last deployed map live in browser storage on this dev
 
 The opening waves introduce a marked contact, a pair of linked barrels, one heavy and a fast turquoise rival. Every fifth wave opens with a boss. The roster repeats after wave 20. Each boss has its own warning sound and pattern. A cyan ring signals recovery. Clearing a boss wave shows the points you earned over the last five waves and your total.
 
+In **Classic**, the camera cuts to the boss for about two seconds on arrival and 1.6 seconds on defeat. Movement, rounds in flight and attack timers wait for you. Tap **Skip**, press `Space`, `Enter` or `Esc`, or use `P` to pause. To keep your driving view for every fight, pause and turn off **Classic boss close-ups**. The game saves that choice on this device. Other modes keep their usual cameras.
+
 | First wave | Boss | What to watch for |
 |---|---|---|
 | 5 | **Foundry King** | The red ring closes over 1.2 seconds. Move away from the spot where the warning began. |
@@ -415,6 +426,7 @@ designer.css    Factory designer and Lab module controls
 campaign.css    mission controls and HUD
 mission-board.css  mission selection and briefing
 film.css        cinematic titles, subtitles and controls
+showdown.css    Classic boss titles and skip controls
 icons/          home-screen and browser icons
 manifest.webmanifest  standalone app metadata
 sw.js           scoped offline asset cache and update lifecycle
@@ -492,6 +504,11 @@ js/
   enemies.js    enemy spawning + chase/strafe AI
   physics.js    collision + line-of-sight helpers
   particles.js  sprite particles, flashes, blast lights
+  ordnance.js   fireballs, ground pressure waves and flying armor
+  tracers.js    projectile trails, glancing hits and batched rounds
+  thermal.js    tailpipe exhaust and heat distortion
+  demolition.js falling panels and their moving shadows
+  showdown.js   Classic boss camera and turret animation
   bullets.js    projectiles, explosions, damage handling
   pickups.js    repair / score pickups
   input.js      keyboard, mouse, dual thumbsticks and touch controls
@@ -519,10 +536,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 28 results](tests/phase28-results.md) cover boss controls, combat effects, match consistency, performance and offline upgrades.
 
 The [Phase 27 results](tests/phase27-results.md) cover material and reflection checks, sunlit fog, shadow softness, edge filtering, frame times and the offline upgrade.
 

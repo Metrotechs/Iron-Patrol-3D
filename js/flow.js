@@ -9,6 +9,7 @@ function togglePause(){
 }
 function setPause(){
   if(state.mode!=='play' || (state.paused && !rotatePrompt.hidden)) return;
+  showdown.skip();
   clearInput();
   state.paused=!state.paused;
   el.paused.classList.toggle('show',state.paused);
@@ -35,6 +36,7 @@ function syncMute(){
 restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
+document.getElementById('bossShots').checked=settings.bossShots;
 function resetRun(commander=false,base=false,arena=null){
   fieldLighting.reset();
   rival.reset();
@@ -218,6 +220,7 @@ function beginDeath(){
   finishRun();
 }
 function finishRun(){
+  showdown.reset();
   musicStop();
   silenceSoundscape();
   hideCue();
@@ -235,6 +238,7 @@ function finishRun(){
 }
 
 function gameOver(){
+  showdown.reset();
   state.mode='over';
   syncTouchControls();
   state.dying=0;
@@ -276,6 +280,10 @@ document.getElementById('resume').addEventListener('click',togglePause);
 document.getElementById('quietMode').addEventListener('change',toggleMute);
 document.getElementById('lessShake').addEventListener('change',e=>{
   settings.reducedShake=e.target.checked;
+  saveSettings();
+});
+document.getElementById('bossShots').addEventListener('change',e=>{
+  settings.bossShots=e.target.checked;
   saveSettings();
 });
 function syncMixLevel(name){

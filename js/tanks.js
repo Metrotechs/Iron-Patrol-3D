@@ -739,7 +739,51 @@ function bossProfile(m,boss){
   const symbol=points=>new THREE.ShapeGeometry(shape(points));
   const white=0xfff4d9,accent=boss.accent;
   const flat=-Math.PI/2;
-  if(boss.id==='switchback'){
+  if(boss.id==='foundry'){
+    // Cast side skirts, furnace shutters and the six points of the crown.
+    const iron=0x422b2a,coal=0x211c23,brass=0xeb952a,edge=0xffce58;
+    const skirt=plateGeometry([[-.28,.268,1.14,.12],[-.19,.342,1.24,.16],
+      [.116,.342,1.24,.16],[.26,.21,1.09,.09]]);
+    const panel=box(.064,.335,.58),bolt=new THREE.CylinderGeometry(.044,.048,.032,6);
+    for(const s of [-1,1]){
+      body.part(iron,skirt,s*1.205,.843,-.126);
+      for(const z of [-.83,-.13,.57]){
+        body.part(brass,panel,s*1.552,.823,z);
+        for(const d of [-1,1]){
+          body.part(edge,bolt,s*1.598,.908,z+.21*d,0,0,Math.PI/2);
+          body.part(iron,box(.021,.117,.065),s*1.59,.745,z+.103*d,.45);
+        }
+        body.part(brass,box(.34,.056,.6),s*1.206,1.123,z);
+      }
+      body.glow(accent,box(.064,.041,1.963),s*1.477,1.042,-.127);
+      body.part(iron,box(.49,.331,.121),s*1.206,.854,1.106);
+      for(let i=0;i<3;i++){
+        body.glow(i===0?white:accent,box(.342,.047,.058),s*1.206,.954-.096*i,1.17);
+      }
+      body.part(iron,box(.56,.536,.55),s*1.12,1.064,-1.19);
+      body.part(brass,box(.516,.12,.535),s*1.12,1.368,-1.19);
+      body.part(coal,new THREE.CylinderGeometry(.188,.19,.044,8),s*1.12,1.443,-1.19);
+      body.glow(0xff5723,new THREE.CylinderGeometry(.14,.14,.049,8),s*1.12,1.447,-1.19);
+      top.part(brass,box(.065,.196,.66),s*.804,-.045,-.061);
+      top.glow(accent,box(.07,.042,.43),s*.814,-.034,-.061);
+    }
+    body.part(iron,box(1.29,.377,.094),0,.648,1.649);
+    for(let i=-4;i<=4;i++){
+      body.glow(i%2?0xff5723:accent,box(.069,.26,.032),i*.133,.655,1.705);
+    }
+    for(const z of [-.092,.092])body.part(coal,box(1.24,.039,.065),0,.644+z,1.726);
+    top.part(iron,new THREE.CylinderGeometry(.69,.72,.161,6),0,.366,-.034);
+    top.part(brass,new THREE.TorusGeometry(.718,.087,5,6),0,.441,-.034,flat);
+    top.glow(accent,new THREE.TorusGeometry(.722,.029,5,6),0,.369,-.034,flat);
+    const tooth=new THREE.CylinderGeometry(.078,.167,.27,4);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,x=Math.cos(a)*.714,z=Math.sin(a)*.714-.034;
+      top.part(brass,tooth,x,.556,z,0,-a);
+      top.glow(edge,box(.108,.038,.108),x,.696,z,0,-a);
+    }
+    top.glow(white,symbol([[-.34,.19],[-.14,.038],[0,.285],[.14,.038],[.34,.19],
+      [.24,-.213],[-.24,-.213]]),0,.451,-.034,flat);
+  }else if(boss.id==='switchback'){
     // Swept stabilizers, chevron pinstripes and checked racing stripes.
     const pink=0xf03378,carbon=0x352037;
     const outline=[[0,0],[.73,.34],[1.42,.99],[1.88,1.04],[1.58,.19],[1.12,0]];
@@ -840,9 +884,9 @@ function bossProfile(m,boss){
 }
 
 function roleProfile(m,role,boss){
-  if(role==='elite' && boss && boss.id!=='foundry')return bossProfile(m,boss);
+  if(role==='elite' && boss)return bossProfile(m,boss);
   if(role==='standard') return;
-  const accent=new THREE.MeshLambertMaterial({color:role==='elite'?0xffaa26:role==='rival'?0x24d9f7:0x758298});
+  const accent=new THREE.MeshLambertMaterial({color:role==='rival'?0x24d9f7:0x758298});
   for(const side of [-1,1]){
     if(role==='rival'){
       const fin=new THREE.Mesh(new THREE.ConeGeometry(.39,1.85,4),accent);
@@ -852,14 +896,6 @@ function roleProfile(m,role,boss){
       const shoulder=new THREE.Mesh(new THREE.BoxGeometry(.57,.52,1.9),accent);
       shoulder.position.set(1.24*side,.6,-.27);shoulder.castShadow=true;
       m.group.add(shoulder);
-    }
-  }
-  if(role==='elite'){
-    const crest=new THREE.Mesh(new THREE.TorusGeometry(.71,.11,5,6),accent);
-    crest.rotation.x=Math.PI/2;crest.position.y=.365;m.turret.add(crest);
-    for(const side of [-1,1]){
-      const wing=new THREE.Mesh(new THREE.BoxGeometry(.47,.45,1.45),accent);
-      wing.position.set(1.23*side,1,-1.25);wing.rotation.y=-.43*side;m.group.add(wing);
     }
   }
 }
