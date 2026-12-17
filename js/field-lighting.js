@@ -2,17 +2,21 @@
 // One depth-tested draw for light scattered in the air and reflected off the
 // road. All positions are in world metres, before either output pipeline.
 const fieldLighting=(()=>{
-  const slices=5,beamSteps=48,ringSteps=128,reach=13;
+  const slices=5,beamSteps=48,ringSteps=128,reach=13,beamRows=7,blastRows=4;
   const lampColor=headlamp.color.clone(),lampDistance=headlamp.distance;
   let mesh,position,profile,index,vertices,indices,origin,dx,dz,depth;
   function create(){
     // Two headlamps plus the existing, fixed pool of explosion lights.
-    const beams=2*(1+slices),rings=blastLights.length;
-    const capacity=beams*(beamSteps+2)+rings*(ringSteps+2);
+    const rings=blastLights.length;
+    // One center per fan, then a strip per row. Only the first row
+    // needs a single triangle per sector.
+    const capacity=2*(1+beamRows*(beamSteps+1)+slices*(beamSteps+2))+
+      rings*(1+blastRows*(ringSteps+1));
+    const triangles=2*(2*beamRows-1+slices)*beamSteps+rings*(2*blastRows-1)*ringSteps;
     const geometry=new THREE.BufferGeometry();
     position=new THREE.BufferAttribute(new Float32Array(3*capacity),3).setUsage(THREE.DynamicDrawUsage);
     profile=new THREE.BufferAttribute(new Float32Array(4*capacity),4).setUsage(THREE.DynamicDrawUsage);
-    index=new THREE.BufferAttribute(new Uint16Array(3*(beams*beamSteps+rings*ringSteps)),1)
+    index=new THREE.BufferAttribute(new Uint16Array(3*triangles),1)
       .setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('position',position);
     geometry.setAttribute('profile',profile);
@@ -111,17 +115,26 @@ const fieldLighting=(()=>{
   function fan(n,power,layer,radius){
     const {x,y,z}=origin,base=vertices;
     const mist=layer>0,blast=layer<0,kind=blast?2:mist?1:0;
-    const height=mist?y:.076;
-    position.setXYZ(vertices,x,height,z);
+    // Ground beams and blast pools follow the slope in two-metre strips.
+    // Keep the airborne cones straight from the lenses.
+    const rows=mist?1:blast?blastRows:beamRows;
+    position.setXYZ(vertices,x,mist?y:.076+landscape.at(x,z),z);
     profile.setXYZW(vertices++,0,0,power,kind);
-    for(let i=0;i<=n;i++){
-      const d=depth[i],sx=d*dx[i],sz=d*dz[i];
-      position.setXYZ(vertices,x+sx,height+(mist?d*(layer*.06-.275):0),z+sz);
+    for(let row=1;row<=rows;row++)for(let i=0;i<=n;i++){
+      const d=depth[i]*row/rows,sx=d*dx[i],sz=d*dz[i];
+      const h=mist?y+d*(layer*.06-.275):.076+landscape.at(x+sx,z+sz);
+      position.setXYZ(vertices,x+sx,h,z+sz);
       profile.setXYZW(vertices,blast?sx/radius:d*.84*(i/n-.5),blast?sz/radius:d,power,kind);
       if(i){
-        index.array[indices++]=base;
+        const inner=row===1?base:vertices-n-1;
+        index.array[indices++]=inner;
         index.array[indices++]=vertices-1;
         index.array[indices++]=vertices;
+        if(row>1){
+          index.array[indices++]=inner;
+          index.array[indices++]=inner-1;
+          index.array[indices++]=vertices-1;
+        }
       }
       vertices++;
     }

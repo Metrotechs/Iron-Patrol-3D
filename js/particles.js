@@ -33,7 +33,7 @@ function burst(x,z,n,color,speed,life,style,size){
     if(style==='fire'||style==='spark')s.material.color.multiplyScalar(3.5);
     s.material.opacity=1;
     const a=rnd(0,TAU), sp=rnd(speed*0.3,speed);
-    s.position.set(x+rnd(-0.3,0.3), rnd(0.3, style==='smoke'?1.2:0.8), z+rnd(-0.3,0.3));
+    s.position.set(x+rnd(-0.3,0.3),landscape.at(x,z)+rnd(0.3,style==='smoke'?1.2:0.8),z+rnd(-0.3,0.3));
     const sz=(size||1)*rnd(0.5,1.2)*(style==='smoke'?rnd(0.8,1.6):1);
     s.scale.set(sz,sz,1);
     particles.push({
@@ -51,7 +51,7 @@ function muzzleFlash(x,z,h,dirSign){
   s.visible=true;
   s.material.blending=THREE.AdditiveBlending;
   s.material.map=glowTex;s.material.color.setRGB(6,3.6,1.5); s.material.opacity=1;
-  s.position.set(x,1.0,z);
+  s.position.set(x,1+landscape.at(x,z),z);
   const sz=rnd(1.1,1.6);
   s.scale.set(sz,sz,1);
   particles.push({s,style:'flash',vx:Math.sin(h)*2,vz:Math.cos(h)*2,vy:0,grav:0,life:0.09,maxLife:0.09,grow:6});
@@ -66,7 +66,7 @@ const blastLights=Array.from({length:3},()=>{
 function blastLight(x,z,intensity){
   const L=blastLights.find(l=>!l.userData.on) ||
     blastLights.reduce((a,b)=>a.userData.t<b.userData.t?a:b);
-  L.position.set(x,2.5,z);
+  L.position.set(x,2.5+landscape.at(x,z),z);
   L.userData.on=true; L.userData.t=0.28; L.userData.i=intensity;
 }
 function clearEffects(){
@@ -102,7 +102,7 @@ function updateParticles(dt){
     p.s.position.x+=p.vx*dt;
     p.s.position.y+=p.vy*dt;
     p.s.position.z+=p.vz*dt;
-    if(p.s.position.y<0.05) p.s.position.y=0.05;
+    if(p.s.position.y<1)p.s.position.y=Math.max(p.s.position.y,.05+landscape.at(p.s.position.x,p.s.position.z));
     const t=p.life/p.maxLife;
     p.s.material.opacity=p.style==='smoke'?t*.56:t;
     if(p.style==='fire'){
@@ -135,7 +135,7 @@ const scorchMap=canvasTexture(128,(g,s)=>{
     g.fillRect(rnd(0,s),rnd(0,s),rnd(1,6),rnd(1,5));
   }
 });
-const burnGeo=new THREE.PlaneGeometry(1,1);
+const burnGeo=new THREE.PlaneGeometry(1,1,6,6);
 function pooledEffect(pool,limit,make){
   let obj=pool.find(o=>!o.visible);
   if(!obj && pool.length<limit){
@@ -154,6 +154,7 @@ function leaveScorch(x,z,scale){
       map:scorchMap,transparent:true,depthWrite:false
     }));
     mesh.rotation.x=-Math.PI/2;
+    mesh.material.onBeforeCompile=shader=>landscape.drape(shader);
     return mesh;
   });
   burn.position.set(x,.067,z);

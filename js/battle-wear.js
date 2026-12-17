@@ -3,7 +3,7 @@
 // three surface deposits and one short recoil animation. No simulation RNG.
 const battleWear=(()=>{
   function create(){
-    return {coat:new THREE.Vector4(0,0,0,0),
+    return {base:{value:0},coat:new THREE.Vector4(0,0,0,0),
       hits:Array.from({length:4},()=>new THREE.Vector4(0,0,0,0)),
       count:0,lastX:null,lastZ:null,kick:0,pitch:0,bank:0};
   }
@@ -19,17 +19,18 @@ const battleWear=(()=>{
   // Use the parent plate's coordinates, including the individual fenders
   // in a batch. Turret marks stay fixed on the turret as it turns.
   function finish(shader,w){
+    shader.uniforms.frameBase=w.base;
     shader.uniforms.soiling={value:w.coat};
     shader.uniforms.strikes={value:w.hits};
     shader.uniforms.spatter={value:terrainNoise};
-    shader.vertexShader='varying vec3 platePoint;\n'+shader.vertexShader
+    shader.vertexShader='uniform float frameBase; varying vec3 platePoint;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         platePoint=position;
         #ifdef USE_INSTANCING
           platePoint=(instanceMatrix*vec4(platePoint,1.)).xyz;
         #endif
-        if(modelMatrix[3].y>.6)platePoint.y+=1.245;
+        if(modelMatrix[3].y>frameBase+.6)platePoint.y+=1.245;
       `);
     shader.fragmentShader=`
       varying vec3 platePoint;
@@ -187,7 +188,7 @@ const battleWear=(()=>{
       const size=s*(.69+power*1.14)*(.75+t)*Math.min(1,(1-t)*5);
       const lag=t*.13;
       pose.position.set(x-age*(raining()?2.7:1.45)-lag*(actor.vel?.x||0),
-        (building?actor.h:1.05*s)+s*t*(1.66+power*2.22),
+        actor.mesh.position.y+(building?actor.h:1.05*s)+s*t*(1.66+power*2.22),
         z+age*.67-lag*(actor.vel?.z||0));
       pose.scale.set(size,size,1);pose.updateMatrix();
       smoke.setMatrixAt(smoke.count,pose.matrix);

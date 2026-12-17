@@ -37,7 +37,7 @@ function makePipeline(){
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
     skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:{value:new THREE.Vector3()},
-    skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0}
+    skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0},airDepth:{value:0},drift:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const plane=new THREE.PlaneGeometry(2,2);
@@ -66,7 +66,7 @@ function makePipeline(){
     uniform mat4 toWorld,toView,clipMap;
     uniform vec3 viewUp,skyFog,skyKey,skyDir;
     uniform sampler2D fieldNoise,skyline;
-    uniform float clockSky,dusk,wet,mirrorRoad;
+    uniform float clockSky,dusk,wet,mirrorRoad,airDepth,drift;
     float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
     float viewZ(vec2 p){return 40./(400.-texture2D(depthMap,p).r*399.9);}
     vec3 viewRay(vec2 p){
@@ -208,8 +208,22 @@ function makePipeline(){
       }
       if(z>395.){
         vec3 sky=skyAt(normalize(mat3(toWorld)*viewRay(p)));
-        // Keep foreground weather, without subtracting fog from a blurred edge.
-        c=mix(c,sky+max(scenePixel.rgb-skyFog,vec3(0.)),focus>0.?.49:1.);
+        // Dark exhaust attenuates the sky. Keep the additive part of
+        // foreground rain and sparks over it, even at the horizon.
+        vec3 through=min(vec3(1.),(scenePixel.rgb+.012)/(skyFog+.012));
+        c=mix(c,sky*through+max(scenePixel.rgb-skyFog,vec3(0.)),focus>0.?.49:1.);
+      }else if(airDepth>0. && z>14.){
+        // Low banks of mist sit in the field rather than following the
+        // screen. Keep nearby targets and the command view in clear air.
+        vec3 delta=mat3(toWorld)*viewRay(p)*z;
+        vec3 world=toWorld[3].xyz+delta;
+        float bank=texture2D(fieldNoise,world.xz*.0051+drift*vec2(.0021,-.0007)).b;
+        float layer=smoothstep(.39,.58,bank)*(1.-smoothstep(.36,7.6,world.y));
+        float scatter=smoothstep(14.,70.,z)*airDepth*(.22+.082*wet+.21*layer);
+        float key=max(0.,dot(normalize(delta),skyDir));
+        vec3 mist=skyFog*vec3(.76,.87,.99)+skyKey*(.21+.32*warmth())*
+          key*key*key*key*(1.-dusk);
+        c=mix(c,mist,scatter*(1.-smoothstep(73.,131.,z)));
       }
       for(int i=0;i<8;i++){
         float a=float(i)*.785398;
@@ -303,7 +317,7 @@ function makePipeline(){
       screen.material=threshold;
       renderer.render(screen,quadCamera);
       renderer.setRenderTarget(null);
-      point.set(heat.x,1,heat.z).applyMatrix4(view.matrixWorldInverse);
+      point.set(heat.x,1+landscape.at(heat.x,heat.z),heat.z).applyMatrix4(view.matrixWorldInverse);
       if(heat.t>0 && !settings.reducedShake && point.z < -view.near){
         point.applyMatrix4(view.projectionMatrix);
         uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,heat.t*2);
@@ -316,6 +330,8 @@ function makePipeline(){
       // Keep tactical views and unexplored ground out of the trace.
       uniforms.mirrorRoad.value=wetRoad.value && !close && !squad.command &&
         view.position.y<12?1-THREE.MathUtils.smoothstep(view.position.y,7,12):0;
+      uniforms.airDepth.value=airDepth(view);
+      uniforms.drift.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
       uniforms.focus.value=close?view.position.length():0;
       uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.78;
       screen.material=finish;
@@ -326,6 +342,10 @@ function makePipeline(){
       reflection.dispose();target.dispose();bright.dispose();plane.dispose();threshold.dispose();finish.dispose();
     }
   };
+}
+function airDepth(view){
+  if(view===preview || squad.command || Math.abs(view.position.x)>400)return 0;
+  return 1-THREE.MathUtils.smoothstep(view.position.y,7,20);
 }
 function renderView(view){
   // Count the whole frame, including shadows and post-processing, rather
@@ -341,6 +361,8 @@ function renderView(view){
   puddleActive.value=0;
   // Keep weather density tied to the ground when zooming the tactical view.
   const {near,far}=scene.fog;
+  // The direct WebGL path uses the existing fog blend at no extra pass.
+  if(!pipeline)scene.fog.near-=(near-14)*.68*airDepth(view);
   if(squad.active && view===camera)recon.prepare(view.position.y);
   if(squad.command && view===camera){
     const lift=Math.max(0,camera.position.y-40);
@@ -348,6 +370,11 @@ function renderView(view){
   }
   const batch=state.large && squad.active && view===camera;
   try{
+    view.updateMatrixWorld();
+    landscape.prepare();
+    meadow.prepare(view);
+    outskirts.prepare(view);
+    freightLine.prepare(view);
     yardLight.prepare(view);
     fieldLighting.prepare(view);
     battleWear.prepare(view);
@@ -357,6 +384,7 @@ function renderView(view){
     gpuFX.present(view);
   }finally{
     if(batch)fleet.restore();
+    landscape.restore();
     scene.fog.near=near;scene.fog.far=far;
     renderer.info.autoReset=true;
   }

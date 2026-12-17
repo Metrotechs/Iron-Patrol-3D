@@ -124,7 +124,7 @@ const baseUI=(()=>{
     ghost.mesh.visible=!!preview;
     if(preview){
       ghost.material.color.setHex(reason?0xff5546:0x93ffb1);
-      ghost.mesh.position.set(preview.x,.06,preview.z);
+      ghost.mesh.position.set(preview.x,.06+landscape.at(preview.x,preview.z),preview.z);
     }
     place.disabled=!preview || !!reason;
     hint.classList.toggle('blocked',!!reason);

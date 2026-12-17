@@ -3,10 +3,13 @@
 let groundMesh=null;
 function buildGround(){
   groundMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(300,300),
+    landscape.geometry(),
     terrainMaterial(groundTex,300/26)
   );
   groundMesh.rotation.x=-Math.PI/2;
+  // Opaque vehicles, cover and pavement fill depth before the expensive
+  // soil shader. Three then draws tracks, light pools and other decals.
+  groundMesh.renderOrder=2;
   groundMesh.receiveShadow=true;
   worldGroup.add(groundMesh);
 }
@@ -329,6 +332,7 @@ function buildDepot(){
   const pavement=new THREE.Mesh(new THREE.PlaneGeometry(110,110),
     terrainMaterial(yardMap,110,.5));
   pavement.rotation.x=-Math.PI/2; pavement.position.y=.035;
+  pavement.renderOrder=1;
   pavement.receiveShadow=true; worldGroup.add(pavement);
   function block(x,y,z,w,h,d,material){
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
@@ -502,13 +506,15 @@ function paintRailYard(){
     agePanel(g,s,701+i);
   }));
   for(const map of [floor,...roofs])map.encoding=THREE.sRGBEncoding;
+  roads.weather(floor,CLASSIC_RADIUS,true);
   return {floor,roofs};
 }
 function buildRailYard(){
   railTextures ??= paintRailYard();
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(110,110),
-    terrainMaterial(railTextures.floor,110));
+    terrainMaterial(railTextures.floor,110,.5));
   floor.rotation.x=-Math.PI/2;floor.position.y=.035;floor.receiveShadow=true;
+  floor.renderOrder=1;
   worldGroup.add(floor);
   const rails=[],clamps=[];
   const extended=ARENA>CLASSIC_RADIUS;
@@ -593,6 +599,7 @@ function buildOuterSectors(){
   floor.rotation.x=-Math.PI/2;
   floor.position.y=.021;
   floor.receiveShadow=true;
+  floor.renderOrder=1;
   worldGroup.add(floor);
 }
 
@@ -685,13 +692,13 @@ function sectorMap(){
   g.clearRect(-center,-center,2*center,2*center);
   g.restore();
   outerMap.needsUpdate=true;
-  if(state.arena==='yard')return outerMap;
+  if(state.arena==='yard')return roads.weather(outerMap,ARENA,true);
   const mask=document.createElement('canvas');
   mask.width=mask.height=span*2;
   const ctx=mask.getContext('2d');
   ctx.drawImage(canvas,0,0,mask.width,mask.height);
   outerPaving=ctx.getImageData(0,0,mask.width,mask.height).data;
-  return outerMap;
+  return roads.weather(outerMap,ARENA);
 }
 
 function resetWorld(){
@@ -720,6 +727,7 @@ function buildWorld(){
   buildRocks(range);
   buildBarrels(range);
   if(ARENA>CLASSIC_RADIUS)buildOuterSectors();
+  landscape.build();
   industrialDetail();
   rebuildProps();
 }

@@ -9,7 +9,7 @@ const cameraViews={
   trackside:{arm:8.3,height:3.65,focus:.85,ahead:.4,fov:47,lag:.12}
 };
 const cameraModes=Object.keys(cameraViews);
-const cameraRig={mode:'overhead',yaw:0,blend:1,lift:0};
+const cameraRig={mode:'overhead',yaw:0,blend:1,lift:0,ground:0};
 const shot={...cameraViews.overhead},fromShot={};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const viewPickers=document.querySelectorAll('[data-camera]');
@@ -133,8 +133,10 @@ function updateCamera(dt,snap=false){
   }else rig.lift=0;
   if(!snap)state.shake=state.paused?0:Math.max(0,state.shake-dt*1.8);
   const sh=snap?0:state.shake*state.shake*(settings.reducedShake ? .1 : 1)*shot.lag;
+  // Translate both ends of the camera boom together. Overhead stays level.
+  const ground=rig.ground=landscape.at(cx,cz)*(1-THREE.MathUtils.smoothstep(height,7,18));
   camera.position.set(cx+sx*arm+(sh?rnd(-1,1)*sh:0),
-    height+(sh?rnd(-1,1)*sh*.6:0),cz+sz*arm+(sh?rnd(-1,1)*sh:0));
-  camera.lookAt(cx-sx*ahead,shot.focus,cz-sz*ahead);
+    height+ground+(sh?rnd(-1,1)*sh*.6:0),cz+sz*arm+(sh?rnd(-1,1)*sh:0));
+  camera.lookAt(cx-sx*ahead,shot.focus+ground,cz-sz*ahead);
   camera.updateMatrixWorld();
 }

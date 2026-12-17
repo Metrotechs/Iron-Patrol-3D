@@ -79,7 +79,7 @@ const wreckage=(()=>{
 
 const wreckPose=new THREE.Object3D(),wreckTint=new THREE.Color();
 function stampWreck(mesh,x,y,z,width,height,depth=1){
-  wreckPose.position.set(x,y,z);
+  wreckPose.position.set(x,y+landscape.at(x,z),z);
   wreckPose.scale.set(width,height,depth);
   wreckPose.updateMatrix();
   mesh.setMatrixAt(mesh.count,wreckPose.matrix);

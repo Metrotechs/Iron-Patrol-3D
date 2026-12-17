@@ -4,6 +4,10 @@ const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const frames=Number(process.env.FRAMES||180);
+assert.ok(Number.isSafeInteger(frames) && frames>0,'FRAMES must be a positive integer');
+const fixedStep=process.argv.includes('--fixed-step');
+const root=path.resolve(process.env.GAME_DIR||'.');
 (async()=>{
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio','--enable-unsafe-swiftshader']});
   try{
@@ -11,14 +15,14 @@ const assert=require('node:assert/strict');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-    await p.goto(pathToFileURL(path.resolve('index.html')).href);
+    await p.goto(pathToFileURL(path.join(root,'index.html')).href);
     const gpu=process.env.QUALITY==='gpu';
     if(gpu){
       await p.selectOption('#menu [data-graphics=quality]','gpu');
       await p.waitForFunction(()=>gpuFX.active || gpuFX.status==='unavailable');
       assert.ok(await p.evaluate(()=>gpuFX.active),'WebGPU FX unavailable');
     }
-    await p.evaluate(({quality,weather,view})=>{
+    await p.evaluate(({quality,weather,view,fixedStep})=>{
       if(!Object.hasOwn(qualityLevels,quality) || !Object.hasOwn(conditions,weather)){
         throw new Error('Unsupported QUALITY or WEATHER');
       }
@@ -26,6 +30,18 @@ const assert=require('node:assert/strict');
       if(!Object.hasOwn(cameraViews,view))throw Error('Unsupported CAMERA');
       setCameraMode(view);
       adaptiveControl.checked=false;
+      // Hold the simulated route constant across GPUs. Frame intervals
+      // below still use wall time. Record positions for comparison runs.
+      if(fixedStep){
+        clock.getDelta=()=>1/60;
+        const advance=updateSolo;
+        let ticks=0;
+        window.driveTrace=[];
+        updateSolo=dt=>{
+          advance(dt);
+          if(++ticks%240===0)window.driveTrace.push([ticks,+player.pos.x.toFixed(3),+player.pos.z.toFixed(3)]);
+        };
+      }
       applyGraphics(quality,weather);
       state.seed=42;
       startGame();waveDelayT=0;
@@ -42,15 +58,15 @@ const assert=require('node:assert/strict');
       enemies.forEach(e=>e.hp=e.maxHp=1e8);
       el.ann.classList.remove('show');
     },{quality:gpu?'high':process.env.QUALITY||'high',weather:process.env.WEATHER||'clear',
-      view:process.env.CAMERA||'overhead'});
+      view:process.env.CAMERA||'overhead',fixedStep});
     for(const width of (process.env.WIDTHS||'1280,1920,2560').split(',').map(Number)){
       await p.setViewportSize({width,height:width*9/16});
-      const report=await p.evaluate(async()=>{
+      const report=await p.evaluate(async frames=>{
         const next=()=>new Promise(requestAnimationFrame);
         for(let f=0;f<50;f++)await next();
         let last=performance.now();
         const ms=[];
-        for(let f=0;f<180;f++){
+        for(let f=0;f<frames;f++){
           if(f%45===0)explode(player.pos.x+4,player.pos.z+5,4,0,1.1);
           await next();
           const t=performance.now();ms.push(t-last);last=t;
@@ -58,9 +74,9 @@ const assert=require('node:assert/strict');
         const mean=ms.reduce((s,v)=>s+v)/ms.length;
         const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
         return {quality:gpuFX.active?'gpu':graphics.quality,camera:cameraRig.mode,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
-          fps:Math.round(10000/mean)/10,mean:+mean.toFixed(2),p95:+ms.sort((a,b)=>a-b)[170].toFixed(2),max:+ms.at(-1).toFixed(2),enemies:enemies.length,
-          memory:renderer.info.memory,glError:gl.getError()};
-      });
+          fps:Math.round(10000/mean)/10,mean:+mean.toFixed(2),p95:+ms.sort((a,b)=>a-b)[Math.ceil(frames*.95)-1].toFixed(2),max:+ms.at(-1).toFixed(2),enemies:enemies.length,
+          memory:renderer.info.memory,route:window.driveTrace,glError:gl.getError()};
+      },frames);
       console.log(JSON.stringify(report));
       assert.equal(report.quality,process.env.QUALITY||'high');
       assert.equal(report.glError,0);

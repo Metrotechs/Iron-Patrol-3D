@@ -88,7 +88,7 @@ const impacts=(()=>{
         if(b.sparks){b.life=0;continue;}
         b.y=.09;b.dy*=-.28;b.dx*=.67;b.dz*=.67;
       }
-      pose.position.set(b.x,b.y,b.z);
+      pose.position.set(b.x,b.y+landscape.at(b.x,b.z),b.z);
       const r=b.size*Math.min(1,b.life*8);
       if(b.sparks){
         pose.rotation.set(-Math.atan2(b.dy,Math.hypot(b.dx,b.dz)),Math.atan2(b.dx,b.dz),0,'YXZ');

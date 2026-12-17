@@ -311,6 +311,12 @@ Choose **Graphics** and **Conditions** before deploying or while paused. Both se
 
 Dust, mud and snow collect on the tank as you drive. Up close you can see where shells struck the hull and turret. Below 55% health, smoke rises from damaged vehicles and completed base buildings. A full repair clears the armor scars. These effects leave armor strength, aim, cover and movement unchanged. **Reduce camera shake** or your device’s reduced-motion setting keeps smoke still and disables the extra recoil animation and flying fragments.
 
+Try **Depot 07** at **Sunset** in **Chase** view. Drive north along the dashed center line to see a diesel locomotive pull boxcars and tankers above the wall. A second train runs the other way along the south side. Look east and west for a loading crane, excavator, power substation and abandoned trucks. All four sites and both trains stay outside the battle area.
+
+Off the cracked asphalt and gravel shoulders, the tank leans into shallow hills. The ground stays level under roads and cover. Hills are gentler in base-building modes. The slopes are visual, so they don't change firing range, movement speed, cover or multiplayer orders. Close cameras pick up low mist in the distance. The tactical view keeps its existing visibility.
+
+**Reduce camera shake** or your device’s reduced motion preference parks both trains and stops their exhaust, grass and tree movement. Lower graphics settings thin out the grass and gravel.
+
 Grass and pine branches move in the wind. Passing clouds shade the roads and rooftops on Medium and above. Fences and crates splinter on impact without blocking routes. Wrecks burn and give off smoke. Tracks fade faster on pavement than on soft ground, and starting a new run clears the debris and marks.
 
 | Preset | Maximum 16:9 rendering size | Shadows | Effects |
@@ -464,6 +470,11 @@ js/
   gpu-fx.js           optional WebGPU device, presentation canvas and recovery
   gpu-finish.js       WGSL compute filters and final composite
   scenery.js    ground and vehicle materials, weathering and industrial props
+  landscape.js  shared heights for terrain, vehicles, lights and decals
+  meadow.js     camera-relative grass patches, gravel, bushes and trees
+  roads.js      cracked asphalt, gravel shoulders and broken road edges
+  outskirts.js  substation, recovery trucks, excavator and freight crane
+  freight.js    elevated railway, moving trains and exhaust
   atmosphere.js rain, dust, night lights and debris
   environment.js  snowfall, day cycle and lamp brightness
   trails.js     terrain sampling, paired tracks and vehicle spray
@@ -503,10 +514,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 26 results](tests/phase26-results.md) cover terrain alignment, animated scenery, touch controls, multiplayer, frame times and the offline upgrade.
 
 The [Phase 25 results](tests/phase25-results.md) cover battle damage, repairs, motion preferences, performance and the offline upgrade.
 
@@ -549,6 +562,8 @@ The [Phase 8 results](tests/phase8-results.md) cover the new weather, breakable 
 Run `node tests/graphics-profile.cjs` separately from other tests. Adaptive resolution is disabled during this comparison. The benchmark drives through Depot 07 on wave 30 with eight active opponents, repeated explosions and player damage protection. It samples 180 animation frames after 50 warm-up frames at each width. The camera and action continue across samples. Results include the actual buffer width, FPS, mean, 95th percentile and longest frame time in milliseconds, and WebGL errors.
 
 Set `QUALITY` to `low`, `medium`, `high`, `ultra` or `gpu`, `WEATHER` to `clear`, `rain`, `dust`, `snow`, `cycle`, `night`, `sunset` or `storm`, `CAMERA` to `overhead`, `action`, `chase` or `trackside`, and `WIDTHS` to a comma-separated list such as `1280,1920,2560`. For a native 4K sample use Ultra and width 3840. Short headless samples vary with hardware and browser timing.
+
+For a longer comparison, set `FRAMES=1200` and `WIDTHS=1920`. Run `node tests/graphics-profile.cjs --fixed-step` to advance one sixtieth of a second per frame while measuring actual frame times. The output includes the tank’s position every 240 simulation steps. Set `GAME_DIR` to a second checkout to run the same test against an earlier build. Use identical settings and compare the recorded routes before comparing FPS.
 
 ### Long-run checks
 

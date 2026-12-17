@@ -32,6 +32,9 @@ async function deploy(t,width,height,touch){
 // Skip the encounter but let the live wave timer decide when to open the panel.
 async function offer(p,wave){
   const time=await p.evaluate(n=>{
+    // A slow browser may have already spawned the next wave while
+    // Playwright inspected the previous choice. Skip that fight too.
+    clearEnemyModels();enemies.length=0;clearBullets();
     waveDelayT=0;
     startWave(n);
     state.spawnQueue=0;
@@ -103,6 +106,7 @@ test('number keys and Escape resolve successive offers without replacing the fir
   const p=await deploy(t,1280,720,false);
   const expected={};
   for(const [wave,key,pick] of [[3,'2'],[6,'1','plating'],[9,'2','magnet'],[12,'3','bounty'],[15,'Escape']]){
+    if(wave===12)await p.waitForFunction(()=>enemies.length>0);
     await offer(p,wave);
     await p.keyboard.press(key);
     assert.deepEqual(await p.evaluate(()=>[state.mode,state.wave,state.perk]),['play',wave+1,'handling']);

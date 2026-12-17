@@ -215,6 +215,7 @@ addEventListener('blur',pauseOnLeave);
 
 const aimOrigin=new THREE.Vector3(),mouseHit=new THREE.Vector3();
 function computeAim(){
+  const level=cameraRig.ground;
   if(!mouseAiming || aimStick.power){
     // Project the thumb direction onto a horizontal plane at turret height.
     // Keep the last world heading on release even when the camera turns.
@@ -222,8 +223,8 @@ function computeAim(){
     el.cross.style.visibility=aimStick.power?'visible':'hidden';
     if(aimStick.power){
       const dx=Math.sin(aimStick.angle),dy=Math.cos(aimStick.angle);
-      aimOrigin.set(player.pos.x,1,player.pos.z).applyMatrix4(camera.matrixWorldInverse);
-      const tilt=(camera.position.y-1)/-aimOrigin.z;
+      aimOrigin.set(player.pos.x,1+level,player.pos.z).applyMatrix4(camera.matrixWorldInverse);
+      const tilt=(camera.position.y-1-level)/-aimOrigin.z;
       heading=cameraRig.yaw+Math.atan2(dx*tilt,dy);
       aimOrigin.applyMatrix4(camera.projectionMatrix);
       setAimCursor((1+aimOrigin.x)*innerWidth/2+dx*innerHeight*.22,
@@ -235,7 +236,7 @@ function computeAim(){
   if(touchMode)el.cross.style.visibility='visible';
   raycaster.setFromCamera(mouseNDC,camera);
   const overhead=cameraRig.mode==='overhead' && cameraRig.blend===1;
-  groundPlane.constant=overhead?0:-1;
+  groundPlane.constant=overhead?0:-1-level;
   // High cursor positions can be above the horizon in a low view.
   if(!raycaster.ray.intersectPlane(groundPlane,mouseHit))raycaster.ray.at(camera.far,mouseHit);
   aimPoint.x=overhead?clamp(mouseHit.x,-ARENA,ARENA):mouseHit.x;

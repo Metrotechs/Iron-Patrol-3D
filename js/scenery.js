@@ -351,24 +351,29 @@ const glowPool=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,color:0
 const lampGlass=new THREE.MeshBasicMaterial({color:new THREE.Color(3.1,1.9,.68)});
 // Bend in world space after per-instance rotation. The foot of each blade
 // stays put and successive boughs lean together with the same local gust.
-function vegetation(material,tree){
-  material.customProgramCacheKey=()=>tree?'wind-pine':'wind-grass';
+function vegetation(material,tree,leaf=false){
+  material.customProgramCacheKey=()=>leaf?'wind-leaves':tree?'wind-pine':'wind-grass';
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{weatherClock,snowCover,wetRoad});
+    Object.assign(shader.uniforms,{weatherClock,snowCover,wetRoad,leafField:{value:terrainNoise},windScale:meadow.motion});
     const project=THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix',`
       vec3 root=instanceMatrix[3].xyz;
-      float phase=weatherClock*(1.55+wetRoad*.48)+dot(root.xz,vec2(.29,-.21));
+      float phase=weatherClock*windScale*(1.55+wetRoad*.48)+dot(root.xz,vec2(.29,-.21));
       float gust=sin(phase)+.46*sin(phase*2.17+root.z*.4);
-      float flex=${tree?'mvPosition.y*mvPosition.y*.0033':'max(0.,mvPosition.y)*.33'};
+      float flex=${tree?'mvPosition.y*mvPosition.y*.0033':'max(0.,position.y+.5)*.14'};
       mvPosition.xz+=vec2(-1.,.36)*gust*flex*(1.+wetRoad*.45);
       frostLine=position.y;
+      leafCoord=mvPosition.xz+mvPosition.y*vec2(.17,-.88);
       mvPosition = modelViewMatrix`);
-    shader.vertexShader='uniform float weatherClock,wetRoad; varying float frostLine;\n'+
+    shader.vertexShader='uniform float weatherClock,wetRoad,windScale; varying float frostLine; varying vec2 leafCoord;\n'+
       shader.vertexShader.replace('#include <project_vertex>',project);
-    shader.fragmentShader='uniform float snowCover; varying float frostLine;\n'+shader.fragmentShader
+    shader.fragmentShader='uniform sampler2D leafField; uniform float snowCover; varying float frostLine; varying vec2 leafCoord;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.69,.83),snowCover*smoothstep(-.33,.18,frostLine));
+        vec3 fleck=texture2D(leafField,leafCoord*${leaf?'.46':'.27'}).rgb-.5;
+        float tip=smoothstep(-.53,.85,frostLine+fleck.r*.89);
+        diffuseColor.rgb*=vec3(.55,.64,.73)+tip*vec3(.69,.63,.47);
+        diffuseColor.rgb*=clamp(1.+fleck.g*2.2+fleck.r*1.5,.38,1.39);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.69,.83),snowCover*smoothstep(-.28,.25,frostLine+fleck.r*1.3));
       `);
   };
   return material;
@@ -504,15 +509,15 @@ function industrialDetail(){
     const edge=16*Math.floor(ARENA/16);
     for(let i=-edge;i<=edge;i+=16){
       lamp(side*(ARENA+1.8),5,i,-side);
-      const x=i+rand()*4,z=side*(ARENA+5+rand()*2);
-      rubber.push([x,.45,z,2,.58,4]);
-      rust.push([x,.9,z,2.2,.69,4.3],[x,1.55,z-.36,1.89,.66,2]);
-      girder.push([x,1.54,z+.64,1.68,.5,.09]);
-      for(const d of [-1,1])for(const k of [-1,1])rubber.push([x+d,.46,z+1.4*k,.44,.92,.8]);
+      // Rubber bump stops and weathered caps at the service bays.
+      const z=side*(ARENA-.09);
+      rubber.push([i,.71,z,.72,1.08,.16]);
+      rust.push([i,2.41,z,.52,.11,.22]);
     }
     for(let i=0;i<80;i++){
-      const a=(rand()-.5)*(2*ARENA+27),b=side*(ARENA+5+rand()*15),x=i%2?a:b,z=i%2?b:a;
-      const h=3+rand()*6;
+      const a=(rand()-.5)*(2*ARENA+27),b=side*(ARENA+14+rand()*17),x=i%2?a:b,z=i%2?b:a;
+      const h=3+rand()*9;
+      if(Math.abs(Math.abs(z)-ARENA-10)<4.4)continue;
       girder.push([x,h*.25,z,.42,h*.5,.42]);
       // Offset successive boughs so the outline breaks up against the sky.
       for(let level=0;level<4;level++){
@@ -521,21 +526,14 @@ function industrialDetail(){
       }
     }
   }
-  for(let i=0;i<(state.large?680:320);i++){
-    const x=rand()*(2*ARENA-4)-(ARENA-2),z=rand()*(2*ARENA-4)-(ARENA-2);
-    if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS &&
-      (state.arena==='yard' || isPaved(x,z)))continue;
-    if(state.arena==='depot' && (Math.abs(x)<6 || Math.abs(z)<6 || (Math.abs(x)<26 && Math.abs(z)<21)))continue;
-    if(state.arena==='yard' && Math.max(Math.abs(x),Math.abs(z))<43)continue;
-    const h=.09+rand()*.36;
-    for(const d of [-1,0,1])olive.push([x+d*.11,h*.5,z,.055,h,.06,rand()*.5,0,d*.54]);
-  }
-  for(const [parts,color] of [[girder,0x404449],[rust,0x925940],[olive,0x7a813d],
+  meadow.build(girder,olive);
+  for(const [parts,color] of [[girder,0x404449],[rust,0x925940],[olive,0xb3954e],
     [rubber,0x232632],[concrete,0x979894],[yellow,0xffbe41]]){
     if(!parts.length)continue;
     const material=new THREE.MeshLambertMaterial({color});
     if(parts===olive)vegetation(material,false);
-    partsBatch(worldGroup,material,parts,parts!==olive);
+    partsBatch(worldGroup,material,parts,parts!==olive,
+      parts===olive?new THREE.ConeGeometry(1,1,4,1,true):undefined);
   }
   const bough=new THREE.ConeGeometry(1,1,12,1,true);
   const edge=bough.attributes.position;

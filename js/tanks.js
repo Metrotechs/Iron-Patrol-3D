@@ -544,6 +544,7 @@ function identifyPlayer(m){
   shape.moveTo(0,0);shape.lineTo(-.82,.78);shape.lineTo(-.82,1.18);
   shape.lineTo(0,.6);shape.lineTo(.82,1.18);shape.lineTo(.82,.78);shape.closePath();
   const arrow=new THREE.ShapeGeometry(shape);
+  const guides=m.group.userData.guides=[];
   for(const outline of [true,false]){
     const mesh=new THREE.Mesh(arrow,outline?new THREE.MeshBasicMaterial({color:0x122015}):lime);
     mesh.rotation.x=-Math.PI/2;
@@ -551,6 +552,7 @@ function identifyPlayer(m){
     if(outline) mesh.scale.setScalar(1.27);
     else mesh.name='heading';
     mesh.userData.isMarker=true;
+    guides.push({mesh,y:mesh.position.y,z:mesh.position.z});
     m.group.add(mesh);
   }
 }

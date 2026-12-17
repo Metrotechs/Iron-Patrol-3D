@@ -39,7 +39,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     camTarget.set(lerp(camTarget.x,goal.x,blend),0,lerp(camTarget.z,goal.z,blend));
     cameraRig.yaw=0;
     cameraRig.blend=1;
-    cameraRig.lift=0;
+    cameraRig.lift=cameraRig.ground=0;
     state.shake=Math.max(0,state.shake-dt*1.8);
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     camera.position.set(camTarget.x,height,camTarget.z+arm*height);

@@ -7,7 +7,12 @@ const depotPaving=(()=>{
   g.drawImage(yardMap.image,0,0,220,220);
   return g.getImageData(0,0,220,220).data;
 })();
+// Unpaved embankments outside the last loading lane at Yard 12.
+function yardVerge(x,z){
+  return Math.abs(x)>41 && Math.abs(x)<54 && Math.abs(z)>6 && Math.abs(z)<54;
+}
 function isPaved(x,z){
+  if(state.arena==='yard' && yardVerge(x,z))return false;
   if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS){
     if(Math.abs(x)>=ARENA || Math.abs(z)>=ARENA)return false;
     if(state.arena==='yard')return outerCrossings.some(row=>Math.abs(z-row)<4.5) ||
@@ -87,6 +92,7 @@ function trailBatch(map,rows,capacity){
       #include <begin_vertex>
       if(coverage<=0.) transformed=vec3(0.);
     `);
+    if(tracks)landscape.drape(shader);
     shader.fragmentShader='varying float coverage;\n'+shader.fragmentShader
       .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=coverage;');
   };
@@ -221,7 +227,7 @@ function updateTrails(dt){
       continue;
     }
     const size=q.size*(q.drop?1:.7+age*1.28);
-    wakePose.position.set(q.x,q.y,q.z);
+    wakePose.position.set(q.x,q.y+landscape.at(q.x,q.z),q.z);
     wakePose.quaternion.copy(camera.quaternion);
     if(q.angle)wakePose.rotateZ(q.angle);
     wakePose.scale.set(size,size*(q.drop?1.5:q.spray?1.22:1),1);

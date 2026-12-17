@@ -14,8 +14,9 @@ function fireBullet(x,z,h,speed,dmg,fromPlayer,opts){
   const mesh=idleShots.pop() || new THREE.Mesh(bulletGeo,new THREE.MeshBasicMaterial());
   mesh.material.color.setHex(tint);
   mesh.scale.setScalar(size);
-  mesh.position.set(x,1.0,z);
+  mesh.position.set(x,1+landscape.at(x,z),z);
   const glow=getSprite();
+  glow.position.copy(mesh.position);
   glow.material.map=glowTex;
   glow.visible=true; glow.material.blending=THREE.AdditiveBlending;
   glow.material.color.setHex(fromPlayer?0xffcf60:(opts.color ?? 0xff5a30));
@@ -102,8 +103,8 @@ function updateBullets(dt){
       removeBullet(b);
       bullets.splice(i,1); continue;
     }
-    b.mesh.position.set(b.x,b.y,b.z);
-    b.glow.position.set(b.x,b.y,b.z);
+    b.mesh.position.set(b.x,b.y+landscape.at(b.x,b.z),b.z);
+    b.glow.position.copy(b.mesh.position);
   }
 }
 

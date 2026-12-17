@@ -23,8 +23,11 @@ function rebuildProps(){
     function board(dx,y,dz,w,h,d,color,angle=0){
       const i=timberBatch.count++;
       const bx=x+(alongZ?dz:dx),bz=z+(alongZ?-dx:dz);
-      timberPose.position.set(bx,y,bz);
-      timberPose.rotation.set(0,angle+(alongZ?Math.PI/2:0),0);
+      const heading=alongZ?Math.PI/2:0;
+      timberPose.position.set(bx,0,bz);
+      landscape.seat(timberPose,heading,w*.5,d*.5);
+      timberPose.position.y+=y;
+      timberPose.rotation.y+=angle;
       timberPose.scale.set(w,h,d);
       timberPose.updateMatrix();
       timberBatch.setMatrixAt(i,timberPose.matrix);
@@ -108,7 +111,7 @@ function updateProps(dt){
         b.yaw+=b.spin*dt;
       }
       const size=clamp((3-p.age)*2,.001,1);
-      timberPose.position.set(b.x,p.age<3?b.y:-5,b.z);
+      timberPose.position.set(b.x,p.age<3?b.y+landscape.at(b.x,b.z):-5,b.z);
       timberPose.rotation.set(Math.min(1,(b.y-.11)*4)*b.spin*p.age,b.yaw,0);
       timberPose.scale.set(b.length,.1,.13).multiplyScalar(size);
       timberPose.updateMatrix();

@@ -16,7 +16,7 @@ function dropPickup(x,z){
   const cross=new THREE.Mesh(crossGeo,crossMat);
   cross.position.y=0.28; m.add(cross);
   const cross2=cross.clone(); cross2.rotation.y=Math.PI/2; m.add(cross2);
-  m.position.set(x,0.45,z);
+  m.position.set(x,.45+landscape.at(x,z),z);
   scene.add(m);
   pickups.push({mesh:m,x,z,t:rnd(0,TAU)});
 }
@@ -33,7 +33,7 @@ function updatePickups(dt){
     const p=pickups[i];
     p.t+=dt;
     p.mesh.rotation.y+=dt*2;
-    p.mesh.position.y=0.45+Math.sin(p.t*3)*0.12;
+    p.mesh.position.y=landscape.at(p.mesh.position.x,p.mesh.position.z)+.45+Math.sin(p.t*3)*0.12;
     let recipient=null,nearest=Infinity;
     for(const unit of squad.units){
       if(!unit.alive)continue;

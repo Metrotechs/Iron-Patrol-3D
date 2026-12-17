@@ -40,6 +40,7 @@ function takeEnemyModel(role,boss){
   if(elite){
     ring=new THREE.Mesh(new THREE.RingGeometry(1.65,1.78,48),
       new THREE.MeshBasicMaterial({color:boss.accent,side:THREE.DoubleSide}));
+    ring.material.onBeforeCompile=shader=>landscape.drape(shader,true);
     ring.rotation.x=-Math.PI/2;
     ring.position.y=.08;
     m.group.add(ring);
@@ -116,8 +117,8 @@ function spawnEnemy(wave,role,position){
 // Shared by encounters, warnings and visibility checks. Clip in camera space
 // before perspective division so contacts behind us cannot project in front.
 const screenPos=new THREE.Vector3();
-function projectContact(x,y,z){
-  screenPos.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
+function projectContact(x,y,z,lift=landscape.at(x,z)){
+  screenPos.set(x,y+lift,z).applyMatrix4(camera.matrixWorldInverse);
   const depth=-screenPos.z;
   if(depth<=camera.near || depth>=camera.far)return 0;
   screenPos.applyMatrix4(camera.projectionMatrix);
@@ -235,7 +236,8 @@ function updateEnemies(dt){
     if(e.phase!=='charge' && e.phase!=='salvo') e.aimH=angLerp(e.aimH,wantAim,dt*5);
     e.cd-=dt;
     // Use the last rendered view to give the player a moment to see each rival.
-    const inView=projectContact(e.mesh.position.x,1,e.mesh.position.z)>0 &&
+    // Cancel the camera's terrain lift for the original sight test.
+    const inView=projectContact(e.mesh.position.x,1,e.mesh.position.z,cameraRig.ground)>0 &&
       Math.abs(screenPos.x)<.96 && Math.abs(screenPos.y)<.96;
     // A squad can see nearby contacts even when the commander pans away.
     const spotted=squad.active?dist<23:inView;

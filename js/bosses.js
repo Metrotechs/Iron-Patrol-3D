@@ -29,11 +29,12 @@ function buildFrostZone(mesh){
   ring(.94,1);
   zone.userData.countdown=ring(.95,1);
   ring(.20,.23);
-  const disk=new THREE.Mesh(new THREE.CircleGeometry(.94,48),
+  const disk=new THREE.Mesh(new THREE.RingGeometry(0,.94,48,6),
     new THREE.MeshBasicMaterial({color:0x1f91e5,transparent:true,opacity:.32,depthWrite:false}));
   disk.rotation.x=-Math.PI/2;
   zone.add(disk);
   zone.userData.disk=disk;
+  ice.onBeforeCompile=disk.material.onBeforeCompile=shader=>landscape.drape(shader,true);
   mesh.userData.frost=zone;
   mesh.add(zone);
 }

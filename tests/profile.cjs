@@ -49,7 +49,18 @@ assert.ok([30,60,120].includes(hz));
       leaveWreck(spawnEnemy(1,'standard',{x:2,z:4}));
       leaveScorch(1,1,1);
       burst(1,1,1,0x555555,1,1,'smoke');
+      // Daylight creates the shared field-lighting mesh at the first
+      // explosion. Include that persistent resource in the warm baseline.
+      blastLight(1,1,9);
       debris(1,1,1);animateDebris(.01);draw(camera);
+      // Three uploads the shared equipment and rolling stock when first
+      // visible. Visit both loading docks and the railway before comparing
+      // restarts, even if the driving route stays near the middle.
+      for(const [x,z] of [[-1,0],[1,0],[0,-1]]){
+        camera.position.set(x*18,5,z*18);
+        camera.lookAt(x*60,4,z*60);
+        draw(camera);
+      }
       if(live || paced)audioInit();
       const baseline=reset();
       const layout=()=>obstacles.map(o=>[o.kind,o.x,o.z,o.hw,o.hd]);

@@ -74,8 +74,9 @@ function updateWeather(dt){
   if(headlamp.visible){
     const {pos,h}=player;
     const x=Math.sin(h),z=Math.cos(h);
-    headlamp.position.set(pos.x+x*1.72,.86,pos.z+z*1.72);
-    headlamp.target.position.set(pos.x+x*5.8,0,pos.z+z*5.8);
+    headlamp.position.set(pos.x+x*1.72,.86+landscape.at(pos.x,pos.z),pos.z+z*1.72);
+    const tx=pos.x+x*5.8,tz=pos.z+z*5.8;
+    headlamp.target.position.set(tx,landscape.at(tx,tz),tz);
     headlamp.intensity=player.alive?14*nightLight.value:0;
   }
   if(drizzle.visible){
@@ -126,7 +127,7 @@ function animateDebris(dt){
     }
     const s=f.size*Math.min(1,f.t*3);
     chipPose.scale.set(s*1.5,s,s*.7);
-    chipPose.position.set(f.x,f.y,f.z);
+    chipPose.position.set(f.x,f.y+landscape.at(f.x,f.z),f.z);
     chipPose.rotation.set(f.t*8,f.spin+f.t*10,f.spin);
     chipPose.updateMatrix();chips.setMatrixAt(chips.count++,chipPose.matrix);
   }

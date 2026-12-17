@@ -172,7 +172,7 @@ const builders=(()=>{
     baseArt.tip(u.mesh,tip);
     const sweep=Math.sin(state.time*4)*.75;
     const x=b.x+clamp(u.x-b.x+sweep,-b.hw,b.hw),z=b.z+clamp(u.z-b.z+sweep,-b.hd,b.hd);
-    end.set(x,.6+b.progress*1.45,z);
+    end.set(x,landscape.at(b.x,b.z)+.6+b.progress*1.45,z);
     const beam=u.beam;
     beam.material.color.setHex(color).multiplyScalar(2+pulse);
     beam.position.copy(tip);
@@ -206,6 +206,7 @@ const builders=(()=>{
         }
         u.mesh.position.set(u.x,0,u.z);
       }
+      landscape.seat(u.mesh,u.h,.51,.7);
       u.working=u.beam.visible=!!u.job && !p && Math.abs(turn)<.22;
       baseArt.update(u.mesh,1,true,state.time,u.working,u.h);
       if(u.working)weld(u,dt);
