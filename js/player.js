@@ -135,6 +135,7 @@ function updatePlayer(dt){
       }
     }
     const mx=player.pos.x+fX*2.3, mz=player.pos.z+fZ*2.3;
+    battleWear.fire(player);
     muzzleFlash(mx,mz,h);
     burst(mx, mz, 2, 0x8a8f96, 2, 0.5, 'smoke', 0.7);
     sfxShoot();

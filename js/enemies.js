@@ -250,6 +250,7 @@ function updateEnemies(dt){
       // Start before close cover so even a thin wall absorbs the shot.
       if(strategy.active && losBlocked(e.x,e.z,mx,mz)){mx=e.x;mz=e.z;}
       fireBullet(mx,mz,h,24,e.dmg,false,{role:e.role});
+      battleWear.fire(e);
       muzzleFlash(mx,mz,h);
       sfxEShoot(e);
     }

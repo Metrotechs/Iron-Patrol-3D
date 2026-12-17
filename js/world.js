@@ -696,6 +696,7 @@ function sectorMap(){
 
 function resetWorld(){
   // Barrels may already be detached. Both meshes use only shared assets.
+  impacts.clear();
   depotVapor.removeFromParent();
   disposeObj(worldGroup,[lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
   worldGroup.clear();

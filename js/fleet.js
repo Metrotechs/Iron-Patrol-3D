@@ -90,7 +90,7 @@ const fleet=(()=>{
         const {x,y,z}=m.rotation;
         const add=m.material.isMeshBasicMaterial?fit.glow:fit.part;
         add(m.material.color.getHex(),m.geometry.clone().scale(...m.scale.toArray()),
-          m.position.x,m.position.y,m.position.z,x,y,z);
+          m.position.x,m.position.y,m.userData.restZ??m.position.z,x,y,z);
       }
       extras=fit.batch();
       revision=key;

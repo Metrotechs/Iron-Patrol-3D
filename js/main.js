@@ -97,6 +97,8 @@ function frame(timestamp){
     updateWeather(dt);
     updateProps(dt);
     updateTraces(dt);
+    battleWear.update(dt);
+    impacts.update(dt);
     updateParticles(dt);
   }
 

@@ -59,6 +59,7 @@ function updateBullets(dt){
             if(o.kind==='base' && !b.fromPlayer)strategy.hit(o,b.dmg);
             if(o.kind==='rival' && b.fromPlayer)rival.hit(o,b.dmg);
             sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base'||o.kind==='rival');
+            impacts.strike(o,b.x,b.z);
             burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
             dead=true;
           }
@@ -73,7 +74,7 @@ function updateBullets(dt){
           const rr=TANK_R*e.scale*0.9+b.size*0.12;
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
             const bonus=b.owner.kind!=='base' && b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
-            damageEnemy(e,b.dmg*(1+bonus));
+            damageEnemy(e,b.dmg*(1+bonus),b.source);
             if(!e.dead)sfxImpact(b.x,b.z,true);
             if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }
             if(b.pierce>0){
@@ -111,6 +112,7 @@ function updateBullets(dt){
 // ================================================================
 function explode(x,z,radius,dmg,scale=1,kind='blast'){
   leaveScorch(x,z,scale);
+  impacts.blast(x,z,radius);
   scatterProps(x,z,radius);
   debris(x,z,scale);
   burst(x,z,Math.floor(22*scale),0xffa030,7*scale,0.5,'fire',1.3*scale);
@@ -139,7 +141,7 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
     for(const e of enemies.slice()){
       if(e.dead) continue;
       const de=Math.hypot(x-e.x,z-e.z);
-      if(de<radius) damageEnemy(e,dmg*(1-de/radius*0.6));
+      if(de<radius) damageEnemy(e,dmg*(1-de/radius*0.6),{x,z});
     }
     for(const o of obstacles){
       if(!player.alive) break;
@@ -162,9 +164,10 @@ function damageBarrel(o){
   }
 }
 
-function damageEnemy(e,dmg){
+function damageEnemy(e,dmg,source){
   if(e.dead) return;
   e.hp-=dmg;
+  if(dmg>0)battleWear.hit(e,source);
   burst(e.x,e.z,3,0xffcf80,5,0.3,'spark',0.6);
   if(e.hp<=0){
     e.dead=true;
@@ -187,6 +190,7 @@ function damagePlayer(dmg,source,unit=player){
   if(unit===player)recordHit(source,dmg);
   if(dmg>0)unit.damagedAt=state.time;
   unit.hp=Math.max(0,unit.hp-dmg);
+  if(dmg>0)battleWear.hit(unit,source);
   state.clean=false;
   unit.graceT=.35+.2*perkLevels.guard;
   if(unit===player){

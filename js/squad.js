@@ -469,6 +469,7 @@ function guardUnit(unit,dt){
   unit.cd=.82*unit.cdMul;
   const power=(12+state.loadout.length*5)*unit.dmgMul;
   fireBullet(mx,mz,unit.aimH,34,power,true,{owner:unit,color:0xcfff74});
+  battleWear.fire(unit);
   muzzleFlash(mx,mz,unit.aimH);
   playEffect('enemy',{x,z,volume:.46,rate:1.14});
 }

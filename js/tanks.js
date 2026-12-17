@@ -81,9 +81,10 @@ const treadShade=canvasTexture(128,(g,s)=>{
   }
   g.putImageData(pixels,0,0);
 });
-function vehicleFinish(color,metalness=.26,roughness=.56){
+function vehicleFinish(color,metalness=.26,roughness=.56,wear=null){
   const mat=new THREE.MeshStandardMaterial({color,metalness,roughness,map:finishMap,
     roughnessMap:finishMap,bumpMap:finishMap,bumpScale:.0032});
+  if(wear)mat.defines.BATTLE_WEAR=1;
   mat.onBeforeCompile=shader=>{
     yardLight.attach(shader);
     Object.assign(shader.uniforms,{wetCoat:wetRoad,darkSky:nightLight});
@@ -134,6 +135,7 @@ function vehicleFinish(color,metalness=.26,roughness=.56){
         }
         #include <output_fragment>
       `);
+    if(wear)battleWear.finish(shader,wear);
   };
   return mat;
 }
@@ -279,8 +281,9 @@ const tankProfiles={
 };
 function makeTank(colors){
   const g=new THREE.Group(),chassis=new THREE.Group(),turret=new THREE.Group();
-  const paint=vehicleFinish(colors.hull,.24,.62),dark=vehicleFinish(colors.dark,.32,.57);
-  const steel=vehicleFinish(0x585953,.56,.63);
+  const wear=g.userData.wear=battleWear.create();
+  const paint=vehicleFinish(colors.hull,.24,.62,wear),dark=vehicleFinish(colors.dark,.32,.57,wear);
+  const steel=vehicleFinish(0x585953,.56,.63,wear);
   const rubber=new THREE.MeshStandardMaterial({color:0x1e2124,roughness:.91});
   const isPlayer=colors===PLAYER_COLS;
   const shadow=groundShade(4.7,5.6);
@@ -364,8 +367,10 @@ function makeTank(colors){
   const barrel=cylinder(.088,.122,1.63,steel,0,.03,1.5,Math.PI/2);
   cylinder(.146,.172,.53,dark,0,.03,1.04,Math.PI/2);
   const muzzleTip=cylinder(.166,.157,.3,steel,0,.03,2.22,Math.PI/2);
-  cylinder(.114,.114,.01,rubber,0,.03,2.375,Math.PI/2);
-  if(isPlayer)cylinder(.17,.17,.075,paint,0,.03,2.16,Math.PI/2);
+  const bore=cylinder(.114,.114,.01,rubber,0,.03,2.375,Math.PI/2);
+  const slide=g.userData.slide=[barrel,muzzleTip,bore];
+  if(isPlayer)slide.push(cylinder(.17,.17,.075,paint,0,.03,2.16,Math.PI/2));
+  for(const part of slide)part.userData.restZ=part.position.z;
   if(isPlayer){
     g.userData.livery.stripes=fieldDetails(g,chassis,turret,paint,dark,steel,rubber);
     applyPatrolLivery(g);
@@ -432,8 +437,8 @@ function animateTreads(mesh,velocity,heading,dt){
   const acceleration=(speed-data.previousSpeed)/Math.max(dt,.001);
   const bounce=Math.sin(data.travel*11)*Math.min(1,Math.abs(speed)/5);
   body.position.y=.014*bounce;
-  body.rotation.x=lerp(body.rotation.x,clamp(-acceleration*.002,-.055,.055)+.007*bounce,1-Math.exp(-9*dt));
-  body.rotation.z=lerp(body.rotation.z,clamp(-turn*speed*.002/Math.max(dt,.001),-.06,.06),1-Math.exp(-8*dt));
+  body.rotation.x=data.wear.pitch=lerp(data.wear.pitch,clamp(-acceleration*.002,-.055,.055)+.007*bounce,1-Math.exp(-9*dt));
+  body.rotation.z=data.wear.bank=lerp(data.wear.bank,clamp(-turn*speed*.002/Math.max(dt,.001),-.06,.06),1-Math.exp(-8*dt));
   data.previousSpeed=speed;
 }
 function resetTreads(mesh){
@@ -445,6 +450,7 @@ function resetTreads(mesh){
     }
     delete d.rivalTrim;
   }
+  battleWear.reset(d);
   d.compact=false;
   d.wheelAngle?.fill(0);
   d.travel=d.turnTravel=d.previousSpeed=0;d.prevHeading=undefined;

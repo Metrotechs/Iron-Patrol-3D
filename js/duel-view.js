@@ -171,6 +171,7 @@ const duelView=(()=>{
       if(traces.length>=96)break;
       const {x,z,tx,tz,enemy}=shot;
       traces.push({x,z,tx,tz,enemy,life:.16});
+      battleWear.remoteShot(shot);
       muzzleFlash(x,z,Math.atan2(tx-x,tz-z));
       burst(tx,tz,4,0xffda80,3,.25,'spark',.5);
       playEffect('enemy',{x,z,volume:enemy?.35:.5,cooldown:.07});

@@ -350,6 +350,7 @@ function renderView(view){
   try{
     yardLight.prepare(view);
     fieldLighting.prepare(view);
+    battleWear.prepare(view);
     if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);
     else renderer.render(scene,view);

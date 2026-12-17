@@ -8,6 +8,7 @@ const assert=require('node:assert/strict');
 (async()=>{
   const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio','--enable-unsafe-swiftshader']});
   try{
+    const damaged=process.env.DAMAGED==='1';
     for(const [width,height,quality,touch] of [[1280,720,'high',false],[1920,1080,'high',false],[844,390,'medium',true]]){
       const p=await b.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1});
       const errors=[];
@@ -15,7 +16,7 @@ const assert=require('node:assert/strict');
       p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
       await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
       await p.waitForFunction(()=>window.__api);
-      const report=await p.evaluate(async q=>{
+      const report=await p.evaluate(async ({q,damaged})=>{
         AU.muted=true;
         adaptiveControl.checked=false;
         statsControl.checked=true;
@@ -36,6 +37,17 @@ const assert=require('node:assert/strict');
           const e=spawnEnemy(2,['standard','rival','heavy'][i%3],{x,z:68-z});
           e.hp=e.maxHp=10000;
         }
+        if(damaged){
+          // Keep the same current health and combat workload. Start every
+          // engine smoking and give the close models four plate impacts.
+          for(const u of [...squad.units,...enemies]){
+            u.maxHp=30000;
+            const p=u.pos||u;
+            for(const [x,z] of [[0,1],[1,0],[0,-1],[-1,0]]){
+              battleWear.hit(u,{x:p.x+x,z:p.z+z});
+            }
+          }
+        }
         selectSquad(squad.units);
         centerCommand(0,68,38);
         updateCommandCamera(0,true);
@@ -53,14 +65,16 @@ const assert=require('node:assert/strict');
         }
         ms.sort((a,b)=>a-b);
         const mean=ms.reduce((a,v)=>a+v)/ms.length;
-        return {quality:q,viewport:innerWidth,buffer:canvas.width,touch:touchMode,units:industry.living(),opponents:enemies.length,
+        const smoke=scene.getObjectByName('Engine smoke');
+        return {quality:q,damaged,puffs:smoke.count,viewport:innerWidth,buffer:canvas.width,touch:touchMode,units:industry.living(),opponents:enemies.length,
           mean:+mean.toFixed(2),fps:+(1000/mean).toFixed(1),p95:+ms[170].toFixed(2),max:+ms[179].toFixed(2),
           calls:Math.round(calls/180),peakShots:peak,glError:renderer.getContext().getError()};
-      },quality);
+      },{q:quality,damaged});
       console.log(JSON.stringify(report));
       assert.equal(report.glError,0);
       assert.equal(report.units+report.opponents,48);
       assert.ok(report.peakShots>0);
+      if(damaged)assert.ok(report.puffs>0 && report.puffs<=256);
       assert.deepEqual(errors,[]);
       await p.close();
     }

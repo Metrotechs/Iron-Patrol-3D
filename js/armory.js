@@ -40,6 +40,7 @@ function sideBarrel(x,len,r){
 function addLoadoutVisual(id,unit){
   if(!unit.turretMesh) return;
   const g=ensureExtras(unit);
+  const first=g.children.length;
   if(id==='twin'){ g.add(sideBarrel(-0.34,1.6,0.055)); g.add(sideBarrel(0.34,1.6,0.055)); }
   else if(id==='mg'){
     const box=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.55),ARM_DK);
@@ -77,6 +78,9 @@ function addLoadoutVisual(id,unit){
     const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),
       new THREE.MeshBasicMaterial({color:0xffc23a}));
     beacon.position.set(-0.4,0.82,-0.5); g.add(beacon);
+  }
+  if(['twin','heavy','quad','pierce'].includes(id)){
+    for(const part of g.children.slice(first))part.userData.restZ=part.position.z;
   }
 }
 const MAX_AP=5;

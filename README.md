@@ -307,6 +307,10 @@ Choose **Graphics** and **Conditions** before deploying or while paused. Both se
 - **Storm** brings night rain to every arena. For a close look, pick **Depot 07 → Storm → Trackside** and drive past the warehouses. Watch the warm reflections slide over the pavement and across your vehicle as it passes the lamps.
 - **Rain** adds ripples to puddles, water spray on pavement and darker tracks in mud. Choose **Dust storm** for a hazier view with stronger wind.
 
+**Battle damage.** Try **Depot 07 → Sunset → Trackside** and fire at the loading doors. Shells leave scorch marks and break the narrow windows. Steel throws sparks, concrete sheds chips and blasts kick up dirt, mud or powder depending on the surface. Watch the barrel slide back and the hull rock when you fire.
+
+Dust, mud and snow collect on the tank as you drive. Up close you can see where shells struck the hull and turret. Below 55% health, smoke rises from damaged vehicles and completed base buildings. A full repair clears the armor scars. These effects leave armor strength, aim, cover and movement unchanged. **Reduce camera shake** or your device’s reduced-motion setting keeps smoke still and disables the extra recoil animation and flying fragments.
+
 Grass and pine branches move in the wind. Passing clouds shade the roads and rooftops on Medium and above. Fences and crates splinter on impact without blocking routes. Wrecks burn and give off smoke. Tracks fade faster on pavement than on soft ground, and starting a new run clears the debris and marks.
 
 | Preset | Maximum 16:9 rendering size | Shadows | Effects |
@@ -454,6 +458,8 @@ js/
   graphics.js   graphics presets, lighting, post-processing and saved preferences
   skyline.js          procedural valley skyline, power lines and window lights
   yard-light.js       lamp haze and local lighting on vehicles and wet streets
+  battle-wear.js      armor strikes, surface buildup, recoil and engine smoke
+  impacts.js          material fragments, shell marks and shattered glass
   field-lighting.js   paired headlight beams and light reflected from explosions
   gpu-fx.js           optional WebGPU device, presentation canvas and recovery
   gpu-finish.js       WGSL compute filters and final composite
@@ -497,10 +503,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 25 results](tests/phase25-results.md) cover battle damage, repairs, motion preferences, performance and the offline upgrade.
 
 The [Phase 23 results](tests/phase23-results.md) cover Sunset lighting, vehicle detail, motion preferences and driving benchmarks.
 

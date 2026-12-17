@@ -81,6 +81,7 @@ function bossPulse(e,step){
     fireBullet(mx,mz,h,count>1?13:24,e.dmg,false,
       {role:id==='foundry'?'elite':id,color:accent,size:count>1?2.35:1.85});
   }
+  battleWear.fire(e);
   muzzleFlash(e.x+Math.sin(angle)*2.4*e.scale,e.z+Math.cos(angle)*2.4*e.scale,angle);
   sfxEShoot(e);
 }
