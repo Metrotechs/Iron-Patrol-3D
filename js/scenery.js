@@ -229,6 +229,7 @@ function terrainMaterial(map,meters,alphaTest=0){
       reflectedLight.directSpecular*=.14+.43*wetRoad+.25*snowCover;
     `);
     skyShade(shader);
+    surfaceLight.terrain(shader);
     // Opaque HDR pavement can use spare alpha for the reflection mask.
     // The mirror preview already has its own projected image.
     if(!field)shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`

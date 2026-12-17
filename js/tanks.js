@@ -107,18 +107,7 @@ function vehicleFinish(color,metalness=.26,roughness=.56,wear=null){
         roughnessFactor=max(.24,roughnessFactor-.18*wetCoat);
       `)
       .replace('#include <output_fragment>',`
-        // Approximate the horizon reflection without capturing six more views.
-        vec3 ray=inverseTransformDirection(reflect(-geometry.viewDir,normal),viewMatrix);
-        float sky=smoothstep(-.18,.55,ray.y);
-        float rim=pow(1.-max(0.,dot(normal,geometry.viewDir)),3.);
-        float sheen=(.008+.065*metalness+.08*wetCoat+.44*rim)*(.35+sky);
-        outgoingLight+=mix(vec3(.31,.245,.16),vec3(.66,.82,1.),sky)*sheen*
-          (1.-.64*darkSky)*coat;
-        vec3 world=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
-        float dirt=(1.-smoothstep(.22,.96,world.y+coat*.38-.26))*(1.-wetCoat*.78);
-        outgoingLight=mix(outgoingLight,outgoingLight*vec3(.83,.69,.53)+
-          vec3(.021,.013,.008)*(1.-.84*darkSky),dirt);
-        outgoingLight+=lip*vec3(.32,.292,.226)*(.47+sky)*(1.-.81*darkSky);
+        ${surfaceLight.polish}
         if(yardPower>0.){
           vec3 up=inverseTransformDirection(normal,viewMatrix);
           float light=0.;
@@ -135,6 +124,7 @@ function vehicleFinish(color,metalness=.26,roughness=.56,wear=null){
         }
         #include <output_fragment>
       `);
+    surfaceLight.armor(shader);
     if(wear)battleWear.finish(shader,wear);
   };
   return mat;
@@ -263,7 +253,10 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   partsBatch(turret,paint,top);
   partsBatch(turret,steel,rim,false);
   partsBatch(turret,rubber,rubberSeal,false);
-  partsBatch(turret,new THREE.MeshStandardMaterial({color:0x16242a,emissive:0x375967,roughness:.15}),glass,false);
+  const scopeGlass=new THREE.MeshStandardMaterial({color:0x16242a,emissive:0x102932,roughness:.12});
+  scopeGlass.defines.USE_UV=1;
+  scopeGlass.onBeforeCompile=shader=>surfaceLight.glass(shader,'1.');
+  partsBatch(turret,scopeGlass,glass,false);
   for(const side of [-1,1]){
     const light=headlight.clone();
     light.position.set(side*.62,.834,1.625);
@@ -284,7 +277,9 @@ function makeTank(colors){
   const wear=g.userData.wear=battleWear.create();
   const paint=vehicleFinish(colors.hull,.24,.62,wear),dark=vehicleFinish(colors.dark,.32,.57,wear);
   const steel=vehicleFinish(0x585953,.56,.63,wear);
-  const rubber=new THREE.MeshStandardMaterial({color:0x1e2124,roughness:.91});
+  const rubber=new THREE.MeshStandardMaterial({color:0x2c2c2a,roughness:.91});
+  rubber.defines.USE_UV=1;
+  rubber.onBeforeCompile=shader=>surfaceLight.rubber(shader);
   const isPlayer=colors===PLAYER_COLS;
   const shadow=groundShade(4.7,5.6);
   shadow.material.map=treadShade;shadow.material.opacity=.96;

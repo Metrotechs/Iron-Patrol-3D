@@ -29,14 +29,16 @@ const heat={x:0,z:0,t:0};
 function makePipeline(){
   const target=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType});
   target.depthTexture=new THREE.DepthTexture(1,1);
+  const coverage=optics.samples();
   const bright=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
   const uniforms={
+    ...volumeLight.uniforms,
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     texel:{value:new THREE.Vector2()},haze:{value:new THREE.Vector3()},
-    focus:{value:0},occlusion:{value:0},lightMapFx:{value:bright.texture},
+    traceSteps:{value:12},focus:{value:0},vehicleImage:{value:0},edgeResolve:{value:1},occlusion:{value:0},lightMapFx:{value:bright.texture},
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
-    skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:{value:new THREE.Vector3()},
+    skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:volumeLight.uniforms.beamDir,
     skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0},airDepth:{value:0},drift:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -47,32 +49,18 @@ function makePipeline(){
   function pass(fragmentShader){
     return new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
   }
-  const threshold=pass(`
+  // Shade the horizon at far depth, after solid objects and before
+  // transparent smoke. It now shares coverage, bloom and edge filtering
+  // with the rest of the image, without a second view of the world.
+  const sky=new THREE.Mesh(plane,new THREE.ShaderMaterial({
+    uniforms,depthWrite:false,
+    vertexShader:'varying vec2 v; void main(){ v=uv;gl_Position=vec4(position.xy,1.,1.); }',
+    fragmentShader:`
     varying vec2 v;
-    uniform sampler2D frameMap;
-    uniform vec2 texel;
-    void main(){
-      vec2 d=texel*1.4;
-      vec3 c=texture2D(frameMap,v+d).rgb+texture2D(frameMap,v-d).rgb+
-        texture2D(frameMap,v+vec2(d.x,-d.y)).rgb+texture2D(frameMap,v+vec2(-d.x,d.y)).rgb;
-      gl_FragColor=vec4(max(vec3(0.),c*.25-.85),1.);
-    }`);
-  const finish=pass(`
-    varying vec2 v;
-    uniform sampler2D frameMap,lightMapFx,depthMap;
-    uniform vec2 texel;
-    uniform vec3 haze;
-    uniform float occlusion,focus;
-    uniform mat4 toWorld,toView,clipMap;
-    uniform vec3 viewUp,skyFog,skyKey,skyDir;
+    uniform mat4 toWorld,toView;
+    uniform vec3 skyFog,skyKey,skyDir;
     uniform sampler2D fieldNoise,skyline;
-    uniform float clockSky,dusk,wet,mirrorRoad,airDepth,drift;
-    float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
-    float viewZ(vec2 p){return 40./(400.-texture2D(depthMap,p).r*399.9);}
-    vec3 viewRay(vec2 p){
-      vec3 r=(toView*vec4(p*2.-1.,1.,1.)).xyz;
-      return r/max(.001,-r.z);
-    }
+    uniform float clockSky,dusk,wet,focus;
     // Sample sky in world space, so turning the camera reveals the same
     // horizon and cloud layers. Match the fog at the skyline.
     float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
@@ -131,44 +119,46 @@ function makePipeline(){
       sky=mix(sky,horizon,mask.a*.86);
       return sky+mask.g*dusk*vec3(2.4,1.05,.34);
     }
-    // Trace from visible wet pavement against the depth of the *same*
-    // render. A short refinement keeps reflections attached to moving edges.
-    vec3 wetImage(vec2 p,float z,vec3 base,float mask){
-      vec3 ray=viewRay(p);
-      vec3 origin=ray*z;
-      vec3 dir=normalize(reflect(ray,viewUp));
-      if(dir.z>-.05)return base;
-      float rough=texture2D(fieldNoise,(toWorld*vec4(origin,1.)).xz*.26).g-.5;
-      dir.xy+=rough*vec2(.045,.125);
-      vec4 start=clipMap*vec4(origin,1.);
-      vec4 stepRay=clipMap*vec4(dir,0.);
-      float lo=.03;
-      for(int i=1;i<=16;i++){
-        float hi=float(i)*(.14+.065*float(i));
-        vec4 point=start+hi*stepRay;
-        vec2 at=point.xy/point.w*.5+.5;
-        if(any(lessThan(at,vec2(.002))) || any(greaterThan(at,vec2(.998))))break;
-        float sampleZ=viewZ(at);
-        if(point.w>=sampleZ){
-          for(int j=0;j<4;j++){
-            float mid=(lo+hi)*.5;
-            vec4 hit=start+mid*stepRay;
-            vec2 test=hit.xy/hit.w*.5+.5;
-            if(hit.w<viewZ(test))lo=mid;
-            else{hi=mid;at=test;}
-          }
-          float gap=z-hi*dir.z-viewZ(at);
-          float edge=min(min(at.x,1.-at.x),min(at.y,1.-at.y));
-          float weight=(1.-smoothstep(.25,1.1,gap))*smoothstep(.004,.09,edge)*
-            (1.-smoothstep(9.,19.,hi))*smoothstep(.06,.38,hi);
-          vec3 reflected=texture2D(frameMap,at).rgb;
-          float glossy=pow(1.-abs(dot(dir,viewUp)),2.);
-          return mix(base,min(vec3(2.6),reflected),mask*weight*(.26+.39*glossy));
-        }
-        lo=hi;
-      }
-      return base;
+    void main(){
+      vec3 direction=(toView*vec4(v*2.-1.,1.,1.)).xyz;
+      vec3 light=skyAt(normalize(mat3(toWorld)*direction));
+      gl_FragColor=vec4(focus>0.?mix(skyFog,light,.49):light,1.);
+    }`
+  }));
+  sky.name='Distant sky';
+  sky.visible=false;
+  sky.frustumCulled=false;
+  sky.renderOrder=10000;
+  scene.add(sky);
+  const threshold=pass(volumeLight.mist+`
+    varying vec2 v;
+    uniform sampler2D frameMap;
+    uniform vec2 texel;
+    void main(){
+      vec2 d=texel*1.4;
+      vec3 c=texture2D(frameMap,v+d).rgb+texture2D(frameMap,v-d).rgb+
+        texture2D(frameMap,v+vec2(d.x,-d.y)).rgb+texture2D(frameMap,v+vec2(-d.x,d.y)).rgb;
+      gl_FragColor=vec4(max(vec3(0.),c*.25-.85),sunPath(v));
+    }`);
+  const finish=pass(`
+    varying vec2 v;
+    uniform sampler2D frameMap,lightMapFx,depthMap;
+    uniform vec2 texel;
+    uniform vec3 haze;
+    uniform float occlusion,focus,vehicleImage,edgeResolve;
+    uniform mat4 toWorld,toView,clipMap;
+    uniform vec3 viewUp,skyFog,skyKey,skyDir;
+    uniform sampler2D fieldNoise;
+    uniform float dusk,wet,mirrorRoad,airDepth,drift;
+    float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+    float viewZ(vec2 p){return 40./(400.-textureLod(depthMap,p,0.).r*399.9);}
+    vec3 viewRay(vec2 p){
+      vec3 r=(toView*vec4(p*2.-1.,1.,1.)).xyz;
+      return r/max(.001,-r.z);
     }
+    ${optics.edges}
+    ${optics.mirrors}
+    float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
     void main(){
       vec2 p=v;
       if(haze.z>0.){
@@ -176,23 +166,28 @@ function makePipeline(){
         float r=length(delta);
         p+=delta*.06*sin(r*145.+haze.z*28.)*haze.z*(1.-smoothstep(.03,.19,r));
       }
-      vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
       vec4 scenePixel=texture2D(frameMap,p);
       vec3 c=scenePixel.rgb;
-      // Blend along high-contrast edges, preserving flat surfaces and markings.
-      float n=luma(texture2D(frameMap,p+y).rgb),s=luma(texture2D(frameMap,p-y).rgb);
-      float e=luma(texture2D(frameMap,p+x).rgb),w=luma(texture2D(frameMap,p-x).rgb);
-      vec2 dir=vec2(n-s,w-e);
-      float contrast=length(dir);
-      if(contrast>.06){
-        vec2 d=texel*dir/contrast*.65;
-        c=mix(c,.5*(texture2D(frameMap,p+d).rgb+texture2D(frameMap,p-d).rgb),.65);
-      }
-      vec3 glow=texture2D(lightMapFx,p).rgb*2.;
+      if(edgeResolve>0.)c=resolveEdge(p,c);
+      vec4 bloom=texture2D(lightMapFx,p);
+      vec3 glow=bloom.rgb*2.;
       float ao=0.;
       float z=viewZ(p);
-      if(mirrorRoad>0. && scenePixel.a<.97 && z<38.)
-        c=wetImage(p,z,c,(1.-scenePixel.a)*mirrorRoad);
+      if(vehicleImage>0. || mirrorRoad>0.){
+        vec3 origin=viewRay(p)*z;
+        vec3 dx=dFdx(origin),dy=dFdy(origin);
+        bool road=mirrorRoad>0. && scenePixel.a<.97 && z<38.;
+        bool panel=vehicleImage>0. && scenePixel.a>8. && scenePixel.a<9.2 && z<27.;
+        if(road || panel){
+          // Reject normals reconstructed across a silhouette.
+          vec3 n=road?viewUp:cross(dx,dy);
+          float size=max(.001,z*texel.y/clipMap[1][1]);
+          if(road || (max(abs(dx.z),abs(dy.z))<=size*13. && dot(n,n)>1e-16)){
+            float gloss=road?(1.-scenePixel.a)*mirrorRoad:(scenePixel.a-8.)*vehicleImage;
+            c=reflectedDetail(origin,normalize(n),c,gloss,road);
+          }
+        }
+      }
       // The playable view always stays in focus. On the title screen
       // only far scenery falls outside the focus distance.
       if(focus>0. && z>focus+1.9){
@@ -206,24 +201,19 @@ function makePipeline(){
         c=mix(c,sum/17.,.94);
         c=mix(c,vec3(.16,.205,.24)*(.25+luma(c)),.41*smoothstep(10.,48.,z));
       }
-      if(z>395.){
-        vec3 sky=skyAt(normalize(mat3(toWorld)*viewRay(p)));
-        // Dark exhaust attenuates the sky. Keep the additive part of
-        // foreground rain and sparks over it, even at the horizon.
-        vec3 through=min(vec3(1.),(scenePixel.rgb+.012)/(skyFog+.012));
-        c=mix(c,sky*through+max(scenePixel.rgb-skyFog,vec3(0.)),focus>0.?.49:1.);
-      }else if(airDepth>0. && z>14.){
+      float through=scenePixel.a>=8.?1.:exp2(-2.12*max(.0,scenePixel.a-1.));
+      if(airDepth>0. && z>14. && z<=395.){
         // Low banks of mist sit in the field rather than following the
         // screen. Keep nearby targets and the command view in clear air.
         vec3 delta=mat3(toWorld)*viewRay(p)*z;
         vec3 world=toWorld[3].xyz+delta;
-        float bank=texture2D(fieldNoise,world.xz*.0051+drift*vec2(.0021,-.0007)).b;
+        float bank=textureLod(fieldNoise,world.xz*.0051+drift*vec2(.0021,-.0007),1.5).b;
         float layer=smoothstep(.39,.58,bank)*(1.-smoothstep(.36,7.6,world.y));
         float scatter=smoothstep(14.,70.,z)*airDepth*(.22+.082*wet+.21*layer);
         float key=max(0.,dot(normalize(delta),skyDir));
         vec3 mist=skyFog*vec3(.76,.87,.99)+skyKey*(.21+.32*warmth())*
           key*key*key*key*(1.-dusk);
-        c=mix(c,mist,scatter*(1.-smoothstep(73.,131.,z)));
+        c=mix(c,mist,through*scatter*(1.-smoothstep(73.,131.,z)));
       }
       for(int i=0;i<8;i++){
         float a=float(i)*.785398;
@@ -239,21 +229,11 @@ function makePipeline(){
         }
       }
       c=c*(1.-.083*ao*occlusion)+glow*.053;
-      // Short occlusion march only in the low sun's halo. Sample the
-      // original depth buffer to keep foreground shapes in silhouette.
-      if(warmth()>.01 && z<395.){
-        vec3 viewSun=skyDir*mat3(toWorld);
-        float facing=dot(normalize(viewRay(p)),viewSun);
-        if(facing>.78 && viewSun.z<-.1){
-          vec4 clip=clipMap*vec4(viewSun,0.);
-          vec2 delta=clip.xy/clip.w*.5+.5-p;
-          float shaft=0.;
-          for(int i=1;i<=8;i++){
-            vec2 q=p+delta*(float(i)*.105);
-            shaft+=smoothstep(30.,135.,viewZ(clamp(q,0.,1.)));
-          }
-          c+=skyKey*pow(facing,15.)*warmth()*smoothstep(2.,28.,z)*(.031*shaft+.053);
-        }
+      if(airDepth>0. && z>9. && bloom.a>0.){
+        float facing=max(.0,dot(normalize(mat3(toWorld)*viewRay(p)),skyDir));
+        float scatter=.047+(.27+.225*warmth())*pow(facing,9.);
+        float range=smoothstep(9.,32.,z)*(1.-.64*smoothstep(68.,206.,z));
+        c+=through*skyKey*bloom.a*scatter*range;
       }
       // Filmic highlight rolloff, gently cool shadows and a soft optical edge.
       c=max(vec3(0.),c*1.09-.008);
@@ -310,9 +290,30 @@ function makePipeline(){
       }else capturedGround=null;
       const factor=close && !touchMode?Math.max(1,Math.min(1.6,2560/canvas.width,1440/canvas.height)):1;
       const w=Math.floor(canvas.width*factor),h=Math.floor(canvas.height*factor);
+      // Ultra can use multisampled coverage on desktop. Bound the extra
+      // storage and let the supersampled menu use its existing resolution.
+      const samples=graphics.quality==='ultra' && w*h<=2560*1440 && factor===1?coverage:0;
+      if(target.samples!==samples){
+        target.dispose();
+        target.samples=samples;
+      }
       if(target.width!==w || target.height!==h)this.resize(w,h);
+      uniforms.toWorld.value.copy(view.matrixWorld);
+      uniforms.toView.value.copy(view.projectionMatrixInverse);
+      uniforms.clipMap.value.copy(view.projectionMatrix);
+      uniforms.viewUp.value.set(0,1,0).transformDirection(view.matrixWorldInverse);
+      // Keep tactical views and unexplored ground out of the trace.
+      uniforms.mirrorRoad.value=wetRoad.value && !close && !squad.command &&
+        view.position.y<12?1-THREE.MathUtils.smoothstep(view.position.y,7,12):0;
+      uniforms.vehicleImage.value=!squad.command && Math.abs(view.position.x)<240?
+        1-THREE.MathUtils.smoothstep(view.position.y,10,18):0;
+      uniforms.airDepth.value=airDepth(view);
+      uniforms.drift.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
+      uniforms.focus.value=close?view.position.length():0;
       renderer.setRenderTarget(target);
-      renderer.render(scene,view);
+      sky.visible=true;
+      try{renderer.render(scene,view);}
+      finally{sky.visible=false;}
       renderer.setRenderTarget(bright);
       screen.material=threshold;
       renderer.render(screen,quadCamera);
@@ -322,22 +323,13 @@ function makePipeline(){
         point.applyMatrix4(view.projectionMatrix);
         uniforms.haze.value.set(.5+point.x*.5,.5+point.y*.5,heat.t*2);
       }else uniforms.haze.value.z=0;
-      uniforms.toWorld.value.copy(view.matrixWorld);
-      uniforms.toView.value.copy(view.projectionMatrixInverse);
-      uniforms.clipMap.value.copy(view.projectionMatrix);
-      uniforms.viewUp.value.set(0,1,0).transformDirection(view.matrixWorldInverse);
-      uniforms.skyDir.value.subVectors(sun.position,sun.target.position).normalize();
-      // Keep tactical views and unexplored ground out of the trace.
-      uniforms.mirrorRoad.value=wetRoad.value && !close && !squad.command &&
-        view.position.y<12?1-THREE.MathUtils.smoothstep(view.position.y,7,12):0;
-      uniforms.airDepth.value=airDepth(view);
-      uniforms.drift.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
-      uniforms.focus.value=close?view.position.length():0;
+      uniforms.traceSteps.value=graphics.quality==='ultra'?18:12;
       uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.78;
       screen.material=finish;
       renderer.render(screen,quadCamera);
     },
     dispose(){
+      sky.removeFromParent();sky.material.dispose();
       uniforms.skyline.value.dispose();
       reflection.dispose();target.dispose();bright.dispose();plane.dispose();threshold.dispose();finish.dispose();
     }
@@ -355,6 +347,7 @@ function renderView(view){
     renderer.info.reset();
   }
   frameLighting(view);
+  volumeLight.prepare(view);
   depotVapor.visible=!!depotVapor.parent && !!pipeline && view.position.y<14 &&
     !settings.reducedShake && !reducedMotion.matches;
   puddleImage.value=null;
@@ -375,6 +368,7 @@ function renderView(view){
     meadow.prepare(view);
     outskirts.prepare(view);
     freightLine.prepare(view);
+    surfaceLight.prepare(view);
     yardLight.prepare(view);
     fieldLighting.prepare(view);
     battleWear.prepare(view);

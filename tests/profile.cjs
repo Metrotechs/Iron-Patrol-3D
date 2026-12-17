@@ -6,6 +6,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const live=process.argv.includes('--stress');
 const paced=process.argv.includes('--paced');
+const lighting=process.argv.includes('--lighting');
 const hz=Number(process.env.HZ || 60);
 assert.ok([30,60,120].includes(hz));
 
@@ -21,14 +22,19 @@ assert.ok([30,60,120].includes(hz));
       if(m.type()==='log') console.log(m.text());
     });
     await p.goto(pathToFileURL(path.join(__dirname,'../index.html')).href);
-    const result=await p.evaluate(async({live,hz,paced})=>{
+    const result=await p.evaluate(async({live,hz,paced,lighting})=>{
       const raf=window.requestAnimationFrame;
       // Drain the pending game callback, then drive the real frame function.
       window.requestAnimationFrame=()=>{};
       await new Promise(raf);
+      if(lighting){
+        setCameraMode('trackside');
+        applyGraphics('high','cycle');
+        if(!pipeline)throw Error('The lighting profile requires HDR');
+      }
       const gl=renderer.getContext();
       const driver=gl.getExtension('WEBGL_debug_renderer_info');
-      console.log(JSON.stringify({live,hz,paced,renderer:driver && gl.getParameter(driver.UNMASKED_RENDERER_WEBGL)}));
+      console.log(JSON.stringify({live,hz,paced,camera:cameraRig.mode,weather:graphics.weather,renderer:driver && gl.getParameter(driver.UNMASKED_RENDERER_WEBGL)}));
       const draw=renderView;
       const reset=()=>{
         state.seed=42;
@@ -53,6 +59,12 @@ assert.ok([30,60,120].includes(hz));
       // explosion. Include that persistent resource in the warm baseline.
       blastLight(1,1,9);
       debris(1,1,1);animateDebris(.01);draw(camera);
+      if(lighting){
+        // The first night makes additional light meshes visible. Warm
+        // them before measuring resource counts at the next deployment.
+        updateDayCycle(90);
+        draw(camera);
+      }
       // Three uploads the shared equipment and rolling stock when first
       // visible. Visit both loading docks and the railway before comparing
       // restarts, even if the driving route stays near the middle.
@@ -61,6 +73,7 @@ assert.ok([30,60,120].includes(hz));
         camera.lookAt(x*60,4,z*60);
         draw(camera);
       }
+      if(lighting)updateDayCycle(0);
       if(live || paced)audioInit();
       const baseline=reset();
       const layout=()=>obstacles.map(o=>[o.kind,o.x,o.z,o.hw,o.hd]);
@@ -78,7 +91,15 @@ assert.ok([30,60,120].includes(hz));
         const e=enemies.slice().sort((a,b)=>rank(a)-rank(b))[0];
         if(e){
           const lead=Math.min(.65,rank(e)/34);
-          const v=new THREE.Vector3(e.x+lead*e.vel.x,0,e.z+lead*e.vel.z).project(camera);
+          const v=new THREE.Vector3(e.x+lead*e.vel.x,0,e.z+lead*e.vel.z);
+          if(lighting){
+            // Project a point on the same bearing, in front of the lens
+            // even when the target is behind the low camera. Trackside
+            // aims through the turret plane just like a mouse player.
+            v.sub(pos).clampLength(0,2).add(pos);
+            v.y=1+cameraRig.ground;
+          }
+          v.project(camera);
           mouseNDC.set(v.x,v.y);
         }
         keys.Space=!!e;
@@ -167,12 +188,14 @@ assert.ok([30,60,120].includes(hz));
       document.getElementById('btnRestart').click();
       draw(camera);
       return {elapsed:(end-started)/1000,frames:n,sim,readable,baseline,restart:{...renderer.info.memory},
+        glError:gl.getError(),
         sameMap:initial===JSON.stringify(layout()),counts:counts(),hp:player.hp,wave:state.wave,
         errors:window.__errors,unfinished:rows.filter(r=>r.remaining).map(r=>r.wave)};
-    },{live,hz,paced});
+    },{live,hz,paced,lighting});
     console.log(JSON.stringify(result));
     assert.deepEqual(errors,[]);
     assert.deepEqual(result.errors,[]);
+    assert.equal(result.glError,0);
     assert.deepEqual(result.counts,[0,0,0,0]);
     assert.equal(result.hp,100);
     assert.equal(result.wave,1);

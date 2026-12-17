@@ -323,17 +323,19 @@ Grass and pine branches move in the wind. Passing clouds shade the roads and roo
 |---|---|---|---|
 | Low | 1280 × 720 | Contact shading | Lightest weather and debris |
 | Medium (touch default) | 1920 × 1080 | 1024² | Soft shadows and denser weather |
-| High (desktop default) | 2560 × 1440 | 2048² | HDR lighting, bloom, color grading, ambient occlusion, edge smoothing and heat distortion |
-| Ultra | 3840 × 2160 | 4096² | High effects with stronger ambient occlusion and full particle density |
+| High (desktop default) | 2560 × 1440 | 2048² | HDR lighting, local reflections, sunlit fog, soft ground shadows, bloom, ambient occlusion and edge smoothing |
+| Ultra | 3840 × 2160 | 4096² | High with longer reflection and fog traces, stronger ambient occlusion, full particles and multisampling on supported desktops |
 | WebGPU FX | 2560 × 1440 | 2048² | High plus light diffraction, rain on the lens and adaptive sharpening |
 
 Try **Night** in Depot 07 with **High**, **Ultra** or **WebGPU FX**. Turn the hull beside a warehouse to see the two headlight beams sweep across the road and stop at the wall. Rain brings out the light in the mist. Explosions briefly light up the pavement. **Reduce camera shake** or your device’s reduced motion setting disables the extra explosion flashes.
 
-Every preset shows weathered paint, deeper shadows under the tracks, turning wheel hubs on the player vehicle and illuminated warehouse windows after dark. Depot 07 has numbered loading bays and painted approach markings.
+Try **Depot 07 → Sunset → Trackside** on High. Turn beside a loading bay. The glass catches the sky, a narrow highlight runs along the barrel and the warehouse color moves across the armor. Watch the shadow beneath the treads stay sharp as its far end softens. Turn toward the sun after taking damage to see light filtering through engine smoke.
 
-On devices with HDR support, High, Ultra and WebGPU FX show the valley's mills and power lines shifting against the hills as you drive. The low sun shines through gaps between buildings. Roof steam stays out of overhead views and turns off with **Reduce camera shake** or the system's reduced motion preference.
+Every preset shows the grain of rubber, worn paint and exposed metal. Nearby pavement, earth and permanent cover tint the light that reaches the hull. On High, Ultra and WebGPU FX with HDR, the atmosphere also uses the sun's shadow map. Buildings and vehicles interrupt the light in low fog. The valley skyline moves against the hills as you drive. Roof steam stays out of overhead views and turns off with **Reduce camera shake** or the system’s reduced motion preference.
 
-High, Ultra and WebGPU FX add hazy yard lights, reflections on the paint and a layered skyline. In Rain and Storm, the menu captures a mirror view of the parked vehicle in Depot 07 and Switchyard 12. While driving, Chase and Trackside use the scene depth to reflect moving objects on wet pavement. These reflections fade near the edge of the screen and disappear when the source leaves the frame. They require HDR support and stay off in the tactical view.
+Close HDR views combine reflections of the sky, nearby warehouses and passing freight with details from the current frame. The same depth trace picks up moving objects on wet pavement. Only the parked Rain and Storm previews in Depot 07 and Switchyard 12 use a separate mirror view. During play the game draws the world once. The command camera leaves the close reflections and low fog off to keep unit markers and explored ground clear.
+
+High and above smooth high-contrast edges before drawing the HUD. On desktop, Ultra can also take four or two samples per pixel when the device supports matching HDR color and depth buffers. This extra sampling stays off on touch devices, above 2560 × 1440 pixels and while the menu already renders at a higher resolution.
 
 Every preset uses WebGL to render the world. High, Ultra and WebGPU FX use a half-float render target when WebGL 2 and `EXT_color_buffer_float` are available. Otherwise WebGL renders directly to the antialiased canvas. **Reduce camera shake** also turns off heat distortion. If busy waves slow down, try Medium.
 
@@ -462,6 +464,9 @@ js/
   install.js    offline status and browser install prompt
   performance.js  adaptive resolution and frame statistics
   graphics.js   graphics presets, lighting, post-processing and saved preferences
+  surface-light.js    reflected scenery, material finishes, indirect light and soft shadows
+  volume-light.js     sunlight through fog, engine exhaust, steam and smoke
+  optics.js           edge filtering, sample support and shared reflection trace
   skyline.js          procedural valley skyline, power lines and window lights
   yard-light.js       lamp haze and local lighting on vehicles and wet streets
   battle-wear.js      armor strikes, surface buildup, recoil and engine smoke
@@ -514,10 +519,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 27 results](tests/phase27-results.md) cover material and reflection checks, sunlit fog, shadow softness, edge filtering, frame times and the offline upgrade.
 
 The [Phase 26 results](tests/phase26-results.md) cover terrain alignment, animated scenery, touch controls, multiplayer, frame times and the offline upgrade.
 
@@ -576,6 +583,8 @@ Run these separately with the same Playwright installation. The profiler uses a 
 | `node tests/profile.cjs` | Isolated waves 1, 5, 10, 15, 20, 25 and 30. Advances simulation at 60 steps per game second and samples actual rendering in short bursts. |
 | `node tests/profile.cjs --paced` | Plays waves 1 and 30 in real time, pacing frames with browser animation callbacks. Set `HZ` to 30, 60 or 120. |
 | `node tests/profile.cjs --stress` | Runs continuous play for 20 wall-clock minutes at the browser's native rate, then forces a loss, redeploys and checks warmed renderer counts. |
+
+Add `--lighting` to any long-run command to drive in Trackside with High graphics and the day cycle. This option requires HDR support and warms the yard lights before recording the starting resource counts.
 
 The profiler prints one JSON line per wave. `last` is seconds with a single opponent left and none queued, including combat. `peak` lists independent maxima for enemies, projectiles, repair kits and particles. `cpu` gives mean and 95th percentile milliseconds for updates without rendering, `frame` gives the same statistics for intervals between rendered frames. The real-time modes draw every frame. Renderer counts track loaded geometries and textures, not memory in bytes.
 

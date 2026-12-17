@@ -97,9 +97,10 @@ const snowfall=makeSnow();
 function roofVapor(){
   const material=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{noiseField:{value:terrainNoise},weatherClock,nightLight,wetRoad},
+    uniforms:{...volumeLight.uniforms,noiseField:{value:terrainNoise},weatherClock,nightLight,wetRoad},
     vertexShader:`
       varying vec2 v;
+      varying vec3 vaporPos;
       varying float seed;
       void main(){
         vec3 base=instanceMatrix[3].xyz;
@@ -108,9 +109,10 @@ function roofVapor(){
         base+=vec3(-uv.y*uv.y*3.1,uv.y*5.,uv.y*.77);
         vec4 p=modelViewMatrix*vec4(base,1.);
         p.x+=position.x*(1.3+uv.y*4.8);
+        vaporPos=cameraPosition+(vec4(p.xyz,0.)*viewMatrix).xyz;
         gl_Position=projectionMatrix*p;
       }`,
-    fragmentShader:`
+    fragmentShader:volumeLight.vapor+`
       uniform sampler2D noiseField;
       uniform float weatherClock,nightLight,wetRoad;
       varying vec2 v;
@@ -123,7 +125,12 @@ function roofVapor(){
         float edge=abs(v.x-.5+roll*1.5*v.y)+billow*.56;
         float fade=smoothstep(0.,.06,v.y)*(1.-smoothstep(.18,.98,v.y));
         float density=(1.-smoothstep(.03,.42,edge))*fade*clamp(.33+roll*2.+billow,.0,.6);
-        gl_FragColor=vec4(mix(vec3(.89,.82,.69),vec3(.17,.235,.32),nightLight),density);
+        vec3 steam=mix(vec3(.74,.71,.66),vec3(.17,.235,.32),nightLight);
+        if(beamPower>0.){
+          float exposed=.5+(v.x-.5)*(mat3(viewMatrix)*beamDir).x;
+          steam+=backlight(density,exposed)*2.1;
+        }
+        gl_FragColor=vec4(steam,density);
       }`
   });
   const parts=[];

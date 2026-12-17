@@ -357,6 +357,11 @@ function buildDepot(){
       totalEmissiveRadiance+=lamps*vec3(1.,.59,.21)*
         (row*lit*diffuseColor.g*6.+spill*spill*diffuseColor.g*4.);
     `);
+    // Clerestory windows and five small panes on each roll-up door.
+    surfaceLight.glass(shader,`max(row,step(abs(offset),77.)*step(abs(mod(offset+16.,32.)-16.),12.)*
+      step(124.,st.y)*step(st.y,135.))`,`
+      st.y<60.?vec2((pane-2.)/20.,(39.-st.y)/15.):
+               vec2((mod(offset+16.,32.)-4.)/24.,(135.-st.y)/11.)`);
   };
   worldGroup.add(depotVapor);
   const fan=new THREE.MeshLambertMaterial({map:fanMap});
@@ -728,6 +733,7 @@ function buildWorld(){
   buildBarrels(range);
   if(ARENA>CLASSIC_RADIUS)buildOuterSectors();
   landscape.build();
+  surfaceLight.bake();
   industrialDetail();
   rebuildProps();
 }

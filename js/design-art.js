@@ -13,7 +13,8 @@ const designArt=(()=>{
     const rim=new THREE.DirectionalLight(0x9cdcff,2.25);
     key.position.set(-3,6,4);
     rim.position.set(1,2,-4);
-    stage.add(key,rim,new THREE.HemisphereLight(0xe1efff,0xc3b8a1,.97));
+    const fill=new THREE.HemisphereLight(0xe1efff,0xc3b8a1,.97);
+    stage.add(key,rim,fill);
     model=makeTank(PLAYER_COLS);
     model.turret.rotation.y=-.23;
     stage.add(model.group);
@@ -22,6 +23,7 @@ const designArt=(()=>{
     model.group.userData.chassis.add(body);
     model.turret.add(top);
     target=new THREE.WebGLRenderTarget(width,height,{encoding:THREE.sRGBEncoding});
+    target.texture.userData.studio=surfaceLight.studio(key,fill);
     pixels=new Uint8Array(width*height*4);
   }
   function show(canvas,id){
@@ -38,13 +40,17 @@ const designArt=(()=>{
     }
     fitVehicleTrim(body,top,id);
     const color=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
-    const previous=renderer.getRenderTarget();
+    const previous=renderer.getRenderTarget(),lamp=headlightGlow.opacity;
     try{
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000,0);
+      // The lamp sprites share a material with the live patrol. Use
+      // their daytime halo in the studio, even during a night mission.
+      headlightGlow.opacity=.09;
       renderer.render(stage,view);
       renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
     }finally{
+      headlightGlow.opacity=lamp;
       renderer.setRenderTarget(previous);
       renderer.setClearColor(color,alpha);
     }

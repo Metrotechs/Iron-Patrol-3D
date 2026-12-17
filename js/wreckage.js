@@ -64,6 +64,7 @@ const wreckage=(()=>{
   const coals=billboards(12,glowTex,1,THREE.AdditiveBlending);
   const flames=billboards(3,flameMap,2);
   const smoke=billboards(8,vaporMap,3);
+  Object.assign(smoke.material,volumeLight.smokeBlend);
   // Each puff fades independently without allocating a material per puff.
   const fade=new THREE.InstancedBufferAttribute(new Float32Array(smoke.instanceMatrix.count),1);
   smoke.geometry.setAttribute('puffFade',fade.setUsage(THREE.DynamicDrawUsage));
@@ -72,6 +73,7 @@ const wreckage=(()=>{
       .replace('#include <begin_vertex>','#include <begin_vertex>\nopacityScale=puffFade;');
     shader.fragmentShader='varying float opacityScale;\n'+shader.fragmentShader
       .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=opacityScale;');
+    volumeLight.smoke(shader);
   };
   const batches=[scrap,coals,flames,smoke];
   return {slots,parts,scrap,coals,flames,smoke,batches,fade,random:seededVisuals(4197)};

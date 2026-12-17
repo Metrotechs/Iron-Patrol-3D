@@ -51,6 +51,7 @@ scene.add(sun,sun.target);
 
 // The menu and chase cameras need different light coverage. Keep a tight
 // shadow frustum around the preview and track the visible court during play.
+const sunSpread={value:0};
 function frameLighting(view){
   const close=view===preview;
   const radius=close?9:Math.min(75,Math.max(36,camera.aspect*24));
@@ -63,8 +64,18 @@ function frameLighting(view){
   sun.shadow.bias=close?-.000022:-.00018;
   const angle=graphics.weather==='cycle'?cycleAngle:conditions[graphics.weather].angle;
   const step=2*radius/Math.max(1,sun.shadow.mapSize.x);
-  const x=close?0:Math.round(camTarget.x/step)*step;
-  const z=close?0:Math.round(camTarget.z/step)*step;
+  // Snap in the light's image plane. Rounding world X and Z separately
+  // let an oblique sun crawl by a fraction of a texel during a slow pan.
+  const [ax,ay,az]=angle;
+  const reach=Math.hypot(ax,az);
+  const hx=reach?ax/reach:1,hz=reach?az/reach:0;
+  const tilt=ay/Math.hypot(reach,ay)||1;
+  const side=step*Math.round((camTarget.x*hz-camTarget.z*hx)/step);
+  const along=step*Math.round((camTarget.x*hx+camTarget.z*hz)*tilt/step)/tilt;
+  const x=close?0:side*hz+along*hx;
+  const z=close?0:along*hz-side*hx;
+  const softness=.017+.016*wetRoad.value+.012*snowCover.value;
+  sunSpread.value=pipeline?(sc.far-sc.near)*softness/step:0;
   sun.target.position.set(x,0,z);
   sun.position.set(...angle).add(sun.target.position);
 }

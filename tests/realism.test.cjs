@@ -65,9 +65,10 @@ test('the skyline changes real sky pixels in one arena draw and releases its tex
     const blank=new THREE.DataTexture(new Uint8Array(4),1,1);
     blank.needsUpdate=true;
     renderer.render=(s,c)=>{
-      if(s===scene)draws++;
-      const layer=s.material?.uniforms?.skyline;
-      if(!layer || renderer.getRenderTarget())return render(s,c);
+      if(s!==scene)return render(s,c);
+      draws++;
+      // The sky now renders inside the scene, before transparent exhaust.
+      const layer=s.getObjectByName('Distant sky').material.uniforms.skyline;
       sky=layer.value;
       if(draws===2)layer.value=blank;
       render(s,c);
@@ -85,13 +86,14 @@ test('the skyline changes real sky pixels in one arena draw and releases its tex
       if(Math.abs(a[i]-b[i])<4)continue;
       if(i<a.length/2)bottom++;else top++;
     }
+    renderer.render=render;
     sky.addEventListener('dispose',()=>disposed++);
     applyGraphics('medium','sunset');
     blank.dispose();
-    return {draws,top,bottom,disposed,error:gl.getError()};
+    return {draws,top,bottom,disposed,removed:!scene.getObjectByName('Distant sky'),error:gl.getError()};
   });
   if(!result)return t.skip('No floating-point WebGL target');
-  assert.ok(result.top>1500,JSON.stringify(result));
+  assert.ok(result.top>1500 && result.removed,JSON.stringify(result));
   assert.deepEqual([result.draws,result.bottom,result.disposed,result.error],[2,0,1,0]);
 });
 

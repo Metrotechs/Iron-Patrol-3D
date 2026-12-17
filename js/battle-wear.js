@@ -163,8 +163,9 @@ const battleWear=(()=>{
   // Rebuild from visible actors, never leave an exhaust trail behind a
   // hidden contact. A single batch covers the entire Frontline roster.
   const smoke=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({
-    map:vaporMap,transparent:true,opacity:.78,depthWrite:false
+    ...volumeLight.smokeBlend,map:vaporMap,transparent:true,opacity:.78,depthWrite:false
   }),256);
+  smoke.material.onBeforeCompile=shader=>volumeLight.smoke(shader);
   smoke.name='Engine smoke';smoke.frustumCulled=false;smoke.renderOrder=3;
   smoke.count=0;smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   smoke.setColorAt(0,new THREE.Color());

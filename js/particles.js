@@ -9,9 +9,15 @@ function recycleSprite(s){
   s.visible=false;
   idleSprites.push(s);
 }
-function getSprite(){
-  if(idleSprites.length)return idleSprites.pop();
-  const mat=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,fog:false});
+function getSprite(smoke=false){
+  if(idleSprites.length){
+    const s=idleSprites.pop();
+    s.material.userData.vapor.value=smoke?1:0;
+    return s;
+  }
+  const mat=new THREE.SpriteMaterial({...volumeLight.smokeBlend,map:glowTex,transparent:true,depthWrite:false,fog:false});
+  mat.userData.vapor={value:smoke?1:0};
+  mat.onBeforeCompile=shader=>volumeLight.smoke(shader,mat.userData.vapor);
   const s=new THREE.Sprite(mat);
   scene.add(s);
   spritePool.push(s);
@@ -25,10 +31,11 @@ function burst(x,z,n,color,speed,life,style,size){
     n=Math.min(n,budget-particles.length);
   }
   for(let i=0;i<n;i++){
-    const s=getSprite();
+    const s=getSprite(style==='smoke');
     s.visible=true;
     s.material.map=style==='smoke'?vaporMap:glowTex;
-    s.material.blending = (style==='fire'||style==='spark')?THREE.AdditiveBlending:THREE.NormalBlending;
+    s.material.blending=style==='smoke'?THREE.CustomBlending:
+      (style==='fire'||style==='spark')?THREE.AdditiveBlending:THREE.NormalBlending;
     s.material.color.setHex(color);
     if(style==='fire'||style==='spark')s.material.color.multiplyScalar(3.5);
     s.material.opacity=1;

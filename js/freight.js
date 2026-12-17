@@ -140,6 +140,7 @@ const freightLine=(()=>{
   const plume=new THREE.InstancedMesh(new THREE.PlaneGeometry(),
     new THREE.MeshBasicMaterial({color:0x38363b,map:vaporMap,transparent:true,
       opacity:.39,depthWrite:false}),16);
+  plume.material.onBeforeCompile=shader=>volumeLight.smoke(shader);
   plume.name='Diesel exhaust';plume.frustumCulled=false;
   plume.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   railway.add(plume);
@@ -181,5 +182,5 @@ const freightLine=(()=>{
     if(bridge.count)bridge.instanceMatrix.needsUpdate=true;
     if(plume.count)plume.instanceMatrix.needsUpdate=true;
   }
-  return {prepare};
+  return {prepare,east:trains[0],west:trains[1]};
 })();
