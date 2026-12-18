@@ -14,8 +14,9 @@ const baseArt=(()=>{
       amber=lamp(faction?.palette.amber??0xff9325),red=lamp(0xff3525);
     const root=new THREE.Group(),body=new THREE.Group();
     root.name=kind;body.name='Hull';root.add(body);
-    const paint=enamel(0xffffff,.19,.7);
-    if(kind!=='ore' && kind!=='builder'){
+    const airborne=kind.startsWith('air-');
+    const paint=airborne?vehicleFinish(0xffffff,.31,.55):enamel(0xffffff,.19,.7);
+    if(!airborne && kind!=='ore' && kind!=='builder'){
       paint.onBeforeCompile=shader=>{
         skyShade(shader,true);
         // These batches contain upright walls as well as horizontal roofs.
@@ -38,13 +39,13 @@ const baseArt=(()=>{
     // Convert to flat triangles once per design. Only the completed batches
     // are sent to WebGL. The small pieces need no runtime scene nodes.
     function add(geo,c,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
-      const lit=!!c.isColor;
+      const channel=c==='canopy'?2:c.isColor?1:0;
       if(!parts.has(parent))parts.set(parent,[null,null]);
-      const dst=parts.get(parent)[+lit]??={p:[],uv:[],rgb:[],ends:[]};
+      const dst=parts.get(parent)[channel]??={p:[],uv:[],rgb:[],ends:[]};
       const {position,uv}=geo.attributes,idx=geo.index;
       pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);
       pose.updateMatrix();
-      tint.set(c);
+      tint.set(channel===2?0xffffff:c);
       const n=idx?idx.count:position.count;
       for(let i=0;i<n;i++){
         const j=idx?idx.getX(i):i;
@@ -479,8 +480,7 @@ const baseArt=(()=>{
       parent.add(tip);
     }
 
-    const airborne=kind.startsWith('air-');
-    if(airborne)airArt.build(kind.slice(4),{box,shell,drum,hoop,moving});
+    if(airborne)airArt.build(kind.slice(4),{box,shell,drum,hoop,moving,add});
     const size={helipad:6,hangar:6,radar:4,sam:4,wall:2,extractor:4,sentry:4,plant:6,repair:6,factory:6,lab:6,hq:8}[kind];
     if(size){
       const r=size/2-.09;
@@ -501,6 +501,7 @@ const baseArt=(()=>{
       }
     }
     if(!parts.size)throw new Error('Unknown base model '+kind);
+    let canopy;
     for(const [group,batches] of parts){
       batches.forEach((batch,i)=>{
         if(!batch)return;
@@ -510,7 +511,13 @@ const baseArt=(()=>{
         geo.setAttribute('color',new THREE.Float32BufferAttribute(batch.rgb,3));
         geo.computeVertexNormals();
         geo.userData.panelEnds=batch.ends;
-        const mesh=new THREE.Mesh(geo,i?light:paint);
+        if(i===2 && !canopy){
+          canopy=new THREE.MeshStandardMaterial({color:0x0b2436,roughness:.13,emissive:0x082333});
+          canopy.defines.USE_UV=1;
+          canopy.onBeforeCompile=shader=>surfaceLight.glass(shader,'1.');
+        }
+        const mesh=new THREE.Mesh(geo,i===2?canopy:i?light:paint);
+        if(i===2)mesh.name='Canopy';
         mesh.castShadow=mesh.receiveShadow=!i;
         group.add(mesh);
       });

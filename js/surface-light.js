@@ -66,13 +66,15 @@ const surfaceLight=(()=>{
     phase.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
     // The close camera can show off-screen walls and the passing train
     // in paint. Far and command cameras keep the cheaper sky response.
-    const close=!squad.command && view.position.y<18 && Math.abs(view.position.x)<240;
+    const flight=view===camera && airUI.following;
+    const close=(!squad.command || flight) && view.position.y<18 && Math.abs(view.position.x)<240;
     level.value=graphics.quality==='low'?0:!close || !pipeline?1:graphics.quality==='ultra'?3:2;
     if(level.value<2)return;
     const {east,west}=freightLine;
     rail.set(east.position.x,west.position.x,battlefields.active()?10000:ARENA+10);
     nearest.length=0;
-    const x=view===preview?0:camTarget.x,z=view===preview?0:camTarget.z;
+    const focus=flight || camTarget;
+    const x=view===preview?0:focus.x,z=view===preview?0:focus.z;
     for(const wall of walls){
       const {o}=wall;
       const dx=Math.max(0,Math.abs(x-o.x)-o.hw),dz=Math.max(0,Math.abs(z-o.z)-o.hd);

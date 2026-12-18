@@ -326,7 +326,7 @@ function makePipeline(){
   };
 }
 function airDepth(view){
-  if(view===preview || squad.command || Math.abs(view.position.x)>400)return 0;
+  if(view===preview || (squad.command && !airUI.following) || Math.abs(view.position.x)>400)return 0;
   return 1-THREE.MathUtils.smoothstep(view.position.y,7,20);
 }
 function renderView(view){

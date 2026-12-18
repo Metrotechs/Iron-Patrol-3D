@@ -146,6 +146,7 @@ const landscape=(()=>{
     const mesh=u.mesh;
     if(!mesh?.visible || !mesh.userData.wear)return;
     seat(mesh,mesh.rotation.y,mesh.scale.x*1.08,mesh.scale.x*1.14);
+    conformWheels(mesh);
     mesh.userData.wear.base.value=mesh.position.y;
     tilted.push(mesh);
     const guides=mesh.userData.guides;

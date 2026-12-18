@@ -2,9 +2,9 @@
 // The base kit batches solid panels and lights separately, sharing each design
 // between aircraft. Only the rotors, contact shade and beam move independently.
 const airArt=(()=>{
-  function build(id,{box,shell,drum,hoop,moving}){
+  function build(id,{box,shell,drum,hoop,moving,add}){
     const red=id.startsWith('red-'),kind=red?id.slice(4):id;
-    const dark=0x15212c,metal=0x556575,glass=0x195271,white=0xedeacf;
+    const dark=0x15212c,metal=0x556575,white=0xedeacf;
     const stripe=red?0xff5c35:0xc6f74b,body=red?0x993b32:
       ({titan:0x536579,viper:0x527353,condor:0xcf8732,falcon:0x34858b}[kind]||0x88989a);
     const light=new THREE.Color(red?0xff3925:0x62fff5),sides=[-1,1];
@@ -34,52 +34,181 @@ const airArt=(()=>{
       }
       return;
     }
-    const cargo=kind==='condor',heavy=kind==='titan',w=cargo?2.19:heavy?1.93:1.47;
-    shell(dark,0,-.64,0,w,.43,3.68,.44,.06);
-    shell(body,0,-.28,cargo?-.48:0,w+.15,1.08,cargo?4.55:3.52,.41,.21);
-    shell(glass,0,.01,1.26,w-.14,.81,1.78,.35,.29);
-    box(metal,0,.39,1.96,.073,1.04,.09,-.41);
-    box(light,0,-.19,1.88,.32,.13,.18);
-    box(body,0,.32,-2.68,.49,.48,3.16,.18);
-    box(stripe,0,1,-4.06,.17,1.57,.76,-.32);
-    box(dark,0,.69,-3.53,2.02,.11,.57);
+    const cargo=kind==='condor',heavy=kind==='titan',armed=heavy||kind==='viper';
+    const w=cargo?1.1:heavy?.98:kind==='falcon'?.72:.82;
+    const steel=0xa7b2ae,rim=0x343f49,port=0x0a1017;
+    // Three offset rings taper the keel, cabin and instrument coaming.
+    const length=cargo?2.02:1.59,offset=cargo?-.58:-.15;
+    add(plateGeometry([[-.71,w*.61,length*.8,.28,offset],[-.29,w,length,.47,offset],
+      [.38,w*.99,length,.43,offset],[.82,w*.72,length-.25,.3,offset-.08]]),body,0,0,0);
+    add(plateGeometry([[-.57,.37,.68,.25,1.21],[-.15,w*.88,.95,.35,1.39],
+      [.08,w*.93,.96,.34,1.41]]),rim,0,0,0);
+    // Splayed windshield, gasket and centre post follow the same rake.
+    add(plateGeometry([[.07,w*.96,1.08,.36,1.28],[.83,w*.74,.78,.26,.96]]),'canopy',0,0,0);
+    box(body,0,.852,1.07,w*1.25,.064,1.17);
+    box(rim,0,.456,2.056,.056,1.034,.058,-.684);
+    // Frame the canopy where the windscreen turns into the side panes.
     for(const s of sides){
-      box(metal,s*.58,-.73,0,.13,.54,1.51,0,0,s*.25);
-      box(dark,s*.67,-1,0,.19,.15,2.86);
-      drum(metal,s*.48,.78,-.51,.31,1.77,.31,9,Math.PI/2);
-      drum(dark,s*.48,.78,-1.42,.24,.12,.24,8,Math.PI/2);
-      box(stripe,s*w*.5,.11,-.4,.11,.22,cargo?2.77:1.42);
+      box(rim,s*(w*.85-.31),.453,2.055,.045,.998,.057,-.684,0,s*(.22*w-.1));
+      box(rim,s*w*.85,.448,1.74,.064,.952,.056,-.577,0,s*w*.236);
+    }
+    box(stripe,0,.114,2.355,.22,.064,.054);
+    drum(dark,0,-.43,1.86,.245,.32,.22,10);
+    drum(light,0,-.475,2.076,.115,.064,.09,10,Math.PI/2);
+    if(armed){
+      drum(metal,0,-.672,2.151,.069,.91,.055,8,Math.PI/2);
+      drum(port,0,-.672,2.594,.085,.16,.083,8,Math.PI/2);
+    }
+    drum(body,0,.313,-2.917,.142,3.17,.409,8,Math.PI/2+.19);
+    box(body,0,1.019,-4.31,.164,1.65,.64,-.26);
+    box(stripe,0,1.618,-4.477,.172,.183,.66,-.26);
+    box(white,0,1.424,-4.421,.173,.068,.659,-.26);
+    box(light,0,1.853,-4.51,.114,.08,.18);
+    box(body,0,.584,-3.696,2.17,.11,.5);
+    const span=heavy?2.47:kind==='falcon'?1.47:2.01;
+    for(const s of sides){
+      // Rail skids, raked struts, stub wings and engine pods.
+      for(const end of sides){
+        box(metal,s*w*.82,-.683,end*.91,.107,.76,.124,0,0,s*.44);
+        box(rim,s*w*.94,-1.015,end*.91,.18,.087,.216);
+      }
+      drum(dark,s*w*.94,-1.023,-.12,.073,2.95,.073,8,Math.PI/2);
+      drum(steel,s*w*.94,-.946,1.47,.069,.34,.063,8,1.08);
+      drum(metal,s*.467,.795,-.61,.346,1.89,.291,12,Math.PI/2);
+      drum(body,s*.467,.8,-.625,.367,1.47,.33,12,Math.PI/2);
+      drum(rim,s*.467,.795,-1.57,.315,.34,.351,12,Math.PI/2);
+      drum(steel,s*.467,.795,-1.728,.308,.088,.305,12,Math.PI/2);
+      drum(port,s*.467,.795,-1.778,.253,.028,.253,12,Math.PI/2);
+      drum(0x774530,s*.467,.795,-1.797,.146,.024,.146,10,Math.PI/2);
+      drum(port,s*.467,.795,-1.813,.111,.017,.111,10,Math.PI/2);
+      drum(dark,s*.467,.795,.348,.231,.055,.244,12,Math.PI/2);
+      box(stripe,s*w,.016,-.06,.045,.133,2.21);
+      box(stripe,s*1.009,.59,-3.698,.165,.132,.509);
+      box(s<0?new THREE.Color(0xff4123):light,s*1.092,.595,-3.692,.08,.107,.212);
       if(cargo){
-        for(let j=0;j<3;j++)box(glass,s*1.07,.42,.4-j*.72,.1,.42,.5);
+        box(rim,s*w,.238,-.849,.044,.96,2.2);
+        box(body,s*(w+.03),.17,-.856,.034,.754,2.12);
+        for(let j=0;j<3;j++)box('canopy',s*(w+.05),.359,-.18-j*.68,.046,.317,.514);
+        box(stripe,s*(w+.067),-.035,-.86,.033,.09,2.14);
+        box(stripe,s*.517,.048,-2.579,.267,.105,.084);
       }else{
-        box(body,s*1.23,0,0,heavy?2.39:1.46,.18,.77,0,-s*.21);
-        box(light,s*(heavy?2.4:1.94),0,-.13,.15,.15,.35);
-        if(kind!=='falcon')for(let j=0;j<(heavy?2:1);j++){
-          const x=s*(1.26+j*.64);
-          drum(metal,x,-.32,.15,.32,1.84,.32,8,Math.PI/2);
-          drum(stripe,x,-.32,1.09,.24,.09,.24,8,Math.PI/2);
+        box(body,s*(span+.46)*.5,-.024,-.211,span-.38,.119,.814,0,s*.178,s*.063);
+        box(stripe,s*(span-.127),.022,-.33,.226,.13,.773,0,s*.178);
+        box(light,s*span,.022,-.286,.116,.13,.27);
+        if(armed)for(let j=0;j<(heavy?2:1);j++){
+          const x=s*(1.329+j*.701);
+          drum(metal,x,-.363,.012,.315,1.87,.32,12,Math.PI/2);
+          drum(stripe,x,-.363,.748,.327,.125,.327,12,Math.PI/2);
+          drum(dark,x,-.363,.949,.279,.032,.279,12,Math.PI/2);
+          drum(dark,x,-.363,-.93,.271,.055,.262,12,Math.PI/2);
+          drum(rim,x,-.363,-.969,.174,.043,.171,12,Math.PI/2);
         }
       }
     }
-    drum(dark,0,1.17,0,.15,.75);
-    moving('Rotor',0,1.49,0);
-    drum(metal,0,0,0,.34,.23);
-    const r=cargo?3.8:3.26;
+    drum(rim,0,1.004,0,.385,.426,.201);
+    drum(steel,0,1.305,0,.114,.376);
+    moving('Flight fittings');
+    for(let i=0;i<3;i++)drum(i===1?stripe:rim,0,.366+i*.038,-3.19-i*.195,
+      .271-i*.017,.079,.274-i*.017,9,Math.PI/2+.19);
+    for(const s of sides){
+      box(dark,s*w*.907,.306,.622,.054,.591,.089,0,0,s*.24);
+      // Reinforced panel joints and fasteners on both engine cowls.
+      for(let j=0;j<2;j++){
+        const z=-.24-j*.849;
+        drum(rim,s*.467,.8,z,.382+j*.014,.053,.379+j*.014,12,Math.PI/2);
+        for(let i=0;i<3;i++)box(steel,s*(w+.008),-.103,z+i*.13,.03,.044,.047);
+      }
+      for(let j=0;j<6;j++){
+        const a=j*TAU/6;
+        box(metal,s*.467+.211*Math.cos(a),.795+.211*Math.sin(a),-1.809,.045,.032,.044,0,0,a);
+      }
+      box(steel,s*w,.157,-.065,.037,.046,.241);
+      box(dark,s*w,.389,-.229,.023,.045,.51);
+      for(let i=0;i<5;i++){
+        box(port,s*.465,1.128,-.279-i*.149,.358,.038,.065);
+        box(steel,s*.465,.674+i*.065,.383,.333,.024,.026);
+      }
+      if(armed)for(let j=0;j<(heavy?2:1);j++)for(let k=0;k<7;k++){
+        const x=s*(1.329+j*.701)+(k?.177*Math.sin(k*TAU/6):0);
+        const y=-.363+(k?.177*Math.cos(k*TAU/6):0);
+        drum(steel,x,y,.967,.073,.029,.073,7,Math.PI/2);
+        drum(port,x,y,.986,.055,.023,.055,7,Math.PI/2);
+      }
+      if(!cargo){
+        for(let i=0;i<6;i++)box(dark,s*w*.988,.256,-.611-i*.081,.062,.201,.043,-.21);
+      }else{
+        box(dark,s*.426,.082,-2.604,.787,.067,.049);
+        for(let j=0;j<4;j++)box(steel,s*.426,.018-j*.086,-2.624,.714,.029,.023);
+      }
+    }
+    const rotor=moving('Rotor',0,1.511,0);
+    drum(metal,0,0,0,.31,.184,.22);
+    drum(steel,0,.123,0,.129,.091);
+    const r=cargo?3.93:heavy?3.73:3.46;
     for(let i=0;i<4;i++){
       const a=i*Math.PI/2;
-      box(dark,Math.sin(a)*r/2,0,Math.cos(a)*r/2,.26,.055,r,0,a);
-      box(stripe,Math.sin(a)*r,0,Math.cos(a)*r,.27,.06,.27,0,a);
+      const blade=(c,d,w,len)=>box(c,Math.sin(a)*d,0,Math.cos(a)*d,w,.043,len,0,a);
+      blade(steel,.301,.117,.432);
+      blade(dark,(r+.4)/2,.189,r-.4);
+      blade(stripe,r-.082,.204,.175);
     }
-    moving('Tail',.2,1,-4.06);
-    box(white,0,0,0,.08,1.7,.13);
-    box(dark,0,0,0,.08,.13,1.7);
+    blur(rotor,r);
+    moving('Tail',.2,1.004,-4.277);
+    drum(steel,0,0,0,.113,.341,.113,8,0,Math.PI/2);
+    box(white,0,0,0,.076,1.54,.104);
+    box(dark,0,0,0,.074,.104,1.54);
+  }
+  // One shared exposure mask. Blade trails rotate with the hub, and the
+  // coloured tips travel on a separate arc within the same transparent draw.
+  let rotorMap;
+  function blur(rotor,r){
+    rotorMap??=canvasTexture(256,(g,s)=>{
+      const c=s/2;
+      g.translate(c,c);
+      for(let i=0;i<4;i++){
+        g.rotate(Math.PI/2);
+        for(let k=0;k<36;k++){
+          const a=k*.022;
+          g.globalAlpha=.32*(1-k/36)**1.6;
+          g.strokeStyle='#121b22';g.lineWidth=c*.765;
+          g.beginPath();g.arc(0,0,c*.567,a,a+.024);g.stroke();
+          g.strokeStyle='#f8e8b2';g.lineWidth=c*.049;
+          g.beginPath();g.arc(0,0,c*.969,a,a+.024);g.stroke();
+        }
+      }
+    });
+    const disc=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({
+      transparent:true,depthWrite:false,side:THREE.DoubleSide,map:rotorMap
+    }));
+    disc.rotation.x=-Math.PI/2;
+    disc.name='Rotor sweep';
+    rotor.add(disc);
+  }
+  let footprint;
+  function shade(drone){
+    const shadow=new THREE.Mesh(new THREE.PlaneGeometry(drone?3:5,drone?3:8,4,6),
+      new THREE.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,color:0x100d14}));
+    shadow.rotation.x=-Math.PI/2;
+    if(!drone){
+      footprint??=canvasTexture(128,(g,s)=>{
+        g.fillStyle='#000';g.filter='blur(6px)';
+        g.beginPath();g.ellipse(64,49,26,34,0,0,TAU);g.fill();
+        g.fillRect(16,41,96,15);g.fillRect(58,54,12,61);
+        g.fillRect(40,104,48,7);
+      });
+      shadow.material.map=footprint;
+    }
+    // Follow the ground even when the nose is over a crest.
+    shadow.material.onBeforeCompile=shader=>landscape.drape(shader,true);
+    return shadow;
   }
   function attach(f){
     const mesh=baseArt.create('air-'+(f.red?'red-':'')+f.kind);
-    const shadow=groundShade(f.spec.drone?3:5,f.spec.drone?3:6);
+    const shadow=shade(f.spec.drone);
     const beam=new THREE.Mesh(new THREE.ConeGeometry(2.6,1,12,1,true),
       new THREE.MeshBasicMaterial({color:0xffedba,transparent:true,opacity:.095,depthWrite:false,blending:THREE.AdditiveBlending}));
-    Object.assign(f,{mesh,shadow,beam,rotor:mesh.getObjectByName('Rotor'),tail:mesh.getObjectByName('Tail'),dust:0});
+    Object.assign(f,{mesh,shadow,beam,trim:mesh.getObjectByName('Flight fittings'),
+      sweep:mesh.getObjectByName('Rotor sweep'),rotor:mesh.getObjectByName('Rotor'),tail:mesh.getObjectByName('Tail'),dust:0});
     scene.add(mesh,shadow,beam);
     pose(f,0);
   }
@@ -97,11 +226,14 @@ const airArt=(()=>{
   function pose(f,dt){
     const {mesh,shadow,beam,rotor,tail,x,y,z,heading,bank}=f;
     mesh.visible=f.visible;
-    const near=f.visible && Math.hypot(camera.position.x-x,camera.position.z-z)<68;
+    mesh.position.set(x,y,z);
+    const distance=camera.position.distanceToSquared(mesh.position);
+    const near=f.visible && distance<68*68;
+    if(f.trim)f.trim.visible=distance<36*36;
+    if(f.sweep)f.sweep.visible=f.hp>0 && distance<45*45 && !settings.reducedShake && !reducedMotion.matches;
     shadow.visible=near;
     beam.visible=near && !f.spec.drone && f.hp>0 && (graphics.weather==='night'||graphics.weather==='storm');
     if(!f.visible)return;
-    mesh.position.set(x,y,z);
     mesh.rotation.set(f.pitch,heading,bank,'YXZ');
     rotor.rotation.y+=dt*23;
     tail.visible=near;
@@ -109,8 +241,12 @@ const airArt=(()=>{
     if(f.spec.drone)tail.rotation.y-=dt*23;
     else tail.rotation.x+=dt*32;
     const h=landscape.at(x,z);
-    shadow.position.set(x,h+.1,z);
-    shadow.rotation.z=heading;
+    const height=clamp((y-h)/12,0,1);
+    shadow.material.opacity=.77-.49*height;
+    shadow.scale.setScalar(.85+height*.44);
+    const tailOffset=f.spec.drone?0:.86;
+    shadow.position.set(x-tailOffset*Math.sin(heading),h+.1,z-tailOffset*Math.cos(heading));
+    shadow.rotation.z=heading+(f.spec.drone?0:Math.PI);
     if(beam.visible){
       beam.position.set(x+Math.sin(heading),h+(y-h)/2,z+Math.cos(heading));
       beam.scale.y=y-h;

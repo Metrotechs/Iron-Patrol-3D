@@ -56,6 +56,19 @@ const finishMap=canvasTexture(512,(g,s)=>{
       g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*36-18,y+rand()*27);g.stroke();
     }
   }
+  // Scuffed paint has a dark incision next to a narrow exposed edge.
+  // Work on the existing colour/roughness atlas so this costs no extra sample.
+  for(let j=0;j<36;j++){
+    const dx=rand()*69+11,dy=(rand()-.5)*55,cx=rand()*s,cy=rand()*s;
+    for(let k=0;k<5;k++){
+      const x=cx+rand()*12,y=cy+rand()*16,t=.14+.86*rand();
+      for(let pass=0;pass<2;pass++){
+        g.lineWidth=pass?.94:1.8;
+        g.strokeStyle=pass?'#fffdeab3':'#281e187c';
+        g.beginPath();g.moveTo(x,y+pass);g.lineTo(x+dx*t,y+dy*t+pass);g.stroke();
+      }
+    }
+  }
   for(let edge=0;edge<4;edge++){
     g.translate(s,0);g.rotate(Math.PI/2);
     const grime=g.createLinearGradient(0,0,0,47);
@@ -76,8 +89,9 @@ const treadShade=canvasTexture(128,(g,s)=>{
   for(let y=0;y<s;y++)for(let x=0;x<s;x++){
     const u=Math.abs((x+.5)/s-.5)*4.7,v=((y+.5)/s-.5)*5.6;
     const belly=.85*Math.exp(-((u/1.48)**4+(v/1.76)**4));
-    const pad=.98*Math.exp(-(((u-1.08)/.43)**4+(v/1.38)**6));
-    pixels.data[(y*s+x)*4+3]=255*(belly+(1-belly)*pad);
+    const pad=Math.exp(-(((u-1.08)/.325)**6+(v/1.29)**10));
+    const falloff=.56*Math.exp(-(((u-1.08)/.47)**2+(v/1.53)**4));
+    pixels.data[(y*s+x)*4+3]=255*(1-(1-belly)*(1-pad)*(1-falloff));
   }
   g.putImageData(pixels,0,0);
 });
@@ -145,10 +159,13 @@ function treadGeometry(detailed){
     }
   }
   box(0,0,0,.54,.067,.188);
-  box(0,.04,0,.42,.04,.068);
+  // Split grousers leave a channel down the centre of the belt.
+  if(detailed)for(const side of [-1,1])box(side*.12,.045,side*.013,.203,.042,.071);
+  else box(0,.04,0,.42,.04,.068);
   if(detailed)for(const side of [-1,1]){
     box(side*.246,.018,0,.052,.071,.162);
-    box(side*.276,.006,.041,.026,.048,.063);
+    box(side*.276,.006,.056,.035,.058,.074);
+    box(side*.29,.005,.056,.01,.027,.036);
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -180,18 +197,35 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
         aluminum.push([side*1.388,.866,z+k*.157,.047,.053,.053]);
         brass.push([side*1.353,.943,z+k*.125,.085,.073,.064]);
       }
-      braces.push([side*1.36,.955,z,.049,.047,.45]);
+      // A second lip and a recessed centre break up each skirt segment.
+      braces.push([side*1.36,.955,z,.049,.047,.45],
+        [side*1.395,.715,z,.039,.157,.395,0,0,side*.13]);
+      trim.push([side*1.41,.719,z,.04,.108,.34,0,0,side*.13]);
+      aluminum.push([side*1.432,.764,z,.012,.014,.279]);
     }
     trim.push([side*1.08,.849,1.22,.57,.087,.47,.17],
       [side*1.08,.747,1.407,.57,.05,.218,.86]);
     for(const k of [-1,1]){
       aluminum.push([side*1.08+k*.19,.896,1.222,.045,.03,.412,.17]);
     }
+    // Locking dogs and twin intake grilles in the glacis.
+    for(let j=0;j<4;j++){
+      const x=side*(.075+.103*j);
+      black.push([x,.889,1.387,.079,.041,.255,.403]);
+      aluminum.push([x,.903,1.386,.036,.036,.246,.403]);
+    }
     // Tail lamp surrounds, rear access panel and hinges.
     black.push([side*.65,.694,-1.644,.29,.134,.039]);
     aluminum.push([side*.65,.764,-1.655,.294,.03,.058]);
     braces.push([side*.41,.63,-1.65,.046,.22,.056]);
     for(let i=0;i<3;i++)black.push([side*.188,.614+i*.049,-1.646,.33,.022,.025]);
+    // Split radiator shutters and the rear service step.
+    trim.push([side*.374,.879,-1.485,.689,.056,.31,-.46]);
+    black.push([side*.374,.902,-1.502,.555,.036,.237,-.46],
+      [side*1.093,.634,-1.521,.492,.365,.055,.17]);
+    for(let j=-2;j<=2;j++)aluminum.push([side*.374+j*.108,.917,-1.51,.034,.039,.228,-.46]);
+    for(const k of [-1,1])brass.push([side*.253,.54+k*.065,-1.702,.047,.046,.113]);
+    brass.push([side*.253,.54,-1.764,.05,.19,.044]);
     // Heavy cast rings and lug nuts turn the flat wheels into recessed hubs.
     for(let i=-2;i<=2;i++){
       for(let j=0;j<8;j++){
@@ -214,6 +248,12 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
     brass.push([side*.51,.458,1.709,.19,.04,.04]);
     // Canvas stowage, webbing, bright buckles.
     canvas.push([side*1.071,1.101,-.857,.51,.235,.79]);
+    // Banded stowage with a folded lid, clasps and a grab loop.
+    straps.push([side*1.071,1.173,-.857,.528,.029,.8],
+      [side*1.326,1.113,-.86,.047,.079,.126]);
+    aluminum.push([side*1.352,1.119,-.86,.022,.061,.084],
+      [side*1.071,1.25,-.858,.212,.026,.046]);
+    for(const k of [-1,1])aluminum.push([side*1.071+k*.092,1.227,-.858,.027,.066,.046]);
     for(const k of [-1,1]){
       straps.push([side*1.071,1.106,-.857+k*.232,.535,.25,.052]);
       aluminum.push([side*1.124,1.238,-.857+k*.232,.082,.022,.069]);
@@ -235,6 +275,15 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   // Cast hatch details, grab rails, instrument glass and stenciled stripes.
   const top=[],rim=[],rubberSeal=[],glass=[],stripe=[];
   for(const side of [-1,1]){
+    // Spaced cheek armour wraps around the mantlet, clear of unit markings.
+    const yaw=side*.55;
+    rubberSeal.push([side*.54,-.032,.695,.495,.276,.126,0,yaw]);
+    for(const j of [-1,1]){
+      top.push([side*(.54+j*.104),-.033,.745-j*.063,.219,.235,.115,.1,yaw]);
+      rim.push([side*(.576+j*.104),.024,.792-j*.063,.053,.044,.025,0,yaw]);
+    }
+    rubberSeal.push([side*.46,.07,-.829,.09,.219,.065]);
+    rim.push([side*.46,.072,-.866,.054,.094,.035]);
     for(let i=-2;i<=2;i++)rim.push([side*.815,.121,i*.164,.034,.032,.032]);
     top.push([side*.693,.195,-.016,.039,.044,.756]);
     for(const end of [-1,1])top.push([side*.679,.176,end*.35,.039,.095,.043]);
@@ -250,6 +299,13 @@ function fieldDetails(g,chassis,turret,paint,dark,steel,rubber){
   top.push([0,.513,-.1,.28,.034,.036],[.12,.481,-.1,.035,.074,.035],[-.12,.481,-.1,.035,.074,.035]);
   top.push([0,.243,-.714,1.13,.134,.33]);
   for(let i=0;i<5;i++)rubberSeal.push([-.404+i*.2,.326,-.728,.073,.046,.306]);
+  // Guard rail and spare track shoes across the turret bustle.
+  for(let j=-2;j<=2;j++){
+    const x=j*.157;
+    rubberSeal.push([x,.053,-.868,.139,.204,.057]);
+    rim.push([x,.053,-.904,.066,.166,.038],[x,.172,-.877,.116,.032,.044]);
+  }
+  top.push([0,-.083,-.888,.99,.045,.09]);
   partsBatch(turret,paint,top);
   partsBatch(turret,steel,rim,false);
   partsBatch(turret,rubber,rubberSeal,false);
@@ -293,7 +349,6 @@ function makeTank(colors){
       tires.push([side*1.08,.427,i*.55,.287,.53,.287,0,0,Math.PI/2]);
       hubs.push([side*1.08,.427,i*.55,.19,.56,.19,0,0,Math.PI/2]);
       caps.push([side*1.08,.427,i*.55,.094,.59,.094,0,0,Math.PI/2]);
-      studs.push([side*1.08,.427,i*.55,.067,.612,.067,0,0,Math.PI/2]);
       panels.push([side*1.326,.77,i*.46-.1,.064,.22,.41]);
       studs.push([side*1.23,.892,i*.46-.1,.035,.024,.035]);
     }
@@ -310,9 +365,20 @@ function makeTank(colors){
   vents.push([0,.998,.87,.48,.1,.21],[0,.52,1.62,1.46,.14,.12]);
   partsBatch(chassis,dark,panels);
   partsBatch(chassis,rubber,vents);
-  partsBatch(g,rubber,tires,false,new THREE.CylinderGeometry(1,1,1,14));
-  partsBatch(g,steel,hubs,false,new THREE.CylinderGeometry(1,1,1,10));
-  partsBatch(g,dark,caps,false,new THREE.CylinderGeometry(1,1,1,10));
+  // Lathed shoulders, a dished steel rim and a stepped dust cap. Both
+  // outboard faces use the same profile and all ten wheels share each draw.
+  function wheel(parts,mat,profile,sides){
+    const ring=profile.map(([r,y])=>new THREE.Vector2(r,y));
+    const shape=new THREE.LatheGeometry(ring.slice().reverse().map(p=>new THREE.Vector2(p.x,-p.y)).concat(ring),sides);
+    return partsBatch(g,mat,parts,false,shape);
+  }
+  const wheels=[
+    wheel(tires,rubber,[[1,.41],[.955,.493],[.812,.505],[.775,.476],[.68,.476],[.64,.39]],18),
+    wheel(hubs,steel,[[1.106,.432],[1.13,.487],[1.05,.509],[.94,.507],[.89,.466],[.46,.466]],18),
+    wheel(caps,dark,[[1,.425],[1,.49],[.76,.514],[.68,.53],[0,.53]],10)
+  ];
+  for(const m of wheels)m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  Object.assign(g.userData,{wheels,lift:new Float32Array(10)});
   partsBatch(chassis,steel,studs,false);
   if(isPlayer)for(const side of [-1,1])lights.push([side*.65,.695,-1.661,.216,.082,.074]);
   const lamps=partsBatch(chassis,new THREE.MeshBasicMaterial({color:isPlayer?new THREE.Color(3,3,1.6):new THREE.Color(1.9,.29,.055)}),lights,false);
@@ -321,6 +387,8 @@ function makeTank(colors){
     for(const i of [2,3])lamps.setColorAt(i,new THREE.Color(1.2,.016,.004));
   }
   const tracks=new THREE.InstancedMesh(treadGeometry(isPlayer),steel,linkCount*2);
+  const tints=[0x878079,0xb7aea0,0x989898,0x9d958b,0xc3bdb5].map(t=>new THREE.Color(t));
+  for(let i=0;i<tracks.count;i++)tracks.setColorAt(i,tints[i%tints.length]);
   tracks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   tracks.castShadow=isPlayer;tracks.receiveShadow=true;g.add(tracks);
   Object.assign(g.userData,{tracks,chassis,travel:0,turnTravel:0,previousSpeed:0});
@@ -359,12 +427,30 @@ function makeTank(colors){
     cylinder(.017,.027,.106,rubber,-.48,.766,-.385);
     cylinder(.27,.30,.04,paint,0,.424,-.08);
   }
-  const barrel=cylinder(.088,.122,1.63,steel,0,.03,1.5,Math.PI/2);
+  const barrel=cylinder(.088,.122,1.48,steel,0,.03,1.425,Math.PI/2);
   cylinder(.146,.172,.53,dark,0,.03,1.04,Math.PI/2);
-  const muzzleTip=cylinder(.166,.157,.3,steel,0,.03,2.22,Math.PI/2);
-  const bore=cylinder(.114,.114,.01,rubber,0,.03,2.375,Math.PI/2);
+  // Turn the brake lip inward. A recessed, unlit liner stays black even
+  // with headlights or a low sun aimed straight down the barrel.
+  const brake=new THREE.LatheGeometry([[.084,-.15],[.15,-.15],[.16,-.12],
+    [.16,.047],[.171,.063],[.171,.129],[.15,.15],[.111,.15],[.102,.138],[.102,.04]]
+    .map(([r,y])=>new THREE.Vector2(r,y)),20);
+  const muzzleTip=new THREE.Mesh(brake,steel);
+  muzzleTip.position.set(0,.03,2.22);
+  muzzleTip.rotation.x=Math.PI/2;
+  muzzleTip.castShadow=muzzleTip.receiveShadow=true;
+  turret.add(muzzleTip);
+  const bore=cylinder(.103,.103,.012,new THREE.MeshBasicMaterial({color:0x0a0c0d}),0,.03,2.263,Math.PI/2);
   const slide=g.userData.slide=[barrel,muzzleTip,bore];
-  if(isPlayer)slide.push(cylinder(.17,.17,.075,paint,0,.03,2.16,Math.PI/2));
+  if(isPlayer){
+    const collar=cylinder(.17,.17,.075,paint,0,.03,2.16,Math.PI/2);
+    slide.push(collar);
+    // Reinforcement rings travel with the barrel during recoil.
+    const bands=partsBatch(barrel,dark,[
+      [0,.2,0,.117,.045,.117],[0,.23,0,.122,.016,.122],
+      [0,.525,0,.117,.033,.117],[0,.574,0,.117,.033,.117]
+    ],false,new THREE.CylinderGeometry(1,1,1,14));
+    bands.name='Barrel bands';
+  }
   for(const part of slide)part.userData.restZ=part.position.z;
   if(isPlayer){
     g.userData.livery.stripes=fieldDetails(g,chassis,turret,paint,dark,steel,rubber);
@@ -385,7 +471,7 @@ function rotateHubs(data,bank,side){
     const z=.143*Math.cos(a),y=.427-.143*Math.sin(a);
     lugPose.rotation.x=a;lugPose.scale.set(.048,.044,k?.038:.092);
     for(let i=0;i<5;i++){
-      lugPose.position.set(side*1.374,y,(i-2)*.55+z);
+      lugPose.position.set(side*1.354,y+data.lift[bank*5+i],(i-2)*.55+z);
       lugPose.updateMatrix();
       data.wheelTrim.setMatrixAt(bank*40+i*8+k,lugPose.matrix);
     }
@@ -404,12 +490,43 @@ function placeLinks(data){
       else if(s<straight+arc){a=(s-straight)/radius;z=1.1+radius*Math.sin(a);y=radius*Math.cos(a);}
       else if(s<2*straight+arc){a=Math.PI;z=1.1-(s-straight-arc);y=-radius;}
       else{a=Math.PI+(s-2*straight-arc)/radius;z=-1.1+radius*Math.sin(a);y=radius*Math.cos(a);}
-      linkPose.position.set(side*1.08,.428+y,z);
+      // Interpolate the lower run between moving wheel centres and let
+      // the upper run sag slightly between the two end wheels.
+      const axle=clamp(z/.55+2,0,4),i0=Math.min(3,Math.floor(axle)),k=j*5+i0;
+      const bottom=lerp(data.lift[k],data.lift[k+1],axle-i0);
+      const top=lerp(data.lift[j*5],data.lift[j*5+4],axle*.25)-.013*Math.sin(axle*Math.PI/4);
+      const lift=lerp(bottom,top,(y/radius+1)*.5);
+      linkPose.position.set(side*1.08,.428+y+lift,z);
       linkPose.rotation.x=a;linkPose.updateMatrix();
       data.tracks.setMatrixAt(j*linkCount+i,linkPose.matrix);
     }
   }
   data.tracks.instanceMatrix.needsUpdate=true;
+}
+// The root already follows the slope. Measure the remaining deviation
+// under each wheel in tank space, without changing simulation coordinates.
+function conformWheels(mesh){
+  const d=mesh.userData;
+  if(d.compact)return;
+  const scale=mesh.scale.x,h=mesh.rotation.y,s=Math.sin(h),c=Math.cos(h);
+  const {x,y,z}=mesh.position;
+  if(d.sampleX===x && d.sampleZ===z && d.sampleH===h && d.sampleY===y)return;
+  d.sampleX=x;d.sampleZ=z;d.sampleH=h;d.sampleY=y;
+  const pitch=Math.tan(mesh.rotation.x),bank=Math.tan(mesh.rotation.z);
+  let changed=false;
+  for(let i=0;i<10;i++){
+    const u=i<5?-1.08:1.08,v=(i%5-2)*.55;
+    const terrain=landscape.at(x+scale*(u*c+v*s),z+scale*(v*c-u*s));
+    const lift=clamp((terrain-y)/scale-u*bank+v*pitch,-.064,.069);
+    if(Math.abs(lift-d.lift[i])<.0006)continue;
+    d.lift[i]=lift;
+    for(const wheel of d.wheels)wheel.instanceMatrix.array[i*16+13]=.427+lift;
+    changed=true;
+  }
+  if(changed){
+    for(const wheel of d.wheels)wheel.instanceMatrix.needsUpdate=true;
+    placeLinks(d);
+  }
 }
 function animateTreads(mesh,velocity,heading,dt){
   const data=mesh.userData;
@@ -448,6 +565,12 @@ function resetTreads(mesh){
   battleWear.reset(d);
   d.compact=false;
   d.wheelAngle?.fill(0);
+  d.sampleX=undefined;
+  d.lift.fill(0);
+  for(const wheel of d.wheels){
+    for(let i=0;i<10;i++)wheel.instanceMatrix.array[i*16+13]=.427;
+    wheel.instanceMatrix.needsUpdate=true;
+  }
   d.travel=d.turnTravel=d.previousSpeed=0;d.prevHeading=undefined;
   d.chassis.rotation.set(0,0,0);d.chassis.position.y=0;
   placeLinks(d);

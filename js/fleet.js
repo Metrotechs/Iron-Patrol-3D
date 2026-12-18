@@ -158,6 +158,7 @@ const fleet=(()=>{
   function prepare(view){
     if(!shade){
       const m=groundShade(4.7,5.6);
+      m.material.map=treadShade;m.material.opacity=.95;
       m.updateMatrix();
       m.geometry.applyMatrix4(m.matrix);
       shade=instance(m,2*SQUAD_LIMIT);

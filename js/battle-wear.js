@@ -44,7 +44,12 @@ const battleWear=(()=>{
         vec2 sampleAt=platePoint.xz+vec2(.81,-.78)*platePoint.y;
         vec3 grit=texture2D(spatter,sampleAt*.34).rgb-.5;
         float grime=clamp(grit.r*1.9+grit.b*2.5+grit.g*.87,-.9,.9);
-        float height=platePoint.y-grime*.56;
+        // Thin rain streaks run down vertical plates. Track spray builds up
+        // above the wheel wells, leaving the upper hull colour readable.
+        float skirt=smoothstep(.78,1.29,abs(platePoint.x));
+        vec2 streakUV=vec2(platePoint.z+platePoint.x*.81,platePoint.y*.083);
+        float streak=texture2D(spatter,streakUV*.68).r-.5;
+        float height=platePoint.y-grime*.43-streak*.43-skirt*.16;
         float powder=soiling.x*(1.-smoothstep(.42,1.52,height));
         float clay=soiling.y*(1.-smoothstep(.48,1.29,height));
         float snow=.8*soiling.z*clamp(.72*(1.-smoothstep(.36,.98,height))+
@@ -70,15 +75,19 @@ const battleWear=(()=>{
             scratch=max(scratch,(1.-smoothstep(.009,.052,line))*
               (1.-smoothstep(.66,1.64,r))*smoothstep(.45,.71,r));
           }
-          float r=pit+grime*.34;
+          float r=pit+grime*.21;
           float soot=1.-smoothstep(.46,1.38,r);
-          float lip=1.-smoothstep(.0,.14,abs(r-.53));
+          float lip=1.-smoothstep(.016,.112,abs(r-.53));
           float core=1.-smoothstep(.29,.51,r);
-          dentHeight=.8*lip-1.9*core;
+          float blister=smoothstep(.5,.6,r)*(1.-smoothstep(.6,.91,r));
+          dentHeight=.58*lip-2.1*core;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.057,.026),blister*soiling.w*.54);
+          metalnessFactor=mix(metalnessFactor,.12,soot*soiling.w);
           gouge=max(scratch*.58,lip*rimLight)*soiling.w;
           diffuseColor.rgb*=1.-soiling.w*(.59*soot+.406*core);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.50,.39),gouge);
-          roughnessFactor=mix(roughnessFactor,.34,gouge);
+          roughnessFactor=mix(roughnessFactor,.27,gouge);
+          metalnessFactor=mix(metalnessFactor,.82,gouge);
         }
       }
     `).replace('#include <normal_fragment_maps>',`

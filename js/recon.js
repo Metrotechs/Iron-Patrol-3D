@@ -223,14 +223,18 @@ const recon=(()=>{
     if(state.mode==='film'){layer.visible=false;return;}
     // At driving height, use distance fog so the veil has no visible horizon.
     // Visibility of units and minimap contacts always comes from squad sight.
-    const blend=squad.command?1:clamp((height-11)/7,0,1);
+    // A map projected behind the aircraft would paint its grid over the
+    // rotor. Flight view uses the same distance haze as a driver's camera.
+    const flight=airUI.following;
+    const blend=flight?0:squad.command?1:clamp((height-11)/7,0,1);
     layer.visible=blend>0;
     layer.material.uniforms.topDown.value=blend;
     if(blend<1){
       const fog=scene.fog;
-      const extra=sight(player)-range;
-      fog.near=lerp(Math.min(fog.near,17+extra),fog.near,blend);
-      fog.far=lerp(Math.min(fog.far,38+extra),fog.far,blend);
+      // The flight camera sits twelve units back and above the craft.
+      const extra=(flight?flight.spec.sight:sight(player))-range;
+      fog.near=lerp(Math.min(fog.near,(flight?24:17)+extra),fog.near,blend);
+      fog.far=lerp(Math.min(fog.far,(flight?57:38)+extra),fog.far,blend);
     }
   }
   function drawMap(g,X,Z,k){
