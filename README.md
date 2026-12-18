@@ -6,6 +6,12 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 39 · Trackside and sound
+
+Choose **Trackside** in the camera menu. The tank sits lower in the frame at rest, and the camera eases back and widens as you pick up speed. It follows rolling ground gradually and lifts over cover. Reduced motion holds the lens at its resting angle and field of view.
+
+Trackside brings the sound of the treads forward. Nearby impacts have a sharp attack, while distant blasts arrive slightly later and sound softer. Stereo follows the view, and a nearby boss explosion briefly lowers the music. Use the separate Engine, Effects and Music controls to balance the mix.
+
 ## Phase 38 · Living Battlefields
 
 Drive off the pavement in **Random field** during snow or rain. The treads press grooves into the surface, build up ridges along the sides and flatten grass. Explosions leave dark craters and fragments visible after the smoke has cleared.
@@ -663,6 +669,8 @@ node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tes
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 39 results](tests/phase39-results.md) cover Trackside controls, rendered audio and frame times.
 
 The [Phase 38 results](tests/phase38-results.md) cover terrain wear, rain and snow, and frame times.
 

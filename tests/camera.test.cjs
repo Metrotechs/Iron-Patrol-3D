@@ -32,7 +32,7 @@ test('camera picks persist, cycle once per press and do not advance a paused run
   await p.check('#lessShake');
   await p.click('#resume');
   await p.keyboard.press('c');
-  assert.deepEqual(await p.evaluate(()=>[cameraRig.mode,cameraRig.blend,camera.position.y]),['trackside',1,3.65]);
+  assert.deepEqual(await p.evaluate(()=>[cameraRig.mode,cameraRig.blend,camera.position.y]),['trackside',1,3.15]);
   await p.evaluate(()=>{player.h=2;startGame();});
   assert.deepEqual(await p.evaluate(()=>[cameraRig.mode,player.h,state.score,camera.position.x>0]),['trackside',0,0,true]);
   await p.evaluate(()=>writeSave('camera',{mode:'constructor'}));

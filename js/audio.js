@@ -2,7 +2,7 @@
 // One shared graph per tab. The four faders precede the master mute and limiter.
 const AU={
   ctx:null,master:null,output:null,duck:null,music:null,effects:null,engine:null,ambience:null,
-  muted:false,voices:new Set(),last:new Map(),samples:null
+  muted:false,duckUntil:0,duckFloor:1,voices:new Set(),last:new Map(),samples:null
 };
 // A private stream keeps audio variation independent from game randomness.
 const audioRandom=seededVisuals(4291);
@@ -52,11 +52,19 @@ function unlockAudio(){
 }
 function duckScore(amount,hold){
   const t=AU.ctx.currentTime,g=AU.duck.gain;
+
+  // Repeated softer hits leave an active boss duck alone.
+  if(t<AU.duckUntil && amount>AU.duckFloor)return;
   const current=g.value;
-  g.cancelScheduledValues(t);
-  g.setValueAtTime(current,t);
+  AU.duckFloor=amount;
+  AU.duckUntil=Math.max(t+hold,AU.duckUntil);
+  if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);
+  else{
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(current,t);
+  }
   g.linearRampToValueAtTime(Math.min(current,amount),t+.023);
-  g.setTargetAtTime(1,t+hold,.12);
+  g.setTargetAtTime(1,AU.duckUntil,.125);
 }
 function fadeEffect(voice){
   if(!AU.voices.has(voice))return;
@@ -72,6 +80,7 @@ function clearSounds(){
   AU.last.clear();
   AU.duck.gain.cancelScheduledValues(t);
   AU.duck.gain.value=1;
+  AU.duckUntil=0;AU.duckFloor=1;
   silenceSoundscape();
 }
 
@@ -131,6 +140,11 @@ function buildEffects(ctx){
     const t=.08+rand()**2*.87;
     clang(t,280+rand()*1250,(1-t)*(.08+.39*rand()));
   }
+  sample('bossBlast',2.05);
+  air(0,.23,155,6100,1.35);air(.009,1.14,30,1160,2.21);
+  tone(.004,.59,151,48,.92,3.3);tone(.032,1.56,78,34,.55,2.8);
+  air(.18,1.82,37,422,1.69);
+  clang(.12,277,.68);clang(.235,202,.52);clang(.34,542,.37);
   sample('skip',.33);
   clang(0,855,.71);tone(.013,.294,2430,692,.134);
   sample('thud',.22);
@@ -171,16 +185,27 @@ function buildEffects(ctx){
 
 function spatialMix(x,z){
   const dx=x-player.pos.x,dz=z-player.pos.z;
-  const right=dx*Math.cos(cameraRig.yaw)-dz*Math.sin(cameraRig.yaw);
-  return {pan:clamp(right/19,-.93,.93),level:1/(1+(dx*dx+dz*dz)/430)};
+  let rx=Math.cos(cameraRig.yaw),rz=-Math.sin(cameraRig.yaw);
+  if(squad.command){
+    const m=camera.matrixWorld.elements,length=Math.hypot(m[0],m[2]);
+    if(length){rx=m[0]/length;rz=m[2]/length;}
+  }
+  const distance=Math.hypot(dx,dz);
+  const spread=19+.17*Math.max(0,distance-19);
+  const air=clamp((distance-8)/44,0,1);
+  return {pan:clamp((dx*rx+dz*rz)/spread,-.93,.93),
+    level:1/(1+distance*distance/430),cutoff:13000/(1+11*air*air),
+    flight:Math.min(.14,Math.max(0,distance-7)/343)};
 }
-function playEffect(name,{x,z,rate=1,volume=1,pan=0,delay=0,cooldown=0,priority=false}={}){
+function playEffect(name,{x,z,rate=1,volume=1,pan=0,delay=0,cooldown=0,priority=false,travel=false}={}){
   if(!AU.ctx||AU.muted||!settings.effects||state.paused)return;
   const ctx=AU.ctx,now=ctx.currentTime;
   if(cooldown && now-(AU.last.get(name)??-1)<cooldown)return;
-  if(x!==undefined){
-    const mix=spatialMix(x,z);
+  let mix=null;
+  if(Number.isFinite(x) && Number.isFinite(z)){
+    mix=spatialMix(x,z);
     pan=mix.pan;volume*=mix.level;
+    if(travel)delay+=mix.flight;
   }
   if(volume<.038)return;
   // Reserve the last voices for damage warnings, rewards and explosions.
@@ -191,13 +216,24 @@ function playEffect(name,{x,z,rate=1,volume=1,pan=0,delay=0,cooldown=0,priority=
   src.playbackRate.value=rate;
   level.gain.value=volume;
   src.connect(level);
+  let output=level,filter=null,stereo=null;
+  if(mix && mix.cutoff<12000 && ctx.createBiquadFilter){
+    filter=ctx.createBiquadFilter();
+    filter.type='lowpass';filter.frequency.value=mix.cutoff;
+    filter.Q.value=.5;
+    output.connect(filter);output=filter;
+  }
   if(ctx.createStereoPanner){
-    const stereo=ctx.createStereoPanner();
+    stereo=ctx.createStereoPanner();
     stereo.pan.value=pan;
-    level.connect(stereo).connect(AU.effects);
-  }else level.connect(AU.effects);
+    output.connect(stereo);output=stereo;
+  }
+  output.connect(AU.effects);
   const voice={src,level};
-  src.onended=()=>{AU.voices.delete(voice);level.disconnect();};
+  src.onended=()=>{
+    AU.voices.delete(voice);
+    src.disconnect();level.disconnect();filter?.disconnect();stereo?.disconnect();
+  };
   AU.voices.add(voice);
   src.start(now+delay);
   return voice;
@@ -221,11 +257,16 @@ function sfxMG(gat){
 }
 function sfxMortar(){playEffect('lob',{pan:.16,volume:.92});}
 function sfxImpact(x,z,metal){
-  playEffect(metal?'skip':'thud',{x,z,rate:.76+audioRandom()*.46,volume:metal?.55:.63,cooldown:.067});
+  playEffect(metal?'skip':'thud',{x,z,rate:.76+audioRandom()*.46,volume:metal?.55:.63,cooldown:.067,travel:true});
 }
-function sfxExplode(x,z,scale){
-  if(playEffect('blast',{x,z,rate:(.94+audioRandom()*.12)/Math.sqrt(scale),volume:1.17,priority:true})
-    && spatialMix(x,z).level>.56)duckScore(.72,.15);
+function sfxExplode(x,z,scale,kind){
+  const boss=kind==='boss';
+  const voice=playEffect(boss?'bossBlast':'blast',{x,z,rate:(.94+audioRandom()*.12)/Math.sqrt(scale),
+    volume:boss?1.38:1.17,priority:true,travel:true});
+  if(!voice)return;
+  const distance=spatialMix(x,z).level;
+  if(boss && distance>.28)duckScore(.43,.58);
+  else if(distance>.56)duckScore(.72,.15);
 }
 function sfxHit(source){
   const pan=Number.isFinite(source?.x)?spatialMix(source.x,source.z??player.pos.z).pan*.6:0;

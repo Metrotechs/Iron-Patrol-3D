@@ -127,7 +127,7 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
   burst(x,z,Math.floor(14*scale),0xffe9a0,9*scale,0.35,'spark',0.7*scale);
   burst(x,z,Math.floor(12*scale),0x55585c,3*scale,1.1,'smoke',1.6*scale);
   burstLightPass(x,z,scale);
-  sfxExplode(x,z,scale);
+  sfxExplode(x,z,scale,kind);
   const d=Math.hypot(x-player.pos.x,z-player.pos.z);
   state.shake=Math.min(state.shake+0.5*scale*Math.max(0,1-d/24),1.2);
   // damage

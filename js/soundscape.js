@@ -159,14 +159,17 @@ function updateSoundscape(dt){
   s.gear.rate.setTargetAtTime(.55+travel*.97,now,.085);
   level(s.gear,.009*travel+.007*turn);
   const paved=isPaved(player.pos.x,player.pos.z);
-  const wet=raining() || fronts.storm>.12,snow=graphics.weather==='snow' || state.arena==='arctic';
-  const trackGain=.033*Math.sqrt(travel);
+  const wet=raining() || fronts.storm>.12;
+  const damp=wet || battlefieldWear.uniforms.surfaceWeather.value.x>.56;
+  const snow=graphics.weather==='snow' || state.arena==='arctic';
+  const close=!squad.command && cameraRig.mode==='trackside';
+  const trackGain=(close?.051:.033)*Math.sqrt(travel);
   for(const channel of [s.steel,s.gravel,s.mud]){
     channel.rate.setTargetAtTime(.48+travel*1.26,now,.06);
   }
   level(s.steel,trackGain*(snow?.25:paved?1:.36));
-  level(s.gravel,trackGain*(snow?.61:paved?.1:wet?.28:1));
-  level(s.mud,trackGain*(snow?.48:wet?(paved?.51:1.2):0));
+  level(s.gravel,trackGain*(snow?.61:paved?.1:damp?.28:1));
+  level(s.mud,trackGain*(snow?.48:damp?(paved?.51:1.2):0));
 
   const night=nightLight.value>.5;
   if(s.weather!==graphics.weather || s.arena!==state.arena || s.night!==night || s.wet!==wet){

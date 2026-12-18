@@ -6,10 +6,10 @@ const cameraViews={
   overhead:{arm:CAM_OFF.z,height:CAM_OFF.y,focus:0,ahead:0,fov:50,lag:1},
   action:  {arm:10,height:22,focus:.55,ahead:1.45,fov:52,lag:.65},
   chase:   {arm:9.4,height:6.6,focus:.85,ahead:3.8,fov:57,lag:.18},
-  trackside:{arm:8.3,height:3.65,focus:.85,ahead:.4,fov:47,lag:.12}
+  trackside:{arm:8.5,height:3.15,focus:1.04,ahead:.38,fov:48,lag:.24}
 };
 const cameraModes=Object.keys(cameraViews);
-const cameraRig={mode:'overhead',yaw:0,blend:1,lift:0,ground:0};
+const cameraRig={mode:'overhead',yaw:0,blend:1,lift:0,ground:0,pace:0};
 const shot={...cameraViews.overhead},fromShot={};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const viewPickers=document.querySelectorAll('[data-camera]');
@@ -93,24 +93,35 @@ function cameraClearance(x,z,distance,pitch){
 function updateCamera(dt,snap=false){
   if(squad.command)return updateCommandCamera(dt,snap);
   const rig=cameraRig,view=cameraViews[rig.mode],p=player.pos;
-  camTarget.lerp(p,1-Math.pow(.001,dt));
-  const chase=rig.mode==='chase';
-  // Echo the trailer's three-quarter tracking shot as the hull accelerates.
-  const track=rig.mode==='trackside';
-  const sweep=track && !settings.reducedShake && !reducedMotion.matches ? player.vel.length()*.025 : 0;
-  const yaw=chase ? player.h+Math.PI : track ? .69-sweep : 0;
+  const track=rig.mode==='trackside',chase=rig.mode==='chase';
+  const still=settings.reducedShake || reducedMotion.matches;
+  const travel=track && !still ? clamp(player.vel.length()/8.2,0,1) : 0;
+  const ease=1-Math.exp(-3.7*dt);
+  rig.pace=snap || still ? travel : lerp(rig.pace,travel,ease);
+  camTarget.lerp(p,1-Math.exp(-(track && !still?5.4:6.91)*dt));
+  const yaw=chase?player.h+Math.PI:track?.69-.22*rig.pace:0;
+
+  // Pull back gently at speed so the tank and the next patch of road fit.
+  // All motion falls back to a fixed lens when reduced motion is enabled.
+  let blend=1;
   if(rig.blend<1){
     rig.blend=Math.min(1,rig.blend+dt/.46);
-    const t=rig.blend*rig.blend*(3-2*rig.blend);
-    for(const key in view)shot[key]=lerp(fromShot[key],view[key],t);
-    // Unwrap over successive frames. Crossing a half turn while entering
-    // Chase must not suddenly send the camera around the opposite side.
+    blend=rig.blend*rig.blend*(3-2*rig.blend);
     fromShot.targetYaw+=angDiff(fromShot.targetYaw,yaw);
-    rig.yaw=lerp(fromShot.yaw,fromShot.targetYaw,t);
+    rig.yaw=lerp(fromShot.yaw,fromShot.targetYaw,blend);
   }else{
-    if(snap)Object.assign(shot,view);
     const follow=chase?13:4;
     rig.yaw=(chase || track) && !snap ? angLerp(rig.yaw,yaw,1-Math.exp(-follow*dt)) : yaw;
+  }
+  for(const key in view){
+    shot[key]=blend<1?lerp(fromShot[key],view[key],blend):view[key];
+  }
+  if(track){
+    const gain=rig.pace*blend;
+    shot.fov+=6.2*gain;
+    shot.arm+=.77*gain;
+    shot.height+=.28*gain;
+    shot.ahead+=.95*gain;
   }
   if(camera.fov!==shot.fov){
     camera.fov=shot.fov;
@@ -132,9 +143,13 @@ function updateCamera(dt,snap=false){
     }
   }else rig.lift=0;
   if(!snap)state.shake=state.paused?0:Math.max(0,state.shake-dt*1.8);
-  const sh=snap?0:state.shake*state.shake*(settings.reducedShake ? .1 : 1)*shot.lag;
+  const shakeScale=still?.1:track?.43:1;
+  const sh=snap?0:state.shake*state.shake*shakeScale*shot.lag;
   // Translate both ends of the camera boom together. Overhead stays level.
-  const ground=rig.ground=landscape.at(cx,cz)*(1-THREE.MathUtils.smoothstep(height,7,18));
+  const slope=landscape.at(cx,cz)*(1-THREE.MathUtils.smoothstep(height,7,18));
+  // Smooth the rise over a rolling verge. Keep the fast climb
+  // from the boom clearance above so walls cannot enter the shot.
+  const ground=rig.ground=track && !still && !snap ? lerp(rig.ground,slope,1-Math.exp(-8*dt)) : slope;
   camera.position.set(cx+sx*arm+(sh?rnd(-1,1)*sh:0),
     height+ground+(sh?rnd(-1,1)*sh*.6:0),cz+sz*arm+(sh?rnd(-1,1)*sh:0));
   camera.lookAt(cx-sx*ahead,shot.focus+ground,cz-sz*ahead);
