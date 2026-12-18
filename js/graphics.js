@@ -7,16 +7,16 @@ const qualityLevels={
   ultra: {name:'Ultra', pixels:3840,shadow:4096,density:1, post:true}
 };
 const conditions={
-  clear:{name:'Daylight',sky:0xc1dcff,ground:0x9d896f,fill:.79,sun:0xffe1b6,key:3.28,angle:[-55,34,23],fog:0xb1c4cf,near:53,far:125},
+  clear:{name:'Daylight',sky:0xb7d7ff,ground:0xa88268,fill:.83,sun:0xffdfad,key:3.52,angle:[-55,34,23],fog:0xb1c4cf,near:53,far:125},
   rain: {name:'Rain',sky:0xb8d6f3,ground:0x758498,fill:1.02,sun:0xe0eeff,key:1.29,angle:[-54,49,23],fog:0x728b9e,near:34,far:109},
   dust: {name:'Dust storm',sky:0xf9debf,ground:0xb88864,fill:.76,sun:0xffbe75,key:2.55,angle:[-55,29,-22],fog:0xd99e67,near:33,far:86},
   snow: {name:'Snowfall',sky:0xcbe5ff,ground:0xadb9cc,fill:1.09,sun:0xe8f4ff,key:1.8,angle:[-55,39,-18],fog:0xb5c7d9,near:32,far:97},
-  night:{name:'Night',sky:0x91a9d4,ground:0x585375,fill:.51,sun:0xa7ceff,key:.81,angle:[25,36,-48],fog:0x243450,near:40,far:123}
+  night:{name:'Night',sky:0x85a9ed,ground:0x484870,fill:.53,sun:0x9acbff,key:1.04,angle:[25,36,-48],fog:0x243450,near:40,far:123}
 };
-conditions.sunset={name:'Sunset',sky:0xf1dcff,ground:0xae7965,fill:.95,sun:0xffa55c,key:4.32,
+conditions.sunset={name:'Sunset',sky:0xcacaff,ground:0xb07259,fill:.93,sun:0xffab63,key:4.52,
   angle:[-15,6.1,-55],fog:0xe49778,near:34,far:110};
 conditions.cycle={...conditions.clear,name:'Day cycle'};
-conditions.storm={...conditions.night,name:'Storm',sky:0x92bce9,ground:0x675672,fill:.63,
+conditions.storm={...conditions.night,name:'Storm',sky:0x83aff0,ground:0x535471,fill:.58,
   sun:0x8fcaff,key:1.03,fog:0x284566,near:24,far:98};
 function raining(){return graphics.weather==='rain' || graphics.weather==='storm';}
 const graphics={quality:'high',weather:'clear'};
@@ -32,7 +32,7 @@ function makePipeline(){
   const coverage=optics.samples();
   const bright=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});
   const uniforms={
-    ...volumeLight.uniforms,
+    ...volumeLight.uniforms,...fieldLighting.uniforms,
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     texel:{value:new THREE.Vector2()},...thermal.uniforms,
     traceSteps:{value:12},focus:{value:0},vehicleImage:{value:0},edgeResolve:{value:1},occlusion:{value:0},lightMapFx:{value:bright.texture},
@@ -91,7 +91,19 @@ function makePipeline(){
       cloud=mix(cloud,vec3(.47,.26,.33)+vec3(1.18,.59,.19)*(rim+.14)*(1.-clouds),gold);
       vec3 sky=mix(vault,cloud,clouds*.86);
       sky+=skyKey*(rim*.39+pow(key,225.)*.93+smoothstep(.99968,.99978,key)*3.)*
-        (1.-.86*clouds)*(1.-.74*dusk);
+        (1.-.86*clouds)*(1.-dusk);
+      // A high, cold moon replaces the solar disk through the night.
+      // Cloud optical thickness mutes both the lunar halo and its edge.
+      float lunar=dusk*dusk*(1.-wet*.83)*(1.-.83*clouds);
+      float moon=smoothstep(.99935,.99955,key);
+      if(moon*lunar>0.){
+        vec2 disk=(ray-skyDir).xy*5.8;
+        float basalt=textureLod(fieldNoise,disk,1.).b;
+        moon*=1.-.6*smoothstep(.41,.57,basalt);
+      }
+      sky+=vec3(.46,.73,1.)*lunar*(.16*pow(key,32.)+.49*pow(key,335.)+2.8*moon);
+      sky+=skyKey*(1.-dusk)*pow(key,11.)*.29*
+        smoothstep(.08,.6,clouds)*(1.-smoothstep(.61,.98,clouds));
       sky=mix(skyFog*1.42,sky,smoothstep(.01,.151,h));
       sky+=gold*skyKey*(rim*.75+pow(key,380.)*2.6+smoothstep(.9994,.9996,key)*9.);
       // Fold the long ridges toward the valley. Slopes change brightness
@@ -176,6 +188,7 @@ function makePipeline(){
     ${thermal.warp}
     ${optics.edges}
     ${optics.mirrors}
+    ${fieldLighting.cones}
     float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
     void main(){
       vec2 p=refraction(v);
@@ -215,6 +228,11 @@ function makePipeline(){
         c=mix(c,vec3(.16,.205,.24)*(.25+luma(c)),.41*smoothstep(10.,48.,z));
       }
       float through=scenePixel.a>=8.?1.:exp2(-2.12*max(.0,scenePixel.a-1.));
+      if(coneCount>0){
+        // Hold contrast on near armor even when a searchlight crosses it.
+        float veil=scenePixel.a>=8.?.34:through;
+        c+=veil*shafts(mat3(toWorld)*viewRay(p)*z,c);
+      }
       if(airDepth>0. && z>14. && z<=395.){
         // Low banks of mist sit in the field rather than following the
         // screen. Keep nearby targets and the command view in clear air.
@@ -222,10 +240,12 @@ function makePipeline(){
         vec3 world=toWorld[3].xyz+delta;
         float bank=textureLod(fieldNoise,world.xz*.0051+drift*vec2(.0021,-.0007),1.5).b;
         float layer=smoothstep(.39,.58,bank)*(1.-smoothstep(.36,7.6,world.y));
-        float scatter=smoothstep(14.,70.,z)*airDepth*(.22+.082*wet+.21*layer);
+        // Cool shaded distance separates from the rim of warm, sunlit haze.
+        float scatter=smoothstep(14.,70.,z)*airDepth*(.18+.09*wet+.33*layer);
         float key=max(0.,dot(normalize(delta),skyDir));
-        vec3 mist=skyFog*vec3(.76,.87,.99)+skyKey*(.21+.32*warmth())*
-          key*key*key*key*(1.-dusk);
+        vec3 mist=skyFog*mix(vec3(.55,.74,1.),vec3(.82,.9,1.12),layer)+
+          skyKey*(.23+.47*warmth())*key*key*key*key*(1.-dusk);
+        mist+=dusk*layer*vec3(.018,.049,.092);
         c=mix(c,mist,through*scatter*(1.-smoothstep(73.,131.,z)));
       }
       for(int i=0;i<8;i++){
@@ -244,12 +264,14 @@ function makePipeline(){
       c=c*(1.-.083*ao*occlusion)+glow*.053;
       if(airDepth>0. && z>9. && bloom.a>0.){
         float facing=max(.0,dot(normalize(mat3(toWorld)*viewRay(p)),skyDir));
-        float scatter=.047+(.27+.225*warmth())*pow(facing,9.);
+        float scatter=.06+(.43+.32*warmth())*pow(facing,8.);
         float range=smoothstep(9.,32.,z)*(1.-.64*smoothstep(68.,206.,z));
         c+=through*skyKey*bloom.a*scatter*range;
       }
       // Filmic highlight rolloff, gently cool shadows and a soft optical edge.
-      c=max(vec3(0.),c*1.09-.008);
+      float dark=1.-smoothstep(.032,.29,luma(c));
+      c*=mix(vec3(1.094,1.054,1.017),vec3(.93,.998,1.092),dark)*(1.-.046*dusk);
+      c=max(vec3(0.),c*1.11-.009);
       c=c*(1.0+c*.16)/(.90+c);
       c=mix(vec3(luma(c)),c,1.012);
       c+=vec3(.001,.0026,.0042)*(1.-clamp(luma(c)*3.,0.,1.));

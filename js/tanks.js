@@ -130,11 +130,13 @@ function vehicleFinish(color,metalness=.26,roughness=.56,wear=null){
             float d2=max(dot(toBulb,toBulb),.01);
             vec3 L=toBulb*inversesqrt(d2);
             float ndl=max(dot(up,L),0.);
-            float shine=pow(max(dot(ray,L),0.),mix(13.,45.,wetCoat));
+            float facing=max(dot(ray,L),0.);
+            float shine=.72*pow(facing,mix(13.,45.,wetCoat))+
+              1.22*pow(facing,mix(72.,144.,wetCoat));
             float reach=1.-smoothstep(40.,144.,d2);
             light+=fixtures[i].w*reach*ndl*(.18+shine*(.64+wetCoat*1.86))/(1.+d2*.0625);
           }
-          outgoingLight+=vec3(1.,.59,.24)*light*yardPower*coat;
+          outgoingLight+=vec3(1.,.53,.18)*light*yardPower*coat*1.32;
         }
         #include <output_fragment>
       `);

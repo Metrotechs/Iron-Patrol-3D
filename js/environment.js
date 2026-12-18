@@ -22,7 +22,9 @@ function yardLights(level){
   // Keep one shader variant through each sunrise and sunset.
   headlamp.visible=level>0 || graphics.weather==='cycle';
   workLights.visible=level>0;
-  glowPool.opacity=(wetRoad.value?.34:.68)*level;
+  // On HDR the pavement receives falloff from the physical fixture
+  // positions. Keep the baked pools as the direct renderer's light source.
+  glowPool.opacity=(pipeline?(wetRoad.value?.097:.22):(wetRoad.value?.31:.49))*level;
   lampGlass.color.setRGB(3.1*level,1.9*level,.68*level);
   headlightGlow.opacity=wetRoad.value?.39+.38*level:.09+.69*level;
 }

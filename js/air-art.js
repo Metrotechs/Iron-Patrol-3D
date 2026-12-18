@@ -205,8 +205,37 @@ const airArt=(()=>{
   function attach(f){
     const mesh=baseArt.create('air-'+(f.red?'red-':'')+f.kind);
     const shadow=shade(f.spec.drone);
-    const beam=new THREE.Mesh(new THREE.ConeGeometry(2.6,1,12,1,true),
-      new THREE.MeshBasicMaterial({color:0xffedba,transparent:true,opacity:.095,depthWrite:false,blending:THREE.AdditiveBlending}));
+    // The path through the cone thins at its silhouette. Keep one depth
+    // tested draw per visible helicopter, including on direct WebGL.
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(2.6,1,24,1,true),
+      new THREE.ShaderMaterial({
+        transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+        uniforms:{wet:wetRoad,night:nightLight,grain:{value:terrainNoise},phase:{value:0}},
+        vertexShader:`
+          varying vec3 point,edge;
+          varying float drop;
+          void main(){
+            vec4 world=modelMatrix*vec4(position,1.);
+            point=world.xyz;
+            edge=normalMatrix*normal;
+            drop=.5-position.y;
+            gl_Position=projectionMatrix*viewMatrix*world;
+          }`,
+        fragmentShader:`
+          uniform float wet,night,phase;
+          uniform sampler2D grain;
+          varying vec3 point,edge;
+          varying float drop;
+          void main(){
+            vec3 eye=normalize(mat3(viewMatrix)*(cameraPosition-point));
+            float chord=max(.0,dot(eye,normalize(edge)));
+            float fog=texture2D(grain,(point.xz+point.y*vec2(.3,-.61))*.095+phase*vec2(.03,-.016)).b;
+            float air=smoothstep(.0,.82,chord)*(.24+.126*wet)*(.52+fog);
+            air*=(1.-smoothstep(.83,1.,drop))/(1.+drop*1.96);
+            gl_FragColor=vec4(vec3(.72,.88,1.),night*air);
+            #include <encodings_fragment>
+          }`
+      }));
     Object.assign(f,{mesh,shadow,beam,trim:mesh.getObjectByName('Flight fittings'),
       sweep:mesh.getObjectByName('Rotor sweep'),rotor:mesh.getObjectByName('Rotor'),tail:mesh.getObjectByName('Tail'),dust:0});
     scene.add(mesh,shadow,beam);
@@ -232,7 +261,7 @@ const airArt=(()=>{
     if(f.trim)f.trim.visible=distance<36*36;
     if(f.sweep)f.sweep.visible=f.hp>0 && distance<45*45 && !settings.reducedShake && !reducedMotion.matches;
     shadow.visible=near;
-    beam.visible=near && !f.spec.drone && f.hp>0 && (graphics.weather==='night'||graphics.weather==='storm');
+    beam.visible=near && !f.spec.drone && f.hp>0 && nightLight.value>.32;
     if(!f.visible)return;
     mesh.rotation.set(f.pitch,heading,bank,'YXZ');
     rotor.rotation.y+=dt*23;
@@ -248,8 +277,12 @@ const airArt=(()=>{
     shadow.position.set(x-tailOffset*Math.sin(heading),h+.1,z-tailOffset*Math.cos(heading));
     shadow.rotation.z=heading+(f.spec.drone?0:Math.PI);
     if(beam.visible){
-      beam.position.set(x+Math.sin(heading),h+(y-h)/2,z+Math.cos(heading));
-      beam.scale.y=y-h;
+      // Match the lamp under the cockpit, including pitch and bank.
+      beam.position.set(0,-.475,2.076).applyQuaternion(mesh.quaternion).add(mesh.position);
+      const ground=landscape.at(beam.position.x,beam.position.z);
+      beam.scale.y=Math.max(.01,beam.position.y-ground);
+      beam.position.y-=beam.scale.y*.5;
+      beam.material.uniforms.phase.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
     }
     if((f.dust-=dt)<=0){
       f.dust=.18;

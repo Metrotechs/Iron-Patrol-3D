@@ -5,6 +5,7 @@ const yardLight=(()=>{
   const lamps=[],nearest=Array.from({length:4},()=>new THREE.Vector4());
   const dist=new Float64Array(4);
   const power={value:0};
+  const mistTime={value:0};
   let shafts;
   function build(){
     if(!lamps.length){shafts=null;return;}
@@ -12,7 +13,7 @@ const yardLight=(()=>{
     // Its horizontal axis faces the eye while its vertical axis stays upright.
     const material=new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
-      uniforms:{power,wet:wetRoad,clock:weatherClock,grain:{value:terrainNoise}},
+      uniforms:{power,wet:wetRoad,clock:mistTime,grain:{value:terrainNoise}},
       vertexShader:`
         varying vec2 local;
         varying float fade;
@@ -43,9 +44,13 @@ const yardLight=(()=>{
           float cone=exp(-2.9*local.x*local.x/(w*w))*
             smoothstep(-.03,.16,local.y)*(1.-smoothstep(.25,4.6,z));
           float mote=texture2D(grain,(seed+local+vec2(-clock*.67,clock*.13))/11.).r;
-          float light=cone*(.065+.112*wet)*(.6+.84*mote);
+          float light=cone*(.11+.15*wet)*(.31+1.32*mote);
           float halo=exp(-length(local*vec2(3.2,4.1)))*.96;
-          gl_FragColor=vec4(vec3(1.,.57,.21),power*fade*(light+halo));
+          float skirt=exp(-length(local*vec2(1.23,1.56)))*.146;
+          // Bring the glow to zero before the billboard boundary, even
+          // on short poles silhouetted against the night sky.
+          float edge=smoothstep(-.72,-.22,local.y)*(1.-smoothstep(2.7,3.5,abs(local.x)));
+          gl_FragColor=vec4(vec3(1.,.51,.16),power*fade*edge*(light+halo+skirt));
           #include <encodings_fragment>
         }`
     });
@@ -56,6 +61,7 @@ const yardLight=(()=>{
   }
   function prepare(view){
     const enabled=qualityLevels[graphics.quality].post && nightLight.value>0;
+    mistTime.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
     if(shafts)shafts.visible=enabled;
     power.value=enabled?nightLight.value:0;
     if(!enabled)return;

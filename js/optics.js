@@ -73,7 +73,12 @@ const optics=(()=>{
           vec3 image=textureLod(frameMap,at,0.).rgb;
           if(road){
             float glossy=1.-abs(dot(dir,viewUp));
-            return mix(base,min(vec3(2.6),image),gloss*weight*(.26+.39*glossy*glossy));
+            // Stretch the return along the projected vertical. Sharp pools
+            // retain the reflected edge while damp grit softens the tail.
+            vec2 streak=texel*viewUp.xy*(1.2+.67*hi)*(1.-.74*gloss);
+            image=.52*image+.24*(textureLod(frameMap,at+streak,0.).rgb+
+              textureLod(frameMap,at-streak,0.).rgb);
+            return mix(base,min(vec3(3.),image),gloss*weight*(.31+.44*glossy*glossy));
           }
           vec2 spread=texel*(.77+.42*hi)*(1.-gloss);
           image=.5*image+.25*(textureLod(frameMap,at+spread,0.).rgb+textureLod(frameMap,at-spread,0.).rgb);

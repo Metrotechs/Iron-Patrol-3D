@@ -5,6 +5,110 @@ const fieldLighting=(()=>{
   const slices=5,beamSteps=48,ringSteps=128,reach=13,beamRows=7,blastRows=4;
   const lampColor=headlamp.color.clone(),lampDistance=headlamp.distance;
   let mesh,position,profile,index,vertices,indices,origin,dx,dz,depth;
+  // Two chassis lenses and two nearby security lights. The finish shader
+  // integrates their light through visible air using the existing scene depth.
+  const sources=Array.from({length:4},()=>new THREE.Vector4());
+  const axes=Array.from({length:4},()=>new THREE.Vector4());
+  const count={value:0},scratch=new THREE.Vector3();
+  const uniforms={coneCount:count,coneSources:{value:sources},coneAxes:{value:axes}};
+  const cones=`
+    uniform int coneCount;
+    uniform vec4 coneSources[4],coneAxes[4];
+    vec3 shafts(vec3 delta,vec3 base){
+      vec3 eye=toWorld[3].xyz;
+      float farT=length(delta);
+      vec3 ray=delta/max(.001,farT);
+      vec3 light=vec3(0.);
+      for(int i=0;i<coneCount;i++){
+        vec4 source=coneSources[i],axis=coneAxes[i];
+        vec3 q=eye-source.xyz;
+        float b=dot(ray,axis.xyz),a=dot(q,axis.xyz);
+        float cross2=max(.001,1.-b*b);
+        // Closest approach of the sightline to the finite light axis.
+        // Fade the chord at the camera and first opaque surface.
+        float along=clamp((a-b*dot(q,ray))/cross2,.0,axis.w);
+        float t=b*along-dot(q,ray);
+        bool patrol=source.w<0.;
+        float width=.13+along*(patrol?.145:.137);
+        vec3 offset=q+ray*t-axis.xyz*along;
+        float d2=dot(offset,offset)/(width*width);
+        float halfSpan=width*inversesqrt(cross2+.027);
+        if(d2>2.2 || t-halfSpan>farT || t+halfSpan<0.)continue;
+        float path=max(.0,min(farT,t+halfSpan)-max(.0,t-halfSpan));
+        // A camera inside a beam sees the air ahead, without a bright
+        // full-screen veil from the near end of the chord.
+        float span=min(1.6,path/(width*2.))*smoothstep(.65,4.3,t);
+        float focus=exp(-d2*2.65)*(1.-smoothstep(.46,1.38,d2));
+        vec3 p=eye+ray*clamp(t,0.,farT);
+        float grain=textureLod(fieldNoise,p.xz*.074+p.y*vec2(.062,-.11)+drift*vec2(.024,-.009),1.6).b;
+        float falloff=(1.-smoothstep(.72*axis.w,axis.w,along))/(1.+along*.15);
+        float air=focus*span*falloff*clamp(.97+(grain-.5)*3.8,.54,1.38)*
+          (patrol?.087+.055*wet:.156+.09*wet);
+        // Grazing surfaces catch the edge of the moving pool. The chassis
+        // already has slope-following fans for the ground contribution.
+        vec3 surface=q+delta;
+        float u=dot(surface,axis.xyz);
+        vec3 off=surface-axis.xyz*u;
+        float r=.13+max(0.,u)*.137;
+        float pool=patrol?0.:smoothstep(.4,2.,u)*(1.-smoothstep(axis.w,axis.w+.15,u))*
+          (1.-smoothstep(.14,1.,dot(off,off)/(r*r)));
+        vec3 tint=patrol?vec3(1.,.81,.49):vec3(.52,.8,1.);
+        light+=abs(source.w)*tint*(air+pool*(.075+min(base,vec3(.48))*.79));
+      }
+      return light;
+    }
+  `;
+  // A descending beam can clear a low wall. Clip its axis against visible
+  // cover in three dimensions. Hidden structures never influence the light.
+  function limit(items,x,y,z,dir,range){
+    const sx=1/(dir.x||1e-8),sz=1/(dir.z||1e-8);
+    for(const o of items){
+      if(!o.alive || o.block===false || o.known===false || o.kind==='water')continue;
+      const tx=(o.x-x)*sx,tz=(o.z-z)*sz;
+      const wx=o.hw*Math.abs(sx),wz=o.hd*Math.abs(sz);
+      const near=Math.max(0,tx-wx,tz-wz,(y-(o.h??4))/-dir.y);
+      if(near<=Math.min(tx+wx,tz+wz))range=Math.min(range,near);
+    }
+    return range;
+  }
+  const selected=[null,null],distances=[0,0,0];
+  function searchlights(view,fade){
+    const strength=fade*THREE.MathUtils.smoothstep(nightLight.value,.32,.92);
+    if(!strength)return;
+    distances.fill(44*44);selected.fill(null);
+    const time=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
+    for(const lamp of yardLight.lamps){
+      const [x,,z]=lamp;
+      // Opposite corners of the loading court carry the scanning fixtures.
+      if(state.arena==='depot' && Math.abs(x)<10 && x*z<0)continue;
+      const d=(view.position.x-x)**2+(view.position.z-z)**2;
+      if(d>=distances[1]){distances[2]=Math.min(d,distances[2]);continue;}
+      distances[2]=distances[1];
+      const i=d<distances[0]?0:1;
+      if(i===0){distances[1]=distances[0];selected[1]=selected[0];}
+      distances[i]=d;selected[i]=lamp;
+    }
+    for(let i=0;i<2;i++){
+      if(!selected[i])break;
+      const [x,y,z]=selected[i];
+      // Sweep across the two entrances instead of crossing both beams
+      // at the player's starting position.
+      const gate=state.arena==='depot' && Math.abs(x)<10;
+      const yaw=Math.atan2(-x,gate?0:-z)+.49*Math.sin(.47*time+x*.17+z*.052);
+      scratch.set(Math.sin(yaw),-.35,Math.cos(yaw)).normalize();
+      let range=limit(obstacles,x,y,z,scratch,Math.min(22.,(y+1.4)/-scratch.y));
+      if(state.duel){
+        range=limit(strategy.buildings,x,y,z,scratch,range);
+        range=limit(rival.buildings,x,y,z,scratch,range);
+      }
+      if(range<.5)continue;
+      const n=count.value++;
+      // Fade before another fixture takes this slot at a road crossing.
+      const weight=THREE.MathUtils.smoothstep(distances[2]-distances[i],0,68);
+      sources[n].set(x,y,z,strength*weight*(1-THREE.MathUtils.smoothstep(distances[i],18*18,44*44)));
+      axes[n].set(scratch.x,scratch.y,scratch.z,range);
+    }
+  }
   function create(){
     // Two headlamps plus the existing, fixed pool of explosion lights.
     const rings=blastLights.length;
@@ -139,7 +243,7 @@ const fieldLighting=(()=>{
       vertices++;
     }
   }
-  function lamps(power){
+  function lamps(power,fade){
     const chassis=player.mesh.userData.chassis;
     chassis.updateWorldMatrix(true,false);
     const sx=Math.sin(player.mesh.rotation.y),sz=Math.cos(player.mesh.rotation.y);
@@ -156,6 +260,18 @@ const fieldLighting=(()=>{
         dz[i]=sz-slope*sx;
       }
       cast(beamSteps,reach);
+      if(fade){
+        // Use the central lobe's shortest ray so the extra scatter stops
+        // at solid cover even when an outer ray slips around the corner.
+        let range=reach;
+        for(let j=beamSteps/2-8;j<=beamSteps/2+8;j++)range=Math.min(range,depth[j]);
+        if(range>.4){
+          const n=count.value++;
+          sources[n].set(origin.x,origin.y,origin.z,-power*fade);
+          scratch.set(dx[beamSteps/2],-.089,dz[beamSteps/2]).normalize();
+          axes[n].set(scratch.x,scratch.y,scratch.z,range);
+        }
+      }
       for(let i=0;i<=beamSteps;i++)headlamp.distance=Math.min(headlamp.distance,.3+depth[i]);
       for(let j=0;j<=slices;j++)fan(beamSteps,power,j,reach);
     }
@@ -173,6 +289,7 @@ const fieldLighting=(()=>{
     fan(ringSteps,.57*scale*light.userData.t/.28,-1,radius);
   }
   function reset(){
+    count.value=0;
     if(!mesh?.visible)return;
     headlamp.color.copy(lampColor);
     headlamp.distance=lampDistance;
@@ -182,12 +299,15 @@ const fieldLighting=(()=>{
   function prepare(view){
     reset();
     if(!qualityLevels[graphics.quality].post)return;
+    const fade=pipeline && !squad.command && Math.abs(view.position.x)<240?
+      1-THREE.MathUtils.smoothstep(view.position.y,9,18):0;
+    if(fade)searchlights(view,fade);
     const power=player.alive && player.mesh?.visible?Math.max(.8*wetRoad.value,nightLight.value**.68):0;
     const flashes=view!==preview && !settings.reducedShake && !reducedMotion.matches;
     if(!power && !(flashes && blastLights.some(l=>l.userData.on)))return;
     if(!mesh)create();
     vertices=indices=0;
-    if(power)lamps(power);
+    if(power)lamps(power,fade);
     if(flashes)for(const l of blastLights)if(l.userData.on)flash(l);
     mesh.visible=indices>0;
     mesh.material.uniforms.fade.value.set(scene.fog.near,scene.fog.far);
@@ -197,5 +317,5 @@ const fieldLighting=(()=>{
     index.updateRange.count=indices;
     position.needsUpdate=profile.needsUpdate=index.needsUpdate=true;
   }
-  return {prepare,reset};
+  return {prepare,reset,uniforms,cones};
 })();

@@ -131,6 +131,11 @@ const surfaceLight=(()=>{
         float cloud=0.;
       #endif
       image=mix(image,skyTint*vec3(.89,.91,.94),sky*cloud*(.48+.25*surfaceRain));
+      // A wide horizon stripe and a tighter key reflection move across the
+      // curved paint together. Clouds and roughness soften the highlight.
+      float horizon=1.-smoothstep(.0,.13+.21*rough,abs(ray.y-.06));
+      image+=skyTint*horizon*(.36+.22*surfaceRain)*ambient.a;
+      image+=keyTint*pow(facing,mix(124.,29.,rough))*(.75-.5*rough)*(1.-.66*cloud);
       // A pair of moving, striped silhouettes follows the same locomotive
       // transforms as the detailed train meshes on the elevated line.
       float side=ray.z<0.?-1.:1.;
@@ -236,6 +241,11 @@ const surfaceLight=(()=>{
         glint*=1.-.44*tiny;
         vec3 response=localImage(world,ray,roughnessFactor,ambient);
         outgoingLight+=response*glint*(.62+.38*coat);
+        if(surfaceTier>0.){
+          float toward=clamp(dot(normalWS,lightDir)*.72+.31,.0,1.);
+          vec3 edgeKey=keyTint*(.074+.074*wetCoat)*toward+skyTint*.063;
+          outgoingLight+=edgeKey*rim*(.44+.56*fresh)*ambient.a;
+        }
         vec3 edge=mix(vec3(.219,.201,.162),response,.4);
         outgoingLight+=lip*edge*(.47+sky)*(1.-.81*darkSky);
   `;

@@ -74,7 +74,10 @@ function frameLighting(view){
   const along=step*Math.round((camTarget.x*hx+camTarget.z*hz)*tilt/step)/tilt;
   const x=close?0:side*hz+along*hx;
   const z=close?0:along*hz-side*hx;
-  const softness=.017+.016*wetRoad.value+.012*snowCover.value;
+  // Low sun and overcast skies broaden the penumbra, while the blocker
+  // separation in the receiver shader keeps track contact crisp.
+  const softness=.024+.021*wetRoad.value+.016*snowCover.value+
+    .014*(1-THREE.MathUtils.smoothstep(tilt,.1,.58));
   sunSpread.value=pipeline?(sc.far-sc.near)*softness/step:0;
   sun.target.position.set(x,0,z);
   sun.position.set(...angle).add(sun.target.position);

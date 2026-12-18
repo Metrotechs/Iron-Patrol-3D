@@ -253,8 +253,8 @@ function terrainMaterial(map,meters,alphaTest=0){
                 vec2 mismatch=bounce.xz-l.xz;
                 float across=dot(mismatch,vec2(eye.z,-eye.x));
                 float along=bounce.y-l.y;
-                float blur=.02+.085*(1.-pool)+.06*abs(relief);
-                across+=grit.r*.071+ripple*.017;
+                float blur=.033+.081*(1.-pool)+.095*abs(relief);
+                across+=grit.r*.071+ripple*.028+wave*.17;
                 float norm=dot(mismatch,mismatch)*.7+
                   across*across/(blur*blur)+along*along*10.;
                 glint+=fixtures[i].w*(1.-smoothstep(55.,176.,d2))/(1.+d2*.016)*
@@ -263,6 +263,19 @@ function terrainMaterial(map,meters,alphaTest=0){
               totalEmissiveRadiance+=vec3(2.8,1.34,.4)*yardPower*glint*
                 (.065+pool*.76+sheen*.5)*clamp(.94+aggregate*2.9,.14,1.66);
             }
+          }
+          // The same fixtures that reflect in the road also illuminate dry
+          // pavement. Modulate the return by paint and aggregate albedo.
+          if(yardPower>0.){
+            float poolLight=0.;
+            for(int i=0;i<4;i++){
+              vec3 lamp=fixtures[i].xyz;
+              vec2 delta=lamp.xz-skyXZ;
+              float radius2=dot(delta,delta)/max(1.,lamp.y*lamp.y);
+              poolLight+=fixtures[i].w*exp(-radius2*.83)/(1.+radius2);
+            }
+            totalEmissiveRadiance+=yardPower*poolLight*vec3(1.,.53,.19)*
+              (vec3(.046)+diffuseColor.rgb*2.68)*(1.-pool*.47);
           }
           if(puddleActive>.5){
             vec3 worldPoint=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;

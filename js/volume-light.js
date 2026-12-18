@@ -57,8 +57,10 @@ const volumeLight=(()=>{
         // Neighbouring rays may have already hit a surface. Sampling
         // a fixed mip avoids undefined gradients along their silhouettes.
         float mist=textureLod(fieldNoise,(q.xz+q.y*vec2(.4,-.23))*.0051+wind,1.5).b;
-        float density=.45+.58*smoothstep(.38,.61,mist);
-        density*=1.-smoothstep(.64,12.5,q.y);
+        // A shallow layer hugs the road beneath a thinner veil aloft.
+        // The same samples pick out breaks in both layers behind cover.
+        float density=.28+.88*smoothstep(.408,.588,mist);
+        density*=.65*(1.-smoothstep(.45,5.3,q.y))+.47*(1.-smoothstep(2.,16.,q.y));
         energy+=daylightAt(at)*density;
         at+=stepSun;
         q+=stepWorld;
