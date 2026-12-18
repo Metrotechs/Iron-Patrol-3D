@@ -13,6 +13,7 @@ const recon=(()=>{
   function coverage(b){return b.progress<1?6:b===strategy.hq?range:23;}
   const sight=unit=>patrolModels[unit.modelType].sight+campaign.loadout.sight;
   function nearby(x,z,checkCover=false){
+    if(airWing.active && airWing.sees(x,z))return true;
     for(const unit of squad.units){
       if(!unit.alive)continue;
       const p=unit.pos,r=sight(unit);
@@ -138,7 +139,7 @@ const recon=(()=>{
     for(const [i,rig] of builders.units.entries()){
       if((rigStamps[i].x-rig.x)**2+(rigStamps[i].y-rig.z)**2>=.16)dirty=true;
     }
-    if(!dirty)return false;
+    if(!dirty && !airWing.active)return false;
     baseRevision=strategy.revision;
     baseSight.clearRect(0,0,side*2,side*2);
     function reveal(p,r){
@@ -157,6 +158,7 @@ const recon=(()=>{
       rigStamps[i].set(rig.x,rig.z);
       reveal(rig,14);
     }
+    if(airWing.active)for(const f of airWing.friends)reveal(f,f.spec.sight);
     history.drawImage(baseSight.canvas,0,0);
     layer.material.uniforms.facilities.value.needsUpdate=true;
     return true;
@@ -179,22 +181,24 @@ const recon=(()=>{
       if(!active)return;
     }
     if(!layer)buildLayer();
-    if(strategy.active){
-      baseRevision=-1;
-      baseSight=canvas2d(side*2);
-      const map=new THREE.CanvasTexture(baseSight.canvas);
-      map.generateMipmaps=map.flipY=false;
-      map.minFilter=THREE.LinearFilter;
-      layer.material.uniforms.facilities.value=map;
-      layer.material.uniforms.hasBase.value=true;
-    }
+    if(strategy.active)enableBaseSight();
     history.clearRect(0,0,side*2,side*2);
     for(const p of positions)p.set(999,999,0);
     for(const p of lastStamp)p.set(999,999,0);
     nextSample=0;
     buildChart();
   }
+  function enableBaseSight(){
+    baseRevision=-1;
+    baseSight=canvas2d(side*2);
+    const map=new THREE.CanvasTexture(baseSight.canvas);
+    map.generateMipmaps=map.flipY=false;
+    map.minFilter=THREE.LinearFilter;
+    layer.material.uniforms.facilities.value=map;
+    layer.material.uniforms.hasBase.value=true;
+  }
   function update(){
+    if(airWing.active && !baseSight)enableBaseSight();
     const sample=state.time>=nextSample;
     let changed=baseSight && refreshBase(sample);
     for(const unit of squad.units){
@@ -261,6 +265,10 @@ const recon=(()=>{
       for(const rig of builders.units){
         g.moveTo(X(rig.x)+14*k,Z(rig.z));g.arc(X(rig.x),Z(rig.z),14*k,0,TAU);
       }
+    }
+    if(airWing.active)for(const f of airWing.friends){
+      const x=X(f.x),y=Z(f.z),r=f.spec.sight*k;
+      g.moveTo(x+r,y);g.arc(x,y,r,0,TAU);
     }
     g.fillStyle='#9edbd02b';g.fill();
     g.restore();

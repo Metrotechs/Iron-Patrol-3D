@@ -13,7 +13,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
   document.body.append(box);
 
   function enabled(){
-    return squad.active && squad.command && state.mode==='play' && !state.paused && rotatePrompt.hidden;
+    return squad.active && squad.command && state.mode==='play' && !state.paused && !airUI.following && rotatePrompt.hidden;
   }
   function centerCommand(x,z,height){
     if(height!==undefined)goal.height=clamp(height,19,state.large?96:72);
@@ -30,6 +30,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     updateCommandCamera(0,true);
   }
   function updateCommandCamera(dt,snap=false){
+    if(airUI.cameraView())return;
     const dx=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft));
     const dz=Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp));
     const step=goal.height*dt/Math.max(1,Math.hypot(dx,dz));
@@ -142,6 +143,7 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     const point=mapPosition(e);
     if(!point)return;
     if(teamHUD.armed)return teamHUD.send(point);
+    if(airUI.target(point))return;
     if(tactics.pending){
       if(tactics.pending==='patrol')tactics.target(point);
       else centerCommand(point.x,point.z);
@@ -211,13 +213,14 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     pointers.delete(e.pointerId);
     box.hidden=true;
     if(p.drag){
-      if(!p.touch && p.button===0 && !baseUI.open && !teamHUD.armed)selectBox(p);
+      if(!p.touch && p.button===0 && !airUI.pending && !baseUI.open && !teamHUD.armed)selectBox(p);
       return;
     }
     if(teamHUD.armed && (p.button===0 || p.button===2)){
       lastTap=null;
       return teamHUD.send(commandGround(e.clientX,e.clientY));
     }
+    if(airUI.pending && airUI.target(commandGround(e.clientX,e.clientY))){lastTap=null;return;}
     if(tactics.pending && (p.button===0 || p.button===2) && tactics.target(commandGround(e.clientX,e.clientY),p.unit)){
       lastTap=null;
       return;

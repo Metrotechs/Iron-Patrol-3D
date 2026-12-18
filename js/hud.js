@@ -269,7 +269,7 @@ function showPauseDetails(){
   document.getElementById('resume').focus();
 }
 
-const sources={standard:'Patrol',heavy:'Heavy',rival:'Rival',elite:'Foundry King',
+const sources={air:'Air strike',standard:'Patrol',heavy:'Heavy',rival:'Rival',elite:'Foundry King',
   hazard:'Battlefield hazard',fuel:'Fuel explosion',barrel:'Barrel explosion',self:'Own blast',blast:'Explosion'};
 const compass=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];
 function recordHit(source,dmg){

@@ -1,0 +1,54 @@
+#tacticWheel #airOpen{
+  position:static;translate:none;width:clamp(76px,24vh,106px);height:44px;margin:auto;
+  font-size:clamp(13px,3.5vh,16px);letter-spacing:.06em;color:#88f7ff;
+  background:linear-gradient(#16424b,#102a31);border:1px solid #67f6ff99
+}
+#airPanel{
+  width:min(670px,96vw);height:min(380px,96dvh);padding:12px;margin:auto;
+  box-sizing:border-box;max-height:none;max-width:none;color:#eef8eb;
+  background:repeating-linear-gradient(0deg,#b9ffff04 0 1px,transparent 1px 5px),linear-gradient(130deg,#17323b,#06171c 82%);
+  border:1px solid #80e4e997;border-top:3px solid #88fbfe;border-radius:9px;
+  font:700 15px var(--mono);box-shadow:0 20px 60px #0009;touch-action:manipulation
+}
+#airPanel[open]{display:flex;flex-direction:column;gap:10px}
+#airPanel::backdrop{background:#030a0dcc}
+#airPanel header,#airPanel nav:not([hidden]),.airRoster{display:flex;align-items:center;gap:8px}
+#airPanel strong{letter-spacing:.13em;color:#8bf7ff;font-size:20px}
+#airStatus{margin-left:auto;color:#dfebd8;font-size:13px}
+#airPanel button,#airBack{
+  min-height:46px;padding:6px 9px;min-width:46px;border:1px solid #9dcaca66;
+  border-radius:5px;font:700 14px var(--mono);color:#f7faf0;background:linear-gradient(#27434a,#14292e);
+  cursor:pointer;touch-action:manipulation
+}
+#airPanel #airClose{font-size:24px}
+#airPanel nav button{flex:1}
+#airPanel button:disabled{opacity:.65;cursor:default}
+#airPanel button:is([aria-pressed=true],[data-air=start]),#airPanel button:enabled:is(:active,:hover,:focus-visible){
+  background:linear-gradient(#284c36,#1a341f);border-color:var(--accent);color:var(--accent)
+}
+#airContent{overflow:auto;touch-action:pan-x pan-y;flex:1}
+#airPanel small{display:block;font-size:11px;margin-top:4px;color:#d1e3dd}
+#airPanel p{font-size:13px;color:#c2d5d5;line-height:1.5;text-align:center}
+.airBrief{max-width:460px;margin:4vh auto 0;text-align:center}
+.airBrief svg{display:block;margin:0 auto 6px;width:clamp(110px,36vh,164px);color:#87faff}
+.airBrief b{font-size:24px}
+.airBrief button{width:min(300px,90%)}
+.airRoster{overflow-x:auto;touch-action:pan-x;padding-bottom:8px}
+.airRoster button{flex:1 0 119px}
+.airTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#airPanel .airTiles button{min-height:74px}
+#airPanel .airTiles button small{line-height:1.4}
+#airPanel .airTiles button:disabled{opacity:.84}
+.airTiles.build{grid-template-columns:1fr 1fr}
+.airTiles.actions:has(:nth-child(5)){grid-template-columns:repeat(5,1fr)}
+#airBack{position:fixed;bottom:6%;left:5%;z-index:45;color:#8bf7ff}
+body:has(#airBack:not([hidden])) :is(#commandDock,#basePanel,#commandOverlay){visibility:hidden}
+@media(max-height:400px),(max-width:650px){
+  #airPanel{padding:6px}
+  #airPanel[open]{gap:5px}
+  #airPanel button{font-size:12px;padding:4px}
+  #airPanel small{font-size:10px}
+  #airPanel p{margin:7px auto;font-size:12px}
+  #airPanel .airTiles button{min-height:64px}
+  .airBrief{margin:2vh auto 0}
+}

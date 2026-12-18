@@ -73,12 +73,14 @@ const industry=(()=>{
     if(strategy.credits<spec.cost)return 'Need '+(spec.cost-Math.floor(strategy.credits))+' ore';
     return '';
   }
-  function start(b,id){
+  function start(b,id,aa=false){
     if(reason(b,id))return false;
     if(state.duel)return online.order({op:'start',site:b.id,id});
-    const spec=catalog(b)[id];
+    if(aa && (!airWing.active || id!=='patrol'))return false;
+    const spec=aa?airWing.aa:catalog(b)[id];
+    if(strategy.credits<spec.cost)return false;
     strategy.credits-=spec.cost;
-    b.queue.push({id,spec,progress:0,retry:0});
+    b.queue.push({id,spec,progress:0,retry:0,aa});
     strategy.notify(spec.name+' queued');
     playEffect('skip',{volume:.25,rate:1.3});
     return true;
@@ -112,6 +114,8 @@ const industry=(()=>{
         !builders.units.some(u=>near(u,TANK_R)) && !pickups.some(p=>near(p,.6)) &&
         !strategy.ore.some(o=>near(o,2));
     };
+    // A Condor can set a tank down directly under its cargo bay.
+    if(b.hw===0 && clear(b.x,b.z))return {x:b.x,z:b.z};
     const d=b.hw+radius+.55;
     for(const shift of [0,-2.5,2.5]){
       for(const [dx,dz] of [[shift,d],[d,shift],[-d,shift],[shift,-d]]){
@@ -135,6 +139,7 @@ const industry=(()=>{
       const p=exitPoint(b);
       const unit=p && reinforceSquad(job.id,p.x,p.z);
       if(!unit){job.retry=.35;return false;}
+      if(job.aa)airWing.arm(unit);
       strategy.notify(job.spec.name+' · Unit '+unit.id);
     }else{
       known.add(job.id);

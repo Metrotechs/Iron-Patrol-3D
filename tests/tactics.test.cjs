@@ -14,7 +14,7 @@ test('touch orders fit a compact screen, target the field and cancel on pause',a
   const p=await deploy(t,true);
   await p.tap('#tacticButton');
   const buttons=await p.locator('#tacticWheel button').evaluateAll(list=>list.map(b=>b.getBoundingClientRect().toJSON()));
-  assert.equal(buttons.length,8);
+  assert.equal(buttons.length,9);
   for(const [i,a] of buttons.entries()){
     assert.ok(a.height>=44 && a.width>=44 && a.x>=0 && a.y>=0 && a.right<=568 && a.bottom<=320);
     for(const b of buttons.slice(i+1))assert.ok(a.bottom<=b.top || b.bottom<=a.top || a.right<=b.left || b.right<=a.left);

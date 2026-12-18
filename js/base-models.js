@@ -327,6 +327,49 @@ const baseArt=(()=>{
       }
       stripe(0,1.97,0,1.54,.59);
     }
+    if(kind==='helipad'){
+      pad(6);
+      drum(black,0,.38,0,2.7,.12,2.7,24);
+      hoop(ivory,0,.46,0,2.3,.085);
+      box(ivory,0,.48,0,1.85,.06,.35);
+      for(const s of sides){
+        box(ivory,s*.93,.48,0,.35,.06,2.65);
+        for(const t of sides)drum(green,s*2.45,.61,t*2.45,.13,.23);
+      }
+    }
+    if(kind==='hangar'){
+      pad(6);
+      shell(armor,0,.36,0,5.3,2.45,5.3,.5,.25);
+      shell(steel,0,2.81,0,4.9,.57,5,.5,.32);
+      gate(2.66,3.8,2.35);
+      for(const s of sides){
+        box(gold,s*1.65,3.42,0,.24,.12,3.7);
+        box(ice,s*2.2,2.25,2.52,.25,.28,.12);
+        box(ivory,s*.5,3.43,.3,.28,.12,1.6,0,s*.73);
+      }
+      vent(0,3.4,-1.25,1.85,.8);
+    }
+    if(kind==='sam' || kind==='radar'){
+      pad(4);
+      shell(armor,0,.34,0,3.4,1.03,3.4,.4,.23);
+      drum(black,0,1.5,0,1.25,.3);
+      if(kind==='radar'){
+        drum(steel,0,2.45,0,.56,1.8,.27);
+        moving('Rotor',0,3.45,0);
+        box(edge,0,.1,0,3.48,1.31,.32,-.36);
+        for(let i=-3;i<=3;i++)box(black,i*.46,.14,.17,.12,1.22,.1,-.36);
+        box(ice,0,.8,-.24,3.36,.09,.09);
+      }else{
+        moving('Rotor',0,1.94,0);
+        box(olive,0,0,0,2,.75,1.24);
+        for(const s of sides){
+          box(steel,s*.91,.54,0,1.03,1.02,2.46,-.62);
+          for(const t of sides)for(const j of sides)
+            drum(t>0?amber:black,s*.91+j*.235,1.28+t*.19,.99-t*.14,.19,.16,.14,8,.95);
+        }
+      }
+      parent=body;
+    }
     if(kind==='sentry'){
       pad(4);
       drum(armor,0,.95,0,1.74,1.16,1.13,8);
@@ -436,7 +479,9 @@ const baseArt=(()=>{
       parent.add(tip);
     }
 
-    const size={wall:2,extractor:4,sentry:4,plant:6,repair:6,factory:6,lab:6,hq:8}[kind];
+    const airborne=kind.startsWith('air-');
+    if(airborne)airArt.build(kind.slice(4),{box,shell,drum,hoop,moving});
+    const size={helipad:6,hangar:6,radar:4,sam:4,wall:2,extractor:4,sentry:4,plant:6,repair:6,factory:6,lab:6,hq:8}[kind];
     if(size){
       const r=size/2-.09;
       parent=new THREE.Group();
@@ -471,7 +516,7 @@ const baseArt=(()=>{
       });
     }
     const height=new THREE.Box3().setFromObject(body).max.y;
-    if(kind!=='wall'){
+    if(kind!=='wall' && !airborne){
       const span=size||3.6;
       root.add(groundShade(span+1.5,span+1.5));
     }
@@ -511,7 +556,7 @@ const baseArt=(()=>{
       }
     }
     if(rotor){
-      if(kind==='sentry')rotor.rotation.y=heading;
+      if(kind==='sentry' || kind==='sam')rotor.rotation.y=heading;
       else if(kind==='factory' || kind==='lab'){
         // Retain the current orientation across power cuts and empty queues.
         const dt=Math.max(0,time-(item.lastTime??time));

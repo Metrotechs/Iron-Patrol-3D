@@ -6,6 +6,27 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 32 · Air Superiority
+
+In solo **Strategy** or **Skirmish**, open **Orders → Air Ops** in command view or press **V**. **Launch Falcon** sends up a free scout, arms the selected lead tank with anti-air missiles and enables enemy air raids for this match. Frontline supports the same choices. **Commander** offers a free Viper and raids without base construction. Classic, campaigns and private matches keep their existing rules.
+
+- **Flight** selects one aircraft. Choose **Fly to**, **Patrol** or **Strike**, then tap the battlefield or minimap. Patrol loops back to the starting point. Strike follows a visible target near the tap. Armed aircraft fire automatically. **Flight cam** follows the aircraft until you choose **Exit flight** or press **Esc**.
+- **Build** places facilities with your existing construction crews. A powered **Helipad** builds helicopters and repairs aircraft within six units. A **Drone bay** builds drones. **Radar** detects aircraft out to 58 units. A **SAM** battery intercepts spotted threats within 34.
+- **Production** spends ore and reserves space for up to six aircraft including jobs in progress. The **Factory** builds mobile AA tanks using ground squad slots. Power cuts pause production. Recycling a pad or bay returns the unused portion of its job cost.
+- **Return** sends aircraft to a powered helipad. In Commander, keep the Viper close to the current lead tank to repair it. Helicopters automatically release defensive flares, with a 12-second cooldown.
+
+| Aircraft | Role | Ore |
+| --- | --- | ---: |
+| Falcon | Fast reconnaissance with 42 sight | 65 |
+| Viper | Rockets and machine guns | 110 |
+| Titan | Heavy gunship with 185 armor | 165 |
+| Condor | Deploy a new Patrol tank at a clear site for 70 extra ore and one squad slot | 95 |
+| Scout drone | Low-cost reconnaissance | 40 |
+| Strike drone | Fast missile support | 75 |
+| Jammer drone | Keep within 31 units of an enemy scout to disrupt its raid call | 60 |
+
+Enemy scouts look for exposed ore sites and tanks. Intercept the scout or jam its call before the gunships arrive. Radar tracks flying targets through fog of war. Send a scout to locate ground targets.
+
 ## Phase 31 · Tactical squad orders
 
 In a solo **Commander**, **Strategy** or **Skirmish** battle, select your tanks and open **Orders** or press **X**. Frontline supports the same commands. The battle keeps running while you choose. Press **Esc** or tap **Orders** again to cancel a pending target.
@@ -596,10 +617,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/tactics.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs tests/fronts.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/air.test.cjs tests/tactics.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs tests/fronts.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 32 results](tests/phase32-results.md) cover air operations, touch controls and the six-aircraft Frontline benchmark.
 
 The [Phase 31 results](tests/phase31-results.md) cover squad tactics, mobile controls and a 48-vehicle benchmark.
 

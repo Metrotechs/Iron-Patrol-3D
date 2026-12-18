@@ -120,7 +120,7 @@ const duelSim=(()=>{
   }
   function place(t,cmd){
     const type=cmd.type;
-    if(!has(strategy.plans,type) || type==='hq' || !coord(cmd.x) || !coord(cmd.z))return 'Invalid site';
+    if(!has(strategy.plans,type) || type==='hq' || strategy.plans[type].air || !coord(cmd.x) || !coord(cmd.z))return 'Invalid site';
     const spec=strategy.plans[type],hw=spec.size/2;
     let x=Math.round(cmd.x/2)*2,z=Math.round(cmd.z/2)*2,deposit;
     if(t.buildings.length>=strategy.limit)return 'Base limit reached';

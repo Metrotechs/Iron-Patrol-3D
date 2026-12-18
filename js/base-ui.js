@@ -17,6 +17,10 @@ const baseUI=(()=>{
     lab:'Select after building to research upgrades',
     sentry:'Automatic defense · 19 range',
     repair:'Park nearby for +6 armor/s',
+    helipad:'Build helicopters · Repair aircraft within 6',
+    hangar:'Build drones in Air Ops',
+    radar:'Detect aircraft within 58',
+    sam:'Intercept aircraft within 34',
     wall:'Blocks movement · Build a row'
   };
   const icons={
@@ -34,6 +38,7 @@ const baseUI=(()=>{
     return descriptions[type]+' · '+spec.cost+' ore'+(spec.power<0?' · '+(-spec.power)+' power':'');
   }
   for(const type of Object.keys(descriptions)){
+    if(strategy.plans[type].air)continue;
     const spec=strategy.plans[type],button=document.createElement('button');
     button.type='button';
     button.dataset.plan=type;
@@ -70,6 +75,7 @@ const baseUI=(()=>{
     if(panel.hidden)close();
   }
   function open(){
+    airUI.cancel();
     tactics.cancel();
     clearCommandGesture();
     document.body.classList.add('constructing');
@@ -77,7 +83,7 @@ const baseUI=(()=>{
     dock.hidden=false;
     info.hidden=!site;
     send.hidden=true;
-    plans.hidden=!!site;
+    plans.hidden=!!site || !!strategy.plans[selected]?.air;
     recycle.hidden=!site || site===strategy.hq;
     place.hidden=!!site || !touchMode;
   }
@@ -391,7 +397,7 @@ const baseUI=(()=>{
     g.font='bold 11px monospace';g.textAlign='center';
     for(const b of strategy.buildings){
       const constructing=b.progress<1,damaged=b.hp<b.maxHp;
-      const job=b.queue?.[0];
+      const job=b.flight?{progress:1-b.flight.time/airWing.types[b.flight.id].seconds}:b.queue?.[0];
       if(!constructing && !damaged && !job && b.powered && b!==site)continue;
       const location=project(b.x,Math.max(1,b.h*b.progress)+1,b.z-b.hd);
       if(!location)continue;
@@ -425,5 +431,5 @@ const baseUI=(()=>{
   function hover(at){
     if(selected)cursor=at;
   }
-  return {sync,close,visit,tap,key,map,hover,draw,get open(){return !dock.hidden;}};
+  return {sync,choose,close,visit,tap,key,map,hover,draw,get open(){return !dock.hidden;}};
 })();

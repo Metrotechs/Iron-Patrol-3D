@@ -258,6 +258,7 @@ function hideSquadMarkers(){
 }
 function syncCommandControls(){
   tactics.sync();
+  airUI.sync();
   syncUnitCards();
   groupControls.sync();
   const shown=squad.active && state.mode==='play' && !state.paused;
@@ -307,7 +308,8 @@ mapGuide.textContent=touchMode?'Hold to move':'Right-click to move';
 mm.canvas.title=touchMode?'Tap to pan · Hold to move':'Click to pan · Right-click to move';
 function drawSquadMap(X,Z,scale){
   mm.save();
-  if(squad.command){
+  if(airWing.active)airUI.map(mm,X,Z);
+  if(squad.command && !airUI.following){
     // Intersect the four viewport corners with the ground. The far edge is
     // wider than the near one because the tactical view is slightly tilted.
     mm.beginPath();
@@ -435,5 +437,6 @@ function updateCommandHUD(){
     hudMeter(meter,unit.hp/unit.maxHp);
   }
   tactics.draw(markers);
+  if(airWing.active)airUI.draw(markers);
   if(state.duel && online.team)teamHUD.draw(markers);
 }

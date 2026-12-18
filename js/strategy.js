@@ -14,6 +14,10 @@ const strategy=(()=>{
     repair:   {name:'Repair',   size:6,h:4, cost:100,power:-3,hp:175,seconds:6,range:10},
     factory:  {name:'Factory',  size:6,h:4.5,cost:105,power:-3,hp:200,seconds:7},
     lab:      {name:'Lab',      size:6,h:4.5,cost:85, power:-2,hp:155,seconds:6},
+    helipad:  {name:'Helipad',size:6,h:1,cost:95,power:-2,hp:180,seconds:5,range:6,air:true},
+    hangar:   {name:'Drone bay',size:6,h:4,cost:80,power:-2,hp:150,seconds:5,air:true},
+    radar:    {name:'Radar',size:4,h:5,cost:70,power:-1,hp:120,seconds:4,range:58,air:true},
+    sam:      {name:'SAM',size:4,h:4,cost:100,power:-2,hp:160,seconds:5,range:34,air:true},
     wall:     {name:'Wall',     size:2,h:2, cost:12, power: 0,hp:130,seconds:1.2}
   };
   const buildings=[],ore=[];
@@ -111,7 +115,7 @@ const strategy=(()=>{
     const spec=plans[type];
     let x=Math.round(px/2)*2,z=Math.round(pz/2)*2;
     const bad=reason=>({x,z,reason});
-    if(!api.active || !api.hq?.alive || !Object.hasOwn(plans,type) || type==='hq' ||
+    if(!api.active || !api.hq?.alive || !Object.hasOwn(plans,type) || type==='hq' || (spec.air && !airWing.active) ||
       !Number.isFinite(x) || !Number.isFinite(z))return bad('Select a plan');
     let deposit=null;
     if(type==='extractor'){
@@ -193,7 +197,9 @@ const strategy=(()=>{
     else notify(plans[b.type].name+' lost');
   }
   function refund(b){
-    return Math.floor(plans[b.type].cost*(b.progress===0?1:.5));
+    const spec=b.flight && airWing.types[b.flight.id];
+    const pending=spec?Math.floor(spec.cost*b.flight.time/spec.seconds):0;
+    return pending+Math.floor(plans[b.type].cost*(b.progress===0?1:.5));
   }
   function recycle(b){
     if(!api.active || !squad.command || state.mode!=='play' || state.paused ||

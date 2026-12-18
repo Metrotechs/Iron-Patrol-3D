@@ -34,6 +34,7 @@ const tactics=(()=>{
   function toggle(){
     if(wheel.open || pending){cancel();feedbackUntil=0;showOrderHint();return;}
     if(!available())return;
+    airUI.cancel();
     clearCommandGesture();
     const units=Array.from(squad.selected);
     const silent=units.every(u=>u.silent);

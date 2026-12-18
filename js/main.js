@@ -55,6 +55,7 @@ function updateSolo(dt){
   else updatePlayer(dt);
   if(strategy.active)strategy.update(dt);
   if(rival.active)rival.update(dt);
+  if(airWing.active)airWing.step(dt);
   updateEnemies(dt);
   updateBullets(dt);
   if(player.alive && state.mode==='play'){

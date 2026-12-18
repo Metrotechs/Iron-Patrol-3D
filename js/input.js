@@ -192,7 +192,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(state.mode!=='play') return; // preserve native menu button activation
-  if(!state.paused && tactics.key(e))return;
+  if(!state.paused && (airUI.key(e) || tactics.key(e)))return;
   if(strategy.active && !state.paused && baseUI.key(e))return;
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;

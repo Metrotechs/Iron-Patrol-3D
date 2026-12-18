@@ -2,6 +2,7 @@
 // The roster persists through changes of view. "player" is the current focus,
 // never a copy of a vehicle or the owner of another vehicle's orders.
 function releaseUnit(unit){
+  if(unit.aa)airWing.disarm(unit);
   scene.remove(unit.mesh);
   clearExtras(unit);
   disposePatrolModel(unit);

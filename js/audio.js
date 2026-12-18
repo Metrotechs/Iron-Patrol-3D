@@ -159,6 +159,13 @@ function buildEffects(ctx){
   sample('unlock',.73);
   clang(0,460,.68);clang(.074,750,.47);
   for(const [i,n] of [294,440,587,880].entries())tone(.09+i*.058,.42,n*.98,n,.23,4,.003);
+  sample('rotors',.4);
+  for(let i=0;i<6;i++){
+    const t=i*.064;
+    tone(t,.078,105,45,.32,3);air(t,.066,120,830,.29,3);
+  }
+  sample('rocket',.62);
+  tone(0,.44,310,54,.25,3);air(0,.6,160,5400,.7,4);
   return bank;
 }
 

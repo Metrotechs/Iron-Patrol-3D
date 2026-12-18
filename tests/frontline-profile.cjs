@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 (async()=>{
   const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',args:['--mute-audio','--enable-unsafe-swiftshader']});
   try{
-    const damaged=process.env.DAMAGED==='1';
+    const damaged=process.env.DAMAGED==='1',air=process.env.AIR==='1';
     for(const [width,height,quality,touch] of [[1280,720,'high',false],[1920,1080,'high',false],[844,390,'medium',true]]){
       const p=await b.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1});
       const errors=[];
@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
       p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
       await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
       await p.waitForFunction(()=>window.__api);
-      const report=await p.evaluate(async ({q,damaged})=>{
+      const report=await p.evaluate(async ({q,damaged,air})=>{
         AU.muted=true;
         adaptiveControl.checked=false;
         statsControl.checked=true;
@@ -48,6 +48,27 @@ const assert=require('node:assert/strict');
             }
           }
         }
+        if(air){
+          strategy.credits=5000;
+          airWing.start();
+          let pad;
+          for(let z=80;z<100 && !pad;z+=2)for(let x=8;x<26 && !pad;x+=2){
+            if(!strategy.check('helipad',x,z).reason)pad=strategy.place('helipad',x,z);
+          }
+          if(!pad)throw Error('No helipad site');
+          strategy.work(pad,10);
+          for(const id of ['viper','titan','condor','viper','falcon']){
+            if(!airWing.produce(id))throw Error('Aircraft queue rejected '+id);
+            // Prime production without advancing combat or the wave timer.
+            pad.flight.time=0;
+            airWing.step(.01);
+          }
+          for(const [i,f] of airWing.friends.entries()){
+            f.x=i*6-15;f.z=69;
+            f.hp=10000;
+            airWing.order(f,'Patrol',{x:f.x,z:57});
+          }
+        }
         selectSquad(squad.units);
         centerCommand(0,68,38);
         updateCommandCamera(0,true);
@@ -66,12 +87,13 @@ const assert=require('node:assert/strict');
         ms.sort((a,b)=>a-b);
         const mean=ms.reduce((a,v)=>a+v)/ms.length;
         const smoke=scene.getObjectByName('Engine smoke');
-        return {quality:q,damaged,puffs:smoke.count,viewport:innerWidth,buffer:canvas.width,touch:touchMode,units:industry.living(),opponents:enemies.length,
+        return {quality:q,damaged,aircraft:airWing.friends.length,puffs:smoke.count,viewport:innerWidth,buffer:canvas.width,touch:touchMode,units:industry.living(),opponents:enemies.length,
           mean:+mean.toFixed(2),fps:+(1000/mean).toFixed(1),p95:+ms[170].toFixed(2),max:+ms[179].toFixed(2),
           calls:Math.round(calls/180),peakShots:peak,glError:renderer.getContext().getError()};
-      },{q:quality,damaged});
+      },{q:quality,damaged,air});
       console.log(JSON.stringify(report));
       assert.equal(report.glError,0);
+      assert.equal(report.aircraft,air?6:0);
       assert.equal(report.units+report.opponents,48);
       assert.ok(report.peakShots>0);
       if(damaged)assert.ok(report.puffs>0 && report.puffs<=256);
