@@ -54,7 +54,14 @@ const impacts=(()=>{
       g.translate(s,0);g.rotate(Math.PI/2);
     }
   }));
-  const chip=batch('Impact fragments',180,new THREE.BoxGeometry(),new THREE.MeshBasicMaterial());
+  // Point the narrow end down the trailing -Z axis. A single geometry
+  // serves tapered streaks and the thicker, tumbling shards of masonry.
+  const flake=new THREE.BoxGeometry(),points=flake.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const z=points.getZ(i),k=z<0?.21:1;
+    points.setXYZ(i,points.getX(i)*k,points.getY(i)*k,z);
+  }
+  const chip=batch('Impact fragments',180,flake,new THREE.MeshBasicMaterial());
   chip.setColorAt(0,tint);chip.instanceColor.setUsage(THREE.DynamicDrawUsage);
   const pool=Array.from({length:chip.instanceMatrix.count},()=>({life:0}));
   let cursor=0,rnd=seededVisuals(3073);
@@ -65,18 +72,20 @@ const impacts=(()=>{
   };
   function spray(kind,x,y,z,nx=0,nz=0){
     if((squad.active && !recon.nearby(x,z)) || reducedMotion.matches || settings.reducedShake)return;
-    const sparks=kind==='metal',ground=!nx && !nz;
-    const count=Math.ceil((sparks?11:ground?17:8)*qualityLevels[graphics.quality].density);
+    const radial=kind==='ejecta',sparks=radial || kind==='metal',ground=!nx && !nz;
+    if(!radial && kind!=='glass' && !ground)ordnance.impact(x,y,z,nx,nz);
+    const count=Math.ceil((radial?25:sparks?18:ground?17:8)*qualityLevels[graphics.quality].density);
     for(let i=0;i<count;i++){
       const b=pool[cursor];
       cursor=(cursor+1)%pool.length;
-      const angle=rnd()*TAU,spread=(ground?4:2)*rnd(),speed=1+rnd()*(sparks?6:2);
+      const angle=rnd()*TAU,spread=radial?7+rnd()*11:(sparks?6:ground?4:2)*rnd(),speed=1+rnd()*(sparks?9:2);
       b.x=x;b.y=y;b.z=z;
       b.dx=Math.sin(angle)*spread+nx*speed;b.dz=Math.cos(angle)*spread+nz*speed;
-      b.dy=rnd()*(ground?6:4)+(ground?2:0);
-      b.life=sparks?.14+rnd()*.19:.52+rnd()*.37;
-      b.spin=angle;b.size=sparks?.024+rnd()*.026:.05+rnd()*.092;
-      b.tint=palette[kind][i%3];b.sparks=sparks;
+      b.dy=radial?1+rnd()*11:sparks?rnd()*9-3:rnd()*(ground?6:4)+(ground?2:0);
+      b.life=b.duration=sparks?(radial?.29:.17)+rnd()*.27:.52+rnd()*.37;
+      b.spin=angle;b.size=sparks?.013+rnd()*.019:.04+rnd()*.068;
+      b.tint=palette[radial?'metal':kind][i%3];b.sparks=sparks;b.glass=kind==='glass';
+      b.bounced=false;
     }
   }
   function update(dt){
@@ -85,21 +94,27 @@ const impacts=(()=>{
       if(b.life<=0 || (b.life-=dt)<=0)continue;
       b.dy-=18*dt;b.x+=b.dx*dt;b.y+=b.dy*dt;b.z+=b.dz*dt;
       if(b.y<.09){
-        if(b.sparks){b.life=0;continue;}
+        if(b.sparks && b.bounced){b.life=0;continue;}
+        b.bounced=true;
         b.y=.09;b.dy*=-.28;b.dx*=.67;b.dz*=.67;
       }
       pose.position.set(b.x,b.y+landscape.at(b.x,b.z),b.z);
       const r=b.size*Math.min(1,b.life*8);
       if(b.sparks){
         pose.rotation.set(-Math.atan2(b.dy,Math.hypot(b.dx,b.dz)),Math.atan2(b.dx,b.dz),0,'YXZ');
-        pose.scale.set(r,r,r*6);
+        const length=Math.hypot(b.dx,b.dy,b.dz)*.041*Math.min(1,b.life*7);
+        pose.scale.set(r,r,length);
       }else{
         pose.rotation.set(b.spin+b.life*9,b.spin*2,b.life*6);
-        pose.scale.set(r,r*.75,r*1.37);
+        pose.scale.set(r,r*(b.glass?.12:.75),r*(b.glass?1.72:1.37));
       }
       pose.updateMatrix();chip.setMatrixAt(chip.count,pose.matrix);
       tint.setHex(b.tint);
-      if(b.sparks)tint.multiplyScalar(2.75);
+      if(b.sparks){
+        const heat=b.life/b.duration;
+        tint.multiplyScalar(1.12+heat*2);
+        tint.g*=heat;tint.b*=heat*heat;
+      }
       chip.setColorAt(chip.count++,tint);
     }
     if(chip.count)chip.instanceMatrix.needsUpdate=chip.instanceColor.needsUpdate=true;

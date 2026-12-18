@@ -182,6 +182,7 @@ function leaveWreck(e){
   wreck.position.set(e.x,0,e.z);
   wreck.rotation.y=e.h;
   wreck.scale.setScalar(e.scale);
+  wreck.userData.detached=false;
   wreck.userData.phase=wreckage.random()*TAU;
   updateWreckage(0);
   return wreck;

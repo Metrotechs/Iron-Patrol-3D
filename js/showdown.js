@@ -109,7 +109,10 @@ const showdown=(()=>{
     shot={actor:down?null:e,down,x,z,wreck,h:e.aimH,s:e.scale,y:landscape.at(x,z),
       age:0,duration:down?1.62:2.1,angle,lift};
     landed=null;debris.visible=false;
-    if(down)detach(e.turret,shot);
+    if(down){
+      wreck.userData.detached=true;
+      detach(e.turret,shot);
+    }
     title.textContent=boss.name;
     line.textContent='Wave '+String(state.wave).padStart(2,'0')+'  /  '+(down?'Destroyed':'Boss incoming');
     detail.textContent=down?'+'+points.toLocaleString('en-US')+' points':boss.hint;

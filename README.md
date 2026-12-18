@@ -6,6 +6,14 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 36 · Combat realism
+
+Choose **Depot 07 → Night → Trackside** and hit a steel loading door. Sparks fan out from the impact, cool as they fall and skip off the pavement. A tank explosion throws shards through a rolling fireball. Watch the dust race along the road as the darker smoke rises.
+
+Burning wrecks have broken tracks, a tipped turret and flames that curl up through the engine deck. In Strategy, watch the factory panels buckle and settle into glowing rubble. You can drive through the debris as soon as the building falls.
+
+Smoke thins in command view. Phones use fewer layers, and reduced motion turns off the new blast and impact effects. Damage, scouting ranges and routes are unchanged.
+
 ## Phase 35 · Cinematic lighting
 
 For a close look, choose **Depot 07 → Night or Storm** and drive in **Trackside** on High or Ultra. Cool searchlights sweep across the entrances while the tank's twin headlights cut through the mist. Warm loading lights pick out the paint and grates on wet pavement. In Commander, watch the searchlight under a Viper follow its nose as it banks.
@@ -641,6 +649,8 @@ node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tes
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 36 results](tests/phase36-results.md) cover combat effects, wrecks, demolition and frame times.
 
 The [Phase 35 results](tests/phase35-results.md) cover searchlights, visibility, night driving and frame times.
 

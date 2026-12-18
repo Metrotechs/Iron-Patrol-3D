@@ -261,7 +261,9 @@ test('each structure sheds its own panels, including moving machinery, independe
     strategy.recycle(obj);
     return {rows,lost,reset,recycled:copies().length,error:renderer.getContext().getError()};
   });
-  assert.equal(result.rows.length,8);
+  assert.deepEqual(result.rows.map(row=>row[0]).sort(),[
+    'extractor','factory','hangar','helipad','hq','lab','plant','radar','repair','sam','sentry','wall'
+  ]);
   for(const [type,...row] of result.rows)assert.deepEqual(row,[true,true,true,true],type);
   assert.deepEqual(result.lost,[true,true,true,true,true,1]);
   assert.deepEqual([result.reset,result.recycled,result.error],[true,0,0]);

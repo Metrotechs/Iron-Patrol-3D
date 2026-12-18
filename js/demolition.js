@@ -28,14 +28,17 @@ const demolition=(()=>{
       float height=max(0.,pivot.y-pivot.w);
       float impact=(speed+sqrt(speed*speed+40.*height))*.05;
       float flight=min(t,impact);
-      float roll=flight*span*1.25;
+      float roll=flight*span*1.58+smoothstep(impact,impact+.28,t)*.31*span;
   `;
   const movePanel=`
       vec3 transformed=turnPanel(position-pivot.xyz,axis,roll)+pivot.xyz;
       transformed.xz+=impulse.xz*flight;
       transformed.y+=speed*flight-10.*flight*flight;
       transformed.y+=.11*min(1.,span)*sin(3.14159*clamp((t-impact)*5.,0.,1.));
-      transformed.y-=(.38+pivot.w*2.)*smoothstep(impact+.035,impact+.57,t);
+      // Buckle on contact, then settle gradually into the low debris.
+      float crush=smoothstep(impact,impact+.31,t);
+      transformed.y*=1.-.71*crush;
+      transformed.y-=(.4+pivot.w)*smoothstep(1.15,2.08,elapsed);
   `;
   function create(){
     const geo=new THREE.BufferGeometry();
@@ -63,7 +66,9 @@ const demolition=(()=>{
         .replace('skyUp=1.;','skyUp=objectNormal.y;');
       shader.fragmentShader='uniform float elapsed;\n'+shader.fragmentShader.replace(
         '#include <output_fragment>',`
-          outgoingLight*=1.-.83*smoothstep(.08,1.05,elapsed);
+          outgoingLight*=1.-.86*smoothstep(.08,1.05,elapsed);
+          outgoingLight+=vec3(.78,.115,.013)*(1.-smoothstep(.12,1.25,elapsed))
+            *(.21+.79*pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.));
           #include <output_fragment>
         `);
     };
