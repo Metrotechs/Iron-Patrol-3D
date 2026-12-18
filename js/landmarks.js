@@ -49,17 +49,20 @@ const landmarks=(()=>{
     for(const t of sides){
       box(amber,6*t,16.5,1,1.4,1.13,34);
       box(iron,6*t,16.1,2,1.6,.31,33);
-      for(const s of sides)beam(ink,.094,2.85*t,16,9+s,2.85*t,8.8,9+s);
     }
+    details();
+    for(let i=-7;i<8;i++)box(i%2?ink:amber,i,17,2.88,.66,1.28,.13,-.36);
+    for(const t of sides)for(let i=0;i<19;i++)box(tin,t*6,18.6,i-14,1.5,.1,.1);
+  }
+  function hoist({box,beam,details}){
+    for(const t of sides)for(const s of sides)beam(ink,.094,2.85*t,16,9+s,2.85*t,8.8,9+s);
     box(iron,0,16,9,13,1,3);
     box(cream,4,14.5,9,2,2.6,2.8);
     box(teal,4,14.7,9,2.2,1.38,3);
     box(iron,0,8.76,9,8,.62,3);
     box(red,0,7.25,9,8,2.6,3);
     details();
-    for(let i=-7;i<8;i++)box(i%2?ink:amber,i,17,2.88,.66,1.28,.13,-.36);
     for(let i=-3.8;i<=3.8;i+=.36)box(red,i,7.25,10.52,.17,2.25,.11);
-    for(const t of sides)for(let i=0;i<19;i++)box(tin,t*6,18.6,i-14,1.5,.1,.1);
   }
   function vessel({box,beam,details}){
     box(ink,0,1.75,0,45,3.7,10);
@@ -191,10 +194,15 @@ const landmarks=(()=>{
     box(amber,0,19,0,7,.68,6);
     box(iron,0,20.6,0,5,3,3);
     beam(ink,.34,1,20,0,16,9,0);beam(amber,1.5,0,21,-1,0,21,2,true);
-    box(iron,0,11,0,7,4,7);box(red,0,11,0,7.3,1,7.3);
+    beam(ink,.22,0,19,0,0,1,0);
     beam(iron,2,0,6,1,-18,1,1);
     details();
     for(let i=0;i<9;i++)box(amber,-i*2,6.95-i*.55,1,.23,.26,2.4);
+  }
+  function oreLift({box,details}){
+    box(iron,0,11,0,7,4,7);box(red,0,11,0,7.3,1,7.3);
+    for(const s of sides)box(amber,0,12.7,s*3.5,7.3,.26,.25,0,0,0,1);
+    details();
   }
   function furnace({box,beam,details},w,h,d,color){
     box(ink,0,h*.5,0,w,h,d);
@@ -241,13 +249,16 @@ const landmarks=(()=>{
       const mesh=new THREE.Mesh(cache.get(key),outskirts.paint);
       mesh.name=draw.name;
       mesh.position.set(x,0,z);mesh.rotation.y=yaw;mesh.scale.setScalar(scale);
-      mesh.castShadow=mesh.receiveShadow=inside;
+      mesh.castShadow=mesh.receiveShadow=!!inside;
       worldGroup.add(mesh);
+      if(inside)inside.mesh=mesh;
+      if(draw===vessel || draw===hoist || draw===oreLift)frontArt.motion(mesh,draw.name,yaw);
       if(arena==='port' && !inside){
         // The transparent sea reveals reflected hulls below the waterline.
         const reflection=mesh.clone();
         reflection.scale.y*=-1;
         reflection.name='Harbor reflection';worldGroup.add(reflection);
+        if(draw!==gantry)mesh.userData.mirror=reflection;
       }
     }
     let i=0;
@@ -258,21 +269,21 @@ const landmarks=(()=>{
       const tint=[teal,red,amber,0x47639a,red,0x478963][i%6];
       switch(arena){
         case 'port':
-          o.paint=tint;put(container,x,z,yaw,[w,h,d,tint],1,true);break;
+          o.paint=tint;put(container,x,z,yaw,[w,h,d,tint],1,o);break;
         case 'ashfall':
-          o.paint=0x66514b;put(ruin,x,z,yaw+(i%4<2?Math.PI:0),[w,h,d,i%3?0x906856:0x6d6a6b],1,true);
+          o.paint=0x66514b;put(ruin,x,z,yaw+(i%4<2?Math.PI:0),[w,h,d,i%3?0x906856:0x6d6a6b],1,o);
           effects.fires.push([x,2.44,z,i%3?2.9:4.2]);
           effects.fires.push([x-Math.sign(x)*(hw+.5),.04,z,1.45]);
           break;
         case 'arctic':
-          o.paint=0x9db6ce;put(polar,x,z,yaw,[w,h,d,i%3?0xe96034:0x30689a],1,true);
+          o.paint=0x9db6ce;put(polar,x,z,yaw,[w,h,d,i%3?0xe96034:0x30689a],1,o);
           effects.ice.push([x,z,hw,hd]);break;
         case 'canyon':
-          if(o.metal)put(hauler,x,z,yaw,[w,h,d],1,true);
+          if(o.metal)put(hauler,x,z,yaw,[w,h,d],1,o);
           else effects.cliffs.push([x,z,hw,hd,h]);
           break;
         case 'foundry':
-          o.paint=0x703b30;put(furnace,x,z,yaw,[w,h,d,i%4<2?cyan:0xe050ff],1,true);
+          o.paint=0x703b30;put(furnace,x,z,yaw,[w,h,d,i%4<2?cyan:0xe050ff],1,o);
           effects.vents.push([x,h+.15,z,2.2]);
           effects.heat.push([x,z,hw,hd]);break;
       }
@@ -284,6 +295,7 @@ const landmarks=(()=>{
       const edge=(t,n)=>[c*t-s*(A+n),-c*(A+n)-s*t];
       if(arena==='port'){
         put(gantry,...edge(-A*.38,14),a);
+        put(hoist,...edge(-A*.38,14),a);
         put(vessel,...edge(A*.27,24),a);
       }else if(arena==='ashfall'){
         for(let j=-A;j<A;j+=14){
@@ -298,6 +310,8 @@ const landmarks=(()=>{
         for(let j=-A-4;j<A+10;j+=14)effects.cliffs.push([...edge(j,17+rnd()*6),12,12,9+rnd()*18]);
         put(headframe,...edge(-A*.43,7),a,[],.9);
         put(headframe,...edge(A*.48,6),a,[],.66);
+        put(oreLift,...edge(-A*.43,7),a,[],.9);
+        put(oreLift,...edge(A*.48,6),a,[],.66);
       }else{
         for(let j=-A+10;j<A;j+=24){
           const [x,z]=edge(j,12),scale=.66+rnd()*.5;

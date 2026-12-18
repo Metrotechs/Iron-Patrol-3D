@@ -116,6 +116,12 @@ const teamAI=(()=>{
     const units=view.units.filter(u=>u.hp>0);
     develop(view,hq,units);
     command(view,hq,units);
+    // Avoid incoming strikes even if the opponent is still out of sight.
+    for(const u of units){
+      const away=fronts.avoid(u);
+      if(!away)continue;
+      order({op:'move',ids:[u.id],formation:'line',x:u.x+away.x*9,z:u.z+away.z*9});
+    }
   }
   reset();
   return {reset,update};

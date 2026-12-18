@@ -711,6 +711,7 @@ function sectorMap(){
 function resetWorld(){
   // Barrels may already be detached. Both meshes use only shared assets.
   impacts.clear();
+  fronts.clear();
   fieldEffects.reset();
   depotVapor.removeFromParent();
   disposeObj(worldGroup,[outskirts.paint,lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
@@ -740,7 +741,10 @@ function buildWorld(){
   }
   landscape.build();
   surfaceLight.bake();
-  if(battlefields.active())landmarks.build();
+  if(battlefields.active()){
+    landmarks.build();
+    frontArt.build();
+  }
   else industrialDetail();
   rebuildProps();
 }

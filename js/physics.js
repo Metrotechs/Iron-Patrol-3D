@@ -42,8 +42,9 @@ function segmentHitsBox(x0,z0,x1,z1,o,pad=0){
 }
 // A structure at either end of the segment should not block its own sight.
 function losBlocked(x0,z0,x1,z1,ignore=null,other=null){
+  if(fronts.hidden(x0,z0,x1,z1))return true;
   for(const o of obstacles){
-    if(!o.alive || !o.block || o===ignore || o===other) continue;
+    if(o.kind==='water' || !o.alive || !o.block || o===ignore || o===other) continue;
     if(o.kind==='barrel') continue; // barrels don't block sight
     if(segmentHitsBox(x0,z0,x1,z1,o)) return true;
   }

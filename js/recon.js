@@ -265,5 +265,5 @@ const recon=(()=>{
     g.fillStyle='#9edbd02b';g.fill();
     g.restore();
   }
-  return {reset,update,prepare,nearby,drawMap,range};
+  return {reset,update,prepare,nearby,drawMap,range,redraw(){if(terrain)buildChart();}};
 })();

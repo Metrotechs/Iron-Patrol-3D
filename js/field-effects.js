@@ -17,7 +17,7 @@ const fieldEffects=(()=>{
     if(particles){
       particles.visible=!still && !squad.command;
       particles.position.x=view.position.x;particles.position.z=view.position.z;
-      particles.geometry.setDrawRange(0,Math.floor(qualityLevels[graphics.quality].density*particles.geometry.attributes.position.count));
+      particles.geometry.setDrawRange(0,Math.floor(qualityLevels[graphics.quality].density*(state.arena==='canyon'?.46+.54*fronts.intensity:1)*particles.geometry.attributes.position.count));
     }
   }
 
@@ -224,7 +224,7 @@ const fieldEffects=(()=>{
           vec3 fire=mix(vec3(2.34,.085,.002),vec3(4.5,1.42,.086),smoothstep(.34,.83,heat));
           vec3 soot=mix(vec3(.018,.013,.023),vec3(.19,.159,.155),a);
           float smoke=clamp(.68+3.2*(a-.5)+1.18*(b-.5),0.,1.)*smoothstep(.0,.24,v.y);
-          float alpha=m*mix(smoke,smoothstep(.16,.43,heat)*1.51,hot);
+          float alpha=m*mix(smoke,smoothstep(.16,.43,heat)*1.51,hot)*smoothstep(.0,.11,v.y);
           gl_FragColor=vec4(mix(soot,fire,hot),min(1.,alpha)*fade);
           #include <encodings_fragment>
         }`
@@ -233,6 +233,7 @@ const fieldEffects=(()=>{
     const group=partsBatch(worldGroup,material,parts,false,new THREE.PlaneGeometry());
     group.name=flame?'Street fires':'Smoke columns';group.frustumCulled=false;
     group.renderOrder=flame?3:2;
+    return group;
   }
   function foundry(heat){
     const rails=[],streams=[],halos=[];
@@ -302,5 +303,5 @@ const fieldEffects=(()=>{
     if(state.arena==='canyon')squall(false,rand);
     if(state.arena==='port')sea();
   }
-  return {build,prepare,reset};
+  return {build,prepare,reset,stacks};
 })();

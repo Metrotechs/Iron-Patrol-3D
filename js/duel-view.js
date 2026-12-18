@@ -24,7 +24,7 @@ const duelView=(()=>{
         j && validId(j.token) && project(industry.catalog(b),j.id) && finite(j.progress) && j.progress>=0 && j.progress<=1);
   }
   function valid(s){
-    return s && [s.time,s.credits,s.capacity,s.demand,s.income,s.kills].every(finite) &&
+    return s && fronts.valid(s.cover,s.time) && [s.time,s.credits,s.capacity,s.demand,s.income,s.kills].every(finite) &&
       [null,0,1,2].includes(s.winner) && list(s.tech,techLimit,id=>project(industry.tech,id)) &&
       new Set(s.tech).size===s.tech.length &&
       list(s.ore,state.large?18:10,point) && strategy.ore.every(o=>s.ore.some(p=>p.x===o.x && p.z===o.z)) &&
@@ -146,6 +146,7 @@ const duelView=(()=>{
   function apply(s,initial=false){
     if(!valid(s) || (!initial && s.time<state.time))throw new Error('Invalid match update');
     state.time=s.time;state.kills=s.kills;
+    fronts.sync(s.cover,s.time);
     if(initial){
       squad.active=squad.command=rival.active=true;
       squad.formation='line';

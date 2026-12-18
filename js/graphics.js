@@ -356,6 +356,7 @@ function renderView(view){
     view.updateMatrixWorld();
     landscape.prepare();
     fieldEffects.prepare(view);
+    if(battlefields.active())frontArt.prepare(view);
     meadow.prepare(view);
     outskirts.prepare(view);
     freightLine.prepare(view);

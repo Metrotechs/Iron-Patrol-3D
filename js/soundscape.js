@@ -159,7 +159,7 @@ function updateSoundscape(dt){
   s.gear.rate.setTargetAtTime(.55+travel*.97,now,.085);
   level(s.gear,.009*travel+.007*turn);
   const paved=isPaved(player.pos.x,player.pos.z);
-  const wet=raining(),snow=graphics.weather==='snow' || state.arena==='arctic';
+  const wet=raining() || fronts.storm>.12,snow=graphics.weather==='snow' || state.arena==='arctic';
   const trackGain=.033*Math.sqrt(travel);
   for(const channel of [s.steel,s.gravel,s.mud]){
     channel.rate.setTargetAtTime(.48+travel*1.26,now,.06);
@@ -169,7 +169,8 @@ function updateSoundscape(dt){
   level(s.mud,trackGain*(snow?.48:wet?(paved?.51:1.2):0));
 
   const night=nightLight.value>.5;
-  if(s.weather!==graphics.weather || s.arena!==state.arena || s.night!==night){
+  if(s.weather!==graphics.weather || s.arena!==state.arena || s.night!==night || s.wet!==wet){
+    s.wet=wet;
     s.night=night;
     s.weather=graphics.weather;s.arena=state.arena;
     const dust=s.weather==='dust';
@@ -181,7 +182,10 @@ function updateSoundscape(dt){
     level(s.field,s.arena==='random'&&!wet&&!dust&&!snow&&!night?.007:0);
     if(!wet && s.rumble){s.rumble.stop(now+.1);s.rumble=null;}
   }
-  if(wet && (s.delay-=elapsed)<=0){
+  const strike=state.arena==='port' && fronts.zones[0]?.kind==='port' && fronts.zones[0].age>=.55;
+  if(strike && !s.struck)s.delay=0;
+  s.struck=strike;
+  if((wet || strike) && (s.delay-=elapsed)<=0){
     s.delay=12+s.rand()*14;
     const src=AU.ctx.createBufferSource();
     src.buffer=s.thunder;src.playbackRate.value=.87+s.rand()*.22;

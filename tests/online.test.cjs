@@ -78,6 +78,19 @@ test('a guest joins the host battlefield and returns to their own map and sky',a
   assert.deepEqual(layouts[0].slice(0,4),['arctic','night',1,42]);
   assert.ok(layouts[0][4].length>20);
   assert.equal(layouts[0][5],0);
+  // The guest requests a breach. The host alone aims, shoots, and removes cover.
+  const slot=await guest.evaluate(()=>{
+    const o=fronts.cover.find(o=>o.z===-39);
+    orderSquad(o.x,o.z);
+    return o.index;
+  });
+  await both(page=>page.waitForFunction(i=>!fronts.cover[i].alive,slot,{timeout:60000}));
+  const cover=await both(page=>page.evaluate(i=>{
+    const o=fronts.cover[i];
+    return [o.integrity,openPoint(o.x,o.z,TANK_R),Math.round(o.fell*1000)];
+  },slot));
+  assert.deepEqual(cover[0],cover[1]);
+  assert.deepEqual(cover[0].slice(0,2),[0,true]);
   await host.close();
   await guest.waitForFunction(()=>online.phase==='lost' && state.mode==='over');
   await guest.tap('#backMenu');

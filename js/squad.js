@@ -264,6 +264,8 @@ function assignSlots(units,slots){
 function orderSquad(x,z){
   if(!Number.isFinite(x) || !Number.isFinite(z))return false;
   if(!squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return;
+  const cover=fronts.target(x,z);
+  if(cover)return orderAssault(cover);
   if(rival.active){
     const site=rival.buildings.find(b=>b.known && Math.abs(b.x-x)<=b.hw && Math.abs(b.z-z)<=b.hd);
     if(site)return orderAssault(site);
@@ -277,8 +279,10 @@ function orderSquad(x,z){
 // Stop on open ground facing the structure. Coming from different sides of
 // cover, each tank needs a clear view and its own parking space.
 function orderAssault(site){
-  if(!rival.active || !site?.known || !site.alive || !rival.buildings.includes(site) ||
+  const breach=site?.breakable;
+  if(!site?.alive || (!breach && (!rival.active || !site.known || !rival.buildings.includes(site))) ||
      !squad.command || !squad.selected.size || state.mode!=='play' || state.paused)return false;
+  if(state.duel && breach)return online.units({op:'breach',target:site.index},'Breaking cover');
   if(state.duel)return online.units({op:'attack',target:site.id},'Attacking '+strategy.plans[site.type].name);
   const units=Array.from(squad.selected);
   const occupied=squad.units.filter(u=>u.alive && !squad.selected.has(u)).map(u=>u.order || u.pos);
@@ -314,7 +318,7 @@ function routeSquad(units,slots,site=null){
     unit.assault=site;
     unit.order={...goals[i],route:paths[i],version,check:.32,best:Infinity,stalled:0,retries:0};
   }
-  commandFeedback(site?'Attacking '+strategy.plans[site.type].name:'Moving',units.length);
+  commandFeedback(site?.breakable?'Breaking cover':site?'Attacking '+strategy.plans[site.type].name:'Moving',units.length);
   return true;
 }
 function haltSquad(){
@@ -419,7 +423,7 @@ function driveOrder(unit,dt){
   const point=goal && nextPoint(unit,goal,dt);
   if(point){
     const turn=angDiff(unit.h,approachHeading(unit,point));
-    const step=dt*(state.perk==='handling'?5.6:4);
+    const step=dt*(state.perk==='handling'?5.6:4)*(fronts.ice(x,z)?.78:1);
     unit.h+=clamp(turn,-step,step);
     const remaining=Math.hypot(point.x-x,point.z-z);
     speed=Math.min(7.4*speedBonus(unit),remaining*5)*Math.max(0,Math.cos(turn));
@@ -453,7 +457,7 @@ function guardUnit(unit,dt){
       contact=e;range=distance;
     }
   }
-  if(rival.active){
+  if(rival.active || unit.assault){
     const b=unit.assault;
     if(b?.alive && Math.hypot(b.x-x,b.z-z)<20 && !losBlocked(x,z,b.x,b.z,b))contact=b;
     else if(!contact)contact=rivalInRange(x,z,range);

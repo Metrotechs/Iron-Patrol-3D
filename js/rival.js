@@ -94,7 +94,7 @@ const rival=(()=>{
 
   function vacant(x,z,r,deposit=null){
     const overlaps=(p,pad)=>Math.abs(x-p.x)<r+pad && Math.abs(z-p.z)<r+pad;
-    return Math.max(Math.abs(x),Math.abs(z))+r<=ARENA-5 && openPoint(x,z,r+.25) &&
+    return Math.max(Math.abs(x),Math.abs(z))+r<=ARENA-5 && !fronts.reserved(x,z,r) && openPoint(x,z,r+.25) &&
       !strategy.ore.some(o=>o!==deposit && overlaps(o,2)) &&
       !squad.units.some(u=>u.alive && (overlaps(u.pos,TANK_R+3) || u.order && overlaps(u.order,TANK_R))) &&
       !enemies.some(e=>!e.dead && (overlaps(e,TANK_R*e.scale) ||

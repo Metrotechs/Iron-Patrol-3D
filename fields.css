@@ -11,6 +11,13 @@
 #menu #allFields.chosen svg{display:none}
 #menu #allFields.chosen:after{content:'›';font-size:20px}
 #menu #allFields:hover{border-color:white}
+#frontLabel{
+  position:fixed;pointer-events:none;z-index:8;transform:translate(-50%,-100%);
+  font:800 clamp(10px,1.4vw,12px) var(--mono);letter-spacing:.05em;
+  background:#251709ed;color:#ffdf9e;padding:4px 7px;border-bottom:2px solid #ffb11d;white-space:nowrap
+}
+body:not(.playing) #frontLabel,body:is(.paused,.constructing) #frontLabel,
+body:has(#perks.show) #frontLabel{display:none}
 #fieldPicker{
   position:fixed;box-sizing:border-box;width:min(1120px,95vw);max-width:none;
   max-height:94dvh;margin:auto;padding:clamp(12px,2.4vw,30px);

@@ -43,6 +43,10 @@ canvas.addEventListener('webglcontextrestored',wakeGame);
 
 function updateSolo(dt){
   state.time+=dt;
+  if(fronts.cover.length){
+    fronts.step(state.time);
+    if(!player.alive || showdown.active)return;
+  }
   if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
   if(squad.active)updateSquad(dt);
   else updatePlayer(dt);

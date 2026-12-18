@@ -1,6 +1,6 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v29-1';
+const RELEASE='v30-1';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;
@@ -21,7 +21,7 @@ const paths=[
   'js/install.js','js/peer-link.js','js/duel-sim.js','js/duel-view.js','js/lobby.js','js/room-links.js','js/team-ai.js','js/online.js','js/team-hud.js',
   'js/relay-art.js','js/dawn-art.js','js/iron-dawn.js','js/mission-film.js','js/mission-board.js','js/campaign.js',
   'js/skyline.js','js/yard-light.js','js/field-lighting.js','js/gpu-finish.js','js/gpu-fx.js','js/battle-wear.js','js/impacts.js','js/roads.js','js/meadow.js','js/landscape.js','js/outskirts.js','js/freight.js','js/surface-light.js','js/optics.js',
-  'js/demolition.js','js/ordnance.js','js/tracers.js','js/thermal.js','js/showdown.js','js/battlefields.js','js/field-effects.js','js/landmarks.js','js/field-picker.js','js/main.js'
+  'js/demolition.js','js/ordnance.js','js/tracers.js','js/thermal.js','js/showdown.js','js/battlefields.js','js/field-effects.js','js/landmarks.js','js/field-picker.js','js/fronts.js','js/front-art.js','js/main.js'
 ];
 const assets=new Set(paths.map(path=>new URL(path,scope).href));
 

@@ -29,7 +29,7 @@ const surfaceLight=(()=>{
       texels[k+3]=255;
     }
     for(const o of obstacles){
-      if(!['wall','building','rock','freight'].includes(o.kind))continue;
+      if(!o.alive || !['wall','building','rock','freight'].includes(o.kind))continue;
       const mat=o.mesh?.material;
       if(o.paint)solid.setHex(o.paint);
       else if(o.kind==='rock')solid.setHex(0x777d84);

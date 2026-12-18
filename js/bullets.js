@@ -53,7 +53,7 @@ function updateBullets(dt){
       if(Math.abs(b.x)>ARENA||Math.abs(b.z)>ARENA){ dead=true; break; }
       // obstacles
       for(const o of obstacles){
-        if(!o.alive || !o.block || o===b.owner) continue;
+        if(!o.alive || !o.block || o.kind==='water' || o===b.owner) continue;
         if(b.x>o.x-o.hw-0.05&&b.x<o.x+o.hw+0.05&&b.z>o.z-o.hd-0.05&&b.z<o.z+o.hd+0.05){
           if(o.barrel){ damageBarrel(o); dead=true; }
           else {
@@ -61,6 +61,7 @@ function updateBullets(dt){
             if(o.kind==='rival' && b.fromPlayer)rival.hit(o,b.dmg);
             sfxImpact(b.x,b.z,o.kind==='freight'||o.kind==='building'||o.kind==='base'||o.kind==='rival');
             impacts.strike(o,b.x,b.z,false,b);
+            if(o.breakable)fronts.hit(o,b.dmg);
             burst(b.x,b.z,4,0xffd070,4,0.25,'spark',0.5);
             dead=true;
           }
@@ -117,6 +118,7 @@ function updateBullets(dt){
 function explode(x,z,radius,dmg,scale=1,kind='blast'){
   ordnance.ignite(x,z,scale,kind);
   leaveScorch(x,z,scale);
+  if(battlefields.active())frontArt.crater(x,z,scale);
   impacts.blast(x,z,radius);
   scatterProps(x,z,radius);
   debris(x,z,scale);
@@ -150,6 +152,10 @@ function explode(x,z,radius,dmg,scale=1,kind='blast'){
     }
     for(const o of obstacles){
       if(!player.alive) break;
+      if(o.alive && o.breakable && kind!=='fuel'){
+        const d=Math.hypot(Math.max(0,Math.abs(o.x-x)-o.hw),Math.max(0,Math.abs(o.z-z)-o.hd));
+        if(d<radius)fronts.hit(o,dmg*(1-.6*d/radius));
+      }
       if(o.alive&&o.barrel){
         const db=Math.hypot(x-o.x,z-o.z);
         if(db<radius) damageBarrel(o);

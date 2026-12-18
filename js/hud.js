@@ -67,7 +67,7 @@ function updateMinimap(){
   let liveBarrels=0;
   if(!enemies.length){
     for(const o of obstacles)if(o.barrel && o.alive)liveBarrels++;
-    if(!squad.active && sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
+    if(!battlefields.active() && !squad.active && sameItems && mapSample.x===player.pos.x && mapSample.z===player.pos.z &&
        mapSample.h===player.h && mapSample.barrels===liveBarrels && mapSample.yaw===cameraRig.yaw)return;
   }
   mapSample.command=squad.command;mapSample.focus=player;
@@ -93,6 +93,7 @@ function drawMinimap(){
     mm.fillStyle = o.barrel? '#c05038' : (o.kind==='building'? '#585f6a':'#6a7078');
     mm.fillRect(X(o.x-o.hw),Z(o.z-o.hd),o.hw*2*sc,o.hd*2*sc);
   }
+  if(battlefields.active())frontArt.map(mm,X,Z,sc);
   for(const p of pickups){
     if(squad.active && !p.mesh.visible)continue;
     mm.fillStyle='#57d06b';
@@ -269,7 +270,7 @@ function showPauseDetails(){
 }
 
 const sources={standard:'Patrol',heavy:'Heavy',rival:'Rival',elite:'Foundry King',
-  barrel:'Barrel explosion',self:'Own blast',blast:'Explosion'};
+  hazard:'Battlefield hazard',fuel:'Fuel explosion',barrel:'Barrel explosion',self:'Own blast',blast:'Explosion'};
 const compass=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];
 function recordHit(source,dmg){
   const dx=(source?.x??player.pos.x)-player.pos.x;
@@ -379,12 +380,28 @@ function updateWarnings(){
   }
   for(let i=shown.length;i<edges.length;i++) hudHidden(edges[i],true);
 }
+const frontLabel=document.getElementById('frontLabel');
+const frontNames={ashfall:'FIRE',arctic:'THIN ICE',foundry:'STEEL SPILL',port:'LIGHTNING',canyon:'ROCKSLIDE'};
+function frontWarning(){
+  if(!showdown.active && state.mode==='play'){
+    for(const q of fronts.zones){
+      if(q.age>=0 || !projectContact(q.x,.6,q.z) || Math.abs(screenPos.x)>.95 || Math.abs(screenPos.y)>.9)continue;
+      hudText(frontLabel,frontNames[q.kind]+'  ·  '+Math.ceil(-q.age)+'s');
+      hudPosition(frontLabel,clamp((1+screenPos.x)*innerWidth/2,72,innerWidth-72),
+        clamp((1-screenPos.y)*innerHeight/2-28,36,innerHeight-40));
+      hudHidden(frontLabel,false);
+      return;
+    }
+  }
+  hudHidden(frontLabel,true);
+}
 let armorPaint='';
 function updateHUD(){
   if(squad.active){recon.update();updateCommandHUD();}
   if(campaign.active)campaign.hud();
   updateEncounter();
   updateWarnings();
+  frontWarning();
   hudText(healthText,Math.ceil(player.hp));
   hudMeter(el.hp,Math.max(player.hp,0)/player.maxHp);
   const paint=player.hp>50? 'linear-gradient(90deg,#69c33f,#a4e05a)' :

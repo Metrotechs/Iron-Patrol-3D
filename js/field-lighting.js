@@ -87,7 +87,7 @@ const fieldLighting=(()=>{
   function clip(items,n,radius){
     const {x,z}=origin;
     for(const box of items){
-      if(!box.alive || box.block===false || box.known===false)continue;
+      if(box.kind==='water' || !box.alive || box.block===false || box.known===false)continue;
       const a=box.x-x,b=box.z-z;
       const distance=Math.max(Math.abs(a)-box.hw,Math.abs(b)-box.hd);
       if(distance>=radius*1.12)continue;

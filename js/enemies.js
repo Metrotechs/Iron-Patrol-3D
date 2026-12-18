@@ -217,8 +217,10 @@ function updateEnemies(dt){
       const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz);
       if(od<TANK_R*(e.scale+o.scale) && od>.01){ dirX+=ox/od*1.2; dirZ+=oz/od*1.2; }
     }
+    const escape=fronts.avoid(e);
+    if(escape){dirX=escape.x;dirZ=escape.z;}
     e.wait=Math.max(0,e.wait-dt);
-    const holding=atPost || e.wait>0 || e.phase!=='pursuit';
+    const holding=(atPost && !escape) || e.wait>0 || e.phase!=='pursuit';
     const turn=angDiff(e.h,Math.atan2(dirX,dirZ));
     if(!holding) e.h+=clamp(turn,-e.turn*dt,e.turn*dt);
     // A squad can circle an expanded map faster than a straggler can follow.
@@ -229,7 +231,7 @@ function updateEnemies(dt){
     const travel=e.travelT>12?Math.min(1,(e.travelT-12)/4)*Math.min(1,(dist-20)/9):0;
     const pace=travel?lerp(e.speed,10.5,travel):e.speed;
     const speed=holding?0:pace*(e.waypoint || returning || travel?Math.max(0,Math.cos(turn)):1);
-    const response=dt*(e.waypoint || rival || holding?7:3);
+    const response=dt*(e.waypoint || rival || holding?7:3)*(fronts.ice(e.x,e.z)?.74:1);
     e.vel.x=lerp(e.vel.x,Math.sin(e.h)*speed,response);
     e.vel.z=lerp(e.vel.z,Math.cos(e.h)*speed,response);
     e.x+=e.vel.x*dt; e.z+=e.vel.z*dt;

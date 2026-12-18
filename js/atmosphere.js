@@ -1,5 +1,5 @@
 'use strict';
-// Weather is decorative. It never adds obstacles or changes visibility checks.
+// Preset weather is cosmetic. Match visibility follows the shared clock in fronts.js.
 const weatherRandom=seededVisuals(287);
 const rainCount=4800;
 const drops=new Float32Array(rainCount*6);
@@ -72,6 +72,7 @@ function updateWeather(dt){
   if(graphics.weather==='cycle'){
     updateDayCycle(state.mode==='menu'?weatherClock.value+43:state.time);
   }
+  frontArt.weather();
   if(headlamp.visible){
     const {pos,h}=player;
     const x=Math.sin(h),z=Math.cos(h);

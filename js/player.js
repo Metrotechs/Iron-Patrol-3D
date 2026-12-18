@@ -74,7 +74,7 @@ function updatePlayer(dt){
   player.vel.x+=fx*accel*thr*dt;
   player.vel.z+=fz*accel*thr*dt;
   // friction
-  const fr=Math.pow(0.2,dt);
+  const fr=Math.pow(fronts.ice(player.pos.x,player.pos.z)?.32:.2,dt);
   player.vel.x*=fr; player.vel.z*=fr;
   // clamp speed
   const sp=Math.hypot(player.vel.x,player.vel.z);

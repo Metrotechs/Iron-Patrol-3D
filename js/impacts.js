@@ -122,7 +122,7 @@ const impacts=(()=>{
     const wagon=o.kind==='freight',steel=o.metal||depot||wagon||o.kind==='base'||o.kind==='rival';
     if(shot && steel)tracers.glance(shot,nx,nz);
     if(!blast)spray(steel?'metal':'concrete',x+nx*.14,1,z+nz*.14,nx,nz);
-    if(!['building','wall','freight'].includes(o.kind) || o.sector)return;
+    if(o.breakable || !['building','wall','freight'].includes(o.kind) || o.sector)return;
     const yaw=Math.atan2(nx,nz);
     const span=(side?o.hd:o.hw)-(wagon?(side?.6:.1):0);
     const size=blast?1.93:.83+rnd()*.52;

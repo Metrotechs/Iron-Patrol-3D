@@ -47,7 +47,7 @@ const duelSim=(()=>{
           const x=cx+i,z=cz+j;
           if(Math.max(Math.abs(x),Math.abs(z))>ARENA-8 || Math.hypot(x,z)<7)continue;
           const pair=[{x,z},{x:-x,z:-z}];
-          if(!pair.every(p=>openPoint(p.x,p.z,3.2) && ore.every(o=>distance(o,p)>=12)))continue;
+          if(!pair.every(p=>!fronts.reserved(p.x,p.z,3.2) && openPoint(p.x,p.z,3.2) && ore.every(o=>distance(o,p)>=12)))continue;
           ore.push(...pair);
           break search;
         }
@@ -134,7 +134,7 @@ const duelSim=(()=>{
     if(!sees(t,{x,z}))return 'Scout this area first';
     const overlaps=(p,r)=>Math.abs(p.x-x)<hw+r && Math.abs(p.z-z)<hw+r;
     if(ore.some(o=>o!==deposit && overlaps(o,2)))return 'Leave ore deposits free';
-    if(!openPoint(x,z,hw))return 'Ground blocked';
+    if(fronts.reserved(x,z,hw) || !openPoint(x,z,hw))return 'Ground blocked';
     if(teams.some(side=>side.units.some(u=>living(u) &&
       (overlaps(u,TANK_R) || (side===t && u.goal && overlaps(u.goal,TANK_R))))))return 'Keep site clear';
     if(t.credits<spec.cost)return 'Not enough ore';
@@ -239,7 +239,10 @@ const duelSim=(()=>{
     }
     if(cmd.op==='hold'){units.forEach(halt);return '';}
     let target=null;
-    if(cmd.op==='attack'){
+    if(cmd.op==='breach'){
+      target=Number.isInteger(cmd.target) && fronts.cover[cmd.target];
+      if(!target?.alive)return 'Unknown cover';
+    }else if(cmd.op==='attack'){
       target=teams[1-t.side].buildings.find(b=>b.id===cmd.target && b.known);
       if(!target)return 'Unknown target';
     }else if(!coord(cmd.x) || !coord(cmd.z) || !['line','column','wedge'].includes(cmd.formation)){
@@ -309,7 +312,7 @@ const duelSim=(()=>{
     }
     const to=u.route[0],d=distance(to,u);
     const turn=angDiff(u.h,Math.atan2(to.x-u.x,to.z-u.z));
-    u.h=angDiff(0,u.h+clamp(turn,-4*dt,4*dt));
+    u.h=angDiff(0,u.h+clamp(turn,-4*dt,4*dt)*(fronts.ice(u.x,u.z)?.78:1));
     const step=dt*7.4*patrolModels[u.kind].speed*Math.max(0,Math.cos(turn));
     // Opposing squads can contest the same location without occupying
     // each other. Resume the route once the opponent moves or falls.
@@ -356,12 +359,22 @@ const duelSim=(()=>{
   // losses result in a draw even when the host issued the first order.
   function volley(dt){
     const hits=new Map();
+    fronts.step(time,teams,hits);
     for(const t of teams){
       for(const u of t.units)if(living(u))aim(t,u,dt,hits);
       for(const b of t.buildings)if(b.type==='sentry' && b.powered)aim(t,b,dt,hits);
     }
     if(!hits.size)return;
+    // All guns have fired. Break neutral cover before resolving vehicle hits.
+    function blast(o,r,power){
+      for(const t of teams)for(const u of t.units)if(living(u)){
+        const d=distance(o,u);
+        if(d<r)hits.set(u,(hits.get(u)||0)+power*(1-.6*d/r));
+      }
+    }
+    for(const [p,amount] of hits)if(p.breakable)fronts.hit(p,amount,blast);
     for(const [p,amount] of hits){
+      if(p.breakable)continue;
       p.hp=Math.max(0,p.hp-amount);
       p.damagedAt=time;
     }
@@ -379,7 +392,7 @@ const duelSim=(()=>{
     if(!cmd || typeof cmd!=='object' || Array.isArray(cmd))return 'Invalid order';
     const t=teams[side];
     if(cmd.op==='place')return place(t,cmd);
-    if(cmd.op==='move'||cmd.op==='attack'||cmd.op==='hold')return maneuver(t,cmd);
+    if(cmd.op==='move'||cmd.op==='attack'||cmd.op==='breach'||cmd.op==='hold')return maneuver(t,cmd);
     if(!Number.isInteger(cmd.site))return 'Invalid order';
     const b=t.buildings.find(p=>p.id===cmd.site);
     if(!b || b===t.hq)return 'Site unavailable';
@@ -409,7 +422,7 @@ const duelSim=(()=>{
   function snapshot(side){
     if((side!==0 && side!==1) || !teams[side])return null;
     const t=teams[side],other=teams[1-side];
-    return {time:round(time),winner,credits:t.credits,capacity:t.capacity,demand:t.demand,
+    return {time:round(time),...(fronts.cover.length?{cover:fronts.snapshot()}:{}),winner,credits:t.credits,capacity:t.capacity,demand:t.demand,
       income:t.income,kills:t.kills,tech:[...t.tech],ore:[...t.deposits].map(point),
       buildings:t.buildings.map(b=>site(b,true)),units:t.units.map(u=>unit(u,true)),
       foes:other.units.filter(u=>living(u) && sees(t,u,true)).map(u=>unit(u,false)),

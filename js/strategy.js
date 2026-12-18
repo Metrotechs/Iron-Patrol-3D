@@ -90,7 +90,7 @@ const strategy=(()=>{
         for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2){
           if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;
           const x=cx+i,z=cz+j;
-          if((state.large && Math.max(Math.abs(x),Math.abs(z))>ARENA-8) || !openPoint(x,z,3.2) || ore.some(o=>Math.hypot(o.x-x,o.z-z)<12))continue;
+          if((state.large && Math.max(Math.abs(x),Math.abs(z))>ARENA-8) || fronts.reserved(x,z,3.2) || !openPoint(x,z,3.2) || ore.some(o=>Math.hypot(o.x-x,o.z-z)<12))continue;
           const mesh=baseArt.create('ore');
           mesh.position.set(x,0,z);
           mesh.visible=false;
@@ -127,7 +127,7 @@ const strategy=(()=>{
     if(ore.some(o=>o!==deposit && Math.abs(o.x-x)<hw+2 && Math.abs(o.z-z)<hw+2))return bad('Reserve ore for extractors');
     if(campaign.dawn && campaign.relays.some(p=>Math.hypot(Math.max(0,Math.abs(p.x-x)-hw),
       Math.max(0,Math.abs(p.z-z)-hw))<6))return bad('Keep tower clear');
-    if(!openPoint(x,z,hw))return bad('Ground blocked');
+    if(fronts.reserved(x,z,hw) || !openPoint(x,z,hw))return bad('Ground blocked');
     const overlaps=(p,r)=>Math.abs(p.x-x)<hw+r && Math.abs(p.z-z)<hw+r;
     if(squad.units.some(u=>u.alive && (overlaps(u.pos,TANK_R) || (u.order && overlaps(u.order,TANK_R)))) ||
        enemies.some(e=>!e.dead && overlaps(e,TANK_R*e.scale)) || pickups.some(p=>overlaps(p,.6)))return bad('Keep site clear');

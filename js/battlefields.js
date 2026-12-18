@@ -214,12 +214,13 @@ const battlefields=(()=>{
     const pavement=new THREE.Mesh(new THREE.PlaneGeometry(2*ARENA,2*ARENA),terrainMaterial(asphalt,2*ARENA,map.ground?0:.5));
     pavement.rotation.x=-Math.PI/2;pavement.position.y=.035;
     pavement.renderOrder=1;pavement.receiveShadow=true;worldGroup.add(pavement);
+    fronts.build();
     // Mirror flammable cover as well. Never consume the gameplay stream.
     const rand=seededVisuals(state.seed^0x9b612);
     let pairs=0;
     for(let i=0;i<100 && pairs<6;i++){
       const x=9+rand()*35,z=(9+rand()*35)*(rand()>.5?1:-1);
-      if(!placeClear(x,z,1) || !placeClear(-x,-z,1))continue;
+      if(fronts.reserved(x,z,1) || !placeClear(x,z,1) || !placeClear(-x,-z,1))continue;
       addBarrel(x,z);addBarrel(-x,-z);pairs++;
     }
   }

@@ -6,6 +6,17 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Phase 30 · Dynamic battlefields
+
+Try **Blackwater Port** in **All 8 maps**. Drive toward the striped bridge support at either of the two off-centre crossings. Fire three stock shells into the support. The deck holds until the last tank drives off, then the water closes the route. Shots can still cross the gap. In command view, select a squad and click or tap a support to order the attack.
+
+- **Open a lane.** Two standard hits clear a striped barricade. Larger structures start smoking at half strength. Four hits flatten a city ruin and six bring down a container stack, polar building, ore truck or furnace. The outer defences and natural cliffs stay put.
+- **Use the smoke.** After cover falls, smoke interrupts automatic fire and spotting for up to nine seconds. A driver can still fire through it. Fire at a red fuel tank from a distance to set off its neighbour. The last eight wrecks and 24 craters stay on the field until you redeploy.
+- **Watch the rings.** Yellow rings on the ground and minimap give four seconds of warning. Get clear before lightning strikes, the ice fractures, rocks fall, a street catches fire or molten steel spills. Fire spreads beyond its initial radius. Both armies take damage in the marked areas.
+- **Plan for weather.** Each match has periods of reduced visibility. Port rain intensifies, canyon winds carry sand and blizzards leave fresh snow on Arctic Command. Your chosen sky returns as the storm passes. Turning on **Reduce camera shake** hides the lightning bolt and reduces moving scenery. Warnings and damage stay the same.
+
+These rules apply to the five fields below, including private matches. Everyone in a private game on these fields needs Phase 30. The host resolves cover damage, movement and hits. A rematch starts with intact cover. Depot 07, Switchyard 12, Random field and campaign missions keep their earlier rules.
+
 ## Five new battlefields
 
 Open **All 8 maps** on the deployment screen. Pick a picture to preview the field with your tank, then choose **Deploy**. On a new field, tap its name to reopen the picker. For a close look at the scenery, try **Trackside**.
@@ -14,9 +25,9 @@ Open **All 8 maps** on the deployment screen. Pick a picture to preview the fiel
 |---|---|---|
 | **Blackwater Port** | Rain | Follow the container lanes to the low quay wall. Look for the ships and cranes reflected in the sea. |
 | **Ashfall City** | Sunset | Cut through the central crossroads, then use the broken apartment blocks for cover as embers drift past. |
-| **Arctic Command** | Night | Cross the frozen lake under the northern lights. The ice reflects your headlights and keeps normal traction. |
+| **Arctic Command** | Night | Cross the frozen lake under the northern lights. Ease off the throttle early. Your tank slides farther on the ice. |
 | **Red Canyon** | Dust storm | Follow the winding haul roads past parked ore trucks. Use the rock cuts to break an enemy’s line of sight. |
-| **Neon Foundry** | Night | Follow the glowing furnace grates into the casting hall lanes. Tanks can cross the molten steel channels safely. |
+| **Neon Foundry** | Night | Follow the glowing furnace grates into the casting hall lanes. Cross the grates safely and watch for glowing spill rings. |
 
 The five fields work in Classic, Commander, Strategy, Skirmish and private matches. Frontline extends each field. Campaign missions keep their original maps. In private games, everyone needs a version that includes the host’s battlefield.
 
@@ -530,6 +541,8 @@ js/
   battlefields.js  layouts, pavement, chart and mirrored cover
   landmarks.js     battlefield structures and distant scenery
   field-effects.js water, fire, ice, aurora, dust and molten steel
+  fronts.js        cover damage, bridge closures, hazards and shared match state
+  front-art.js     moving machinery, warning rings, smoke, craters and debris
   field-picker.js  menu previews and map selection
   bullets.js    projectiles, explosions, damage handling
   pickups.js    repair / score pickups
@@ -558,10 +571,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs tests/fronts.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 30 results](tests/phase30-results.md) cover destructible terrain, battlefield hazards, multiplayer synchronization and frame times.
 
 The [Phase 29 results](tests/phase29-results.md) cover map selection, seeded layouts, routes, performance, private play and offline launches.
 

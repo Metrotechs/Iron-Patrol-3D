@@ -112,7 +112,7 @@ const online=(()=>{
     return true;
   }
   function opened(id){
-    if(seat===0)send(id,'room',{version:version(),designs:true,room,seat:id});
+    if(seat===0)send(id,'room',{version:version(),...(battlefields.maps[room.arena]?{fronts:true}:{}),designs:true,room,seat:id});
   }
   function refreshLobby(){
     const local=!!(readyMask & (1<<seat));
@@ -134,21 +134,21 @@ const online=(()=>{
     const teams=m.version===3 && m.designs===true && typeof next.large==='boolean' &&
       ['teams','coop'].includes(next.mode) && Number.isInteger(m.seat) &&
       m.seat>=1 && m.seat<(next.mode==='teams'?4:2);
-    if(!duel && !teams)return false;
+    if((!duel && !teams) || (battlefields.maps[next.arena] && m.fronts!==true))return false;
     seat=teams?m.seat:1;
     room={arena:next.arena,seed:next.seed,large:next.large===true,mode:teams?next.mode:'duel'};
     designs=m.designs===true;
     links.joined(0);
     connected=teams?1|(1<<seat):full();
     phase='waiting';
-    if(send(0,'joined',{version:version(),designs})){
+    if(send(0,'joined',{version:version(),...(battlefields.maps[room.arena]?{fronts:true}:{}),designs})){
       if(teams)refreshLobby();
       else lobby.connected(room,seat);
     }
     return true;
   }
   function admit(id,m){
-    if(m.type!=='joined' || (m.version!==version() && !(version()===1 && m.version===undefined)) ||
+    if(m.type!=='joined' || (battlefields.maps[room.arena] && m.fronts!==true) || (m.version!==version() && !(version()===1 && m.version===undefined)) ||
        (shared() && m.designs!==true))return false;
     designs=m.designs===true;
     links.joined(id);

@@ -103,9 +103,9 @@ function updateWreckage(dt,view=camera){
   for(const w of traces.wrecks){
     if(!w.visible)continue;
     const age=w.userData.age+=dt;
-    if(age>=6){w.visible=false;continue;}
+    if(age>=6 && !battlefields.active()){w.visible=false;continue;}
     const {x,z}=w.position,s=w.scale.x,h=w.rotation.y,phase=w.userData.phase;
-    w.position.y=Math.min(0,5-age)*s;
+    w.position.y=battlefields.active()?-.18*clamp(age-5,0,1)*s:Math.min(0,5-age)*s;
     const cos=Math.cos(h),sin=Math.sin(h);
     for(const [dx,y,dz,width,height,depth,yaw,color] of parts){
       wreckPose.rotation.set(.1,h+yaw,.12,'YXZ');

@@ -121,8 +121,8 @@ function terrainMaterial(map,meters,alphaTest=0){
   material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest+'-'+canyon+'-'+arctic;
   material.onBeforeCompile=shader=>{
     yardLight.attach(shader);
-    Object.assign(shader.uniforms,{wetRoad,puddleImage,puddleProjection,puddleActive});
-    shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive;\n'+shader.fragmentShader
+    Object.assign(shader.uniforms,{snowDrift:frontArt.snow,wetRoad,puddleImage,puddleProjection,puddleActive});
+    shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive,snowDrift;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         ${arctic && !field?'vec3 slab=diffuseColor.rgb;':''}
@@ -162,7 +162,7 @@ function terrainMaterial(map,meters,alphaTest=0){
           float pack=smoothstep(-.15,.09,height+patches*.32+dust.r*.21);
           float depth=${field?'.58+.41*pack':'(.045+.56*pack)*(1.-paint*.88)'};
           vec3 powder=vec3(.53,.65,.77)+relief*.34+earth.b*.21;
-          diffuseColor.rgb=mix(diffuseColor.rgb,powder,depth);
+          diffuseColor.rgb=mix(diffuseColor.rgb,powder,min(1.,depth+snowDrift*(.1+.33*pack)));
           relief*=.64;
         }
         ${arctic && !field?`
