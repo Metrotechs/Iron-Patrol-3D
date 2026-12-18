@@ -105,6 +105,7 @@ const duelView=(()=>{
       if(u.alive && row.hp<=0){
         squad.selected.delete(u);
         ordnance.ignite(row.x,row.z,1);
+        battlefieldWear.crater(row.x,row.z,1);
         leaveWreck({x:row.x,z:row.z,h:row.h,scale:1});
         sfxExplode(row.x,row.z,1);
         changed=true;

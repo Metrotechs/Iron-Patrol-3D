@@ -165,6 +165,7 @@ function pooledEffect(pool,limit,make){
   return obj;
 }
 function leaveScorch(x,z,scale){
+  battlefieldWear.crater(x,z,scale);
   const burn=pooledEffect(traces.burns,traces.maxBurns,()=>{
     const mesh=new THREE.Mesh(burnGeo,new THREE.MeshBasicMaterial({
       map:scorchMap,transparent:true,depthWrite:false
@@ -189,6 +190,7 @@ function leaveWreck(e){
 }
 function updateTraces(dt){
   updateTrails(dt);
+  battlefieldWear.update(dt);
   for(const b of traces.burns){
     if(!b.visible) continue;
     const age=b.userData.age+=dt;

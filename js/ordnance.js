@@ -209,7 +209,7 @@ const ordnance=(()=>{
   }
   function aftermath(dt,density){
     soot.material.uniforms.visibility.value=squad.command?.54:1;
-    const wind=graphics.weather==='dust'?1.75:raining()?-1:1;
+    const wind=battlefieldWear.wind();
     const detail=touchMode?Math.min(.5,density):density;
     const layers=1+Math.ceil(4*detail),clouds=Math.ceil(6*detail);
     for(let i=hits.length-1;i>=0;i--){

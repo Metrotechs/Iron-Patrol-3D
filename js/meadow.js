@@ -54,8 +54,9 @@ const meadow=(()=>{
   }
   const grassMaterial=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
   grassMaterial.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{wind,range,sunlit,snowCover,wetRoad,eye});
-    shader.vertexShader='uniform float wind,range,snowCover,wetRoad;uniform vec3 sunlit;uniform vec2 eye;\n'+
+    Object.assign(shader.uniforms,{wind,range,sunlit,snowCover,wetRoad,eye,motion},battlefieldWear.uniforms);
+    shader.vertexShader=battlefieldWear.surfaceGLSL+
+      'uniform float wind,range,snowCover,wetRoad,motion;uniform vec3 sunlit;uniform vec2 eye;uniform vec4 grassBlasts[4];\n'+
       shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         vec2 root=instanceMatrix[3].xz;
@@ -63,6 +64,24 @@ const meadow=(()=>{
         float blade=max(0.,position.y);
         float visible=1.-smoothstep(range*.73,range,distance(root,eye));
         transformed.x-=.29*gust*blade*blade;
+        if(fieldWearActive>.5){
+          vec4 ground=wearAt(root);
+          float pressed=max(ground.r,smoothstep(.12,.7,ground.b));
+          transformed.y*=1.-.86*pressed;
+          vColor.rgb*=1.-.57*ground.b-.19*pressed;
+        }
+        if(motion>.5){
+          for(int i=0;i<4;i++){
+            vec4 b=grassBlasts[i];
+            if(b.w<=0.)continue;
+            vec2 d=root-b.xy;
+            float strength=b.w*(1.-smoothstep(.22,b.z,length(d)));
+            vec2 lean=normalize(d+vec2(.001))*.78*strength*blade;
+            transformed.x+=dot(normalize(instanceMatrix[0].xz),lean);
+            transformed.z+=dot(normalize(instanceMatrix[2].xz),lean);
+            transformed.y*=1.-strength*.39;
+          }
+        }
         transformed.y*=1.-snowCover*.35;
         transformed*=visible;
         vColor.rgb=mix(vColor.rgb,vec3(.38,.46,.51)*(.36+blade),snowCover*.81)*sunlit;

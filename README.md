@@ -6,6 +6,14 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 38 · Living Battlefields
+
+Drive off the pavement in **Random field** during snow or rain. The treads press grooves into the surface, build up ridges along the sides and flatten grass. Explosions leave dark craters and fragments visible after the smoke has cleared.
+
+At **Depot 07** in sustained rain, pools spread across the low spots and a moving tank pushes ripples and spray away from its treads. Park in a snowstorm to watch powder gather on the upper armor. Rain gradually rinses dirt and mud away.
+
+Ruts and craters use rendered surface relief. A fresh match starts with clean ground. Low and touch presets keep smaller buffers, and reduced motion quiets the grass and puddle animations.
+
 ## Phase 37 · Visual polish
 
 Choose **Trackside** on High and drive past the loading doors at Depot 07. Look for steadier edges on the gun barrel, railings and painted numbers. Try **Day cycle** to see the color balance follow the sky. Headlights stay warm against the blue shadows, and bright flashes leave the exposure steady.
@@ -655,6 +663,8 @@ node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tes
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 38 results](tests/phase38-results.md) cover terrain wear, rain and snow, and frame times.
 
 The [Phase 37 results](tests/phase37-results.md) compare camera motion, detail retention and frame times across presets.
 

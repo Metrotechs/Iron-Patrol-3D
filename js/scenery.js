@@ -143,8 +143,9 @@ function terrainMaterial(map,meters,alphaTest=0){
   material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest+'-'+canyon+'-'+arctic;
   material.onBeforeCompile=shader=>{
     yardLight.attach(shader);
-    Object.assign(shader.uniforms,{chipsMap:{value:stoneGrain},snowDrift:frontArt.snow,wetRoad,puddleImage,puddleProjection,puddleActive});
-    shader.fragmentShader='uniform sampler2D chipsMap,puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive,snowDrift;\n'+shader.fragmentShader
+    Object.assign(shader.uniforms,{chipsMap:{value:stoneGrain},snowDrift:frontArt.snow,wetRoad,puddleImage,puddleProjection,puddleActive},battlefieldWear.uniforms);
+    shader.fragmentShader=battlefieldWear.surfaceGLSL+
+      'uniform sampler2D chipsMap,puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive,snowDrift;uniform vec2 surfaceWeather;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         ${arctic && !field?'vec3 slab=diffuseColor.rgb;':''}
@@ -158,7 +159,13 @@ function terrainMaterial(map,meters,alphaTest=0){
             (1.-smoothstep(11.,18.,cameraPosition.y));
         }
         float height=earth.b+earth.r*.23+grit.b*.32+grit.r*.1+chip*.036;
-        float pool=(1.-smoothstep(-.071,-.053,height))*wetRoad;
+        float damp=max(wetRoad,surfaceWeather.x*.64);
+        float waterLevel=surfaceWeather.x*.077;
+        float pool=(1.-smoothstep(-.071+waterLevel,-.053+waterLevel,height))*damp;
+        vec4 tread=fieldWearActive>.5?wearAt(skyXZ):vec4(0.);
+        float rut=tread.r*(.66+.34*smoothstep(-.12,.13,dust.r));
+        float bowl=tread.b*(.69+.31*smoothstep(-.13,.14,grit.b));
+        float raised=max(tread.g,tread.a);
         float aggregate=grit.g+earth.g*.52+dust.g*.86;
         float patches=earth.r+grit.r*.54;
         float relief=aggregate*.62+grit.r*.45+dust.r*.4;
@@ -193,12 +200,16 @@ function terrainMaterial(map,meters,alphaTest=0){
         float rim=wetRoad*(1.-smoothstep(.005,.044,abs(height+.047)));
         diffuseColor.rgb*=1.-wetRoad*.22-pool*.36-rim*.23;
         diffuseColor.rgb*=mix(vec3(1.),vec3(.71,.56,.41),smoothstep(.065,.18,earth.b+grit.r*.47));
-        if(snowCover>.5){
+        float snowAmount=max(snowCover,surfaceWeather.y);
+        if(snowAmount>.01){
           // Thin windblown slush on worn pavement, deeper drifts in the grass.
           float pack=smoothstep(-.15,.09,height+patches*.32+dust.r*.21);
           float depth=${field?'.58+.41*pack':'(.045+.56*pack)*(1.-paint*.88)'};
           vec3 powder=vec3(.53,.65,.77)+relief*.34+earth.b*.21;
-          diffuseColor.rgb=mix(diffuseColor.rgb,powder,min(1.,depth+snowDrift*(.1+.33*pack)));
+          float drift=max(snowDrift,surfaceWeather.y);
+          float packDepth=min(1.,depth+drift*(.1+.33*pack))*snowAmount;
+          packDepth*=1.-.68*rut-.27*bowl;
+          diffuseColor.rgb=mix(diffuseColor.rgb,powder,packDepth);
           relief*=.64;
         }
         ${arctic && !field?`
@@ -208,10 +219,20 @@ function terrainMaterial(map,meters,alphaTest=0){
           diffuseColor.rgb=mix(diffuseColor.rgb,slab*vec3(.66,.92,1.08),ice);
           pool=max(pool,.67*ice);relief*=1.-.88*ice;
         `:''}
+        // Raised shoulders catch light around the darker compressed soil.
+        // A broken, granular rim stays visible around cooled impacts.
+        relief+=raised*.46-rut*.85-bowl*1.19;
+        float charred=smoothstep(.06,.66,tread.b*(1.+.29*grit.r+.32*dust.b));
+        vec3 scorched=vec3(.047,.033,.023)+max(0.,dust.g)*.055;
+        diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.42*rut),scorched,charred*.91);
+        float rubble=tread.a*(.23+.77*smoothstep(-.095,.118,dust.g+grit.b));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.17,.11),rubble*.57);
+        diffuseColor.rgb+=tread.g*(vec3(.066,.039,.019)+snowAmount*vec3(.14,.17,.22))*(.71+.78*dust.g);
+        pool=max(pool,damp*rut*.72);
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=mix(clamp(.83+patches*.6+loose*.25-.31*wetRoad-rim*.16,.29,.98),.13,pool);
+        roughnessFactor=mix(clamp(.83+patches*.6+loose*.25-.31*damp-rim*.16,.29,.98),.13,pool);
       `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
@@ -224,7 +245,7 @@ function terrainMaterial(map,meters,alphaTest=0){
         ${field?'':`
           // Stagger small expanding rings across the puddles, in metres.
           float ripple=0.;
-          if(wetRoad>.5){
+          if(damp>.47){
             vec2 cell=skyXZ*1.36;
             vec2 jitter=texture2D(noiseField,(floor(cell)+.5)/64.).rg;
             float age=fract(weatherClock*1.38+jitter.r*17.);
@@ -301,7 +322,7 @@ function terrainMaterial(map,meters,alphaTest=0){
     // The mirror preview already has its own projected image.
     if(!field)shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`
       #include <output_fragment>
-      gl_FragColor.a=1.-${arctic?'max(wetRoad,ice)':'wetRoad'}*(1.-puddleActive)*clamp(.15+.7*pool+.33*sheen+.2*relief,.025,.95);
+      gl_FragColor.a=1.-${arctic?'max(damp,ice)':'damp'}*(1.-puddleActive)*clamp(.15+.7*pool+.33*sheen+.2*relief,.025,.95);
     `);
   };
   return material;

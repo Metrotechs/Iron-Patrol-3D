@@ -772,6 +772,7 @@ function sectorMap(){
 }
 
 function resetWorld(){
+  battlefieldWear.reset();
   // Barrels may already be detached. Both meshes use only shared assets.
   impacts.clear();
   fronts.clear();

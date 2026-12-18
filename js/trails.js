@@ -143,6 +143,7 @@ function stampTracks(actor,p,heading,scale){
     }
     const x=(p.x+last.x)*.5,z=(p.z+last.z)*.5;
     const surface=trailSurface(x,z);
+    battlefieldWear.track(x,z,dx,dz,heading,scale);
     stamp.surface=surface;stamp.born=trailTime.value;stamp.life=imprints[surface].life;
     stamp.opacity=surface==='pavement'?.48:.87;
     // Join the actual left/right contact points, even during sideways slip.
@@ -190,12 +191,13 @@ function emitTrail(actor,p,dt,scale){
   actor.dustT=(actor===player?.09:.15)/((.48+.52*density)*(.55+.45*power));
   const sin=Math.sin(actor.h),cos=Math.cos(actor.h);
   const dir=actor.vel.x*sin+actor.vel.z*cos<0?-1:1;
-  const wet=raining();
+  const wet=raining() || Math.max(wetRoad.value,battlefieldWear.uniforms.surfaceWeather.value.x*.64)>.46;
   for(let side=-1;side<=1;side+=2){
     const x=p.x+(side*1.08*cos-dir*1.37*sin)*scale;
     const z=p.z-(side*1.08*sin+dir*1.37*cos)*scale;
     const surface=trailSurface(x,z);
     const mud=surface==='mud',snow=surface==='snow',road=surface==='pavement';
+    if(wet && road)battlefieldWear.ripple(x,z,actor.h,power);
     const flecks=wet?Math.ceil(3*density*power):0;
     for(let j=0;j<=flecks && wakeCount<wakePool.length;j++){
       const q=wakePool[wakeCount++];

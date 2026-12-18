@@ -159,8 +159,12 @@ const battleWear=(()=>{
     const surface=trailSurface(p.x,p.z);
     const step=dist<2?dist:0;
     c.x=clamp(c.x+step*(surface==='dirt'?.043:-.009)-(raining()?.23:0)*dt,0,1);
-    c.y=clamp(c.y+step*(surface==='mud'?.064:-.014),0,1);
-    c.z=clamp(c.z+(surface==='snow'?step*.054:-dt*.42),0,1);
+    const rain=(raining() || wetRoad.value>.5) && graphics.weather!=='snow';
+    const fallingSnow=graphics.weather==='snow' || (state.arena==='arctic' && fronts.intensity>.2);
+    const settledSnow=fallingSnow && step<dt*1.15?dt*.045:0;
+    const wetMud=step>0 && surface==='mud';
+    c.y=clamp(c.y+step*(wetMud?.064:-.014)-(rain && !wetMud?.082:0)*dt,0,1);
+    c.z=clamp(c.z+settledSnow+(surface==='snow'?step*.054:-dt*.42),0,1);
     if(actor.hp>=actor.maxHp && c.w>0){
       c.w=Math.max(0,c.w-dt*2);
       if(!c.w){w.count=0;for(const v of w.hits)v.w=0;}
