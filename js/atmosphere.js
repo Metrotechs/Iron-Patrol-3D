@@ -91,7 +91,13 @@ function updateWeather(dt){
       drops[i+3]=drops[i]+length*.28;drops[i+4]=drops[i+1]+length;
       drops[i+5]=drops[i+2]-length*.16;
     }
-    streaks.attributes.position.needsUpdate=true;
+    // The preset and the storm front each limit the active prefix. Leave
+    // inactive drops in GPU memory instead of uploading the entire buffer.
+    const position=streaks.attributes.position;
+    if(streaks.drawRange.count){
+      position.updateRange.count=streaks.drawRange.count*3;
+      position.needsUpdate=true;
+    }
   }
   if(wind.visible)wind.children.forEach((m,i)=>{
     m.position.x+=dt*(graphics.weather==='dust'?6:1.2)*(1+i%4*.16);

@@ -35,6 +35,7 @@ function makePipeline(){
     ...volumeLight.uniforms,...fieldLighting.uniforms,
     frameMap:{value:target.texture},depthMap:{value:target.depthTexture},
     texel:{value:new THREE.Vector2()},...thermal.uniforms,
+    balance:{value:optics.palette()},compact:{value:false},
     traceSteps:{value:12},focus:{value:0},vehicleImage:{value:0},edgeResolve:{value:1},occlusion:{value:0},lightMapFx:{value:bright.texture},
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
@@ -175,6 +176,7 @@ function makePipeline(){
     uniform sampler2D frameMap,lightMapFx,depthMap;
     uniform vec2 texel;
     uniform float occlusion,focus,vehicleImage,edgeResolve;
+    uniform bool compact;
     uniform mat4 toWorld,toView,clipMap;
     uniform vec3 viewUp,skyFog,skyKey,skyDir;
     uniform sampler2D fieldNoise;
@@ -186,6 +188,7 @@ function makePipeline(){
       return r/max(.001,-r.z);
     }
     ${thermal.warp}
+    ${optics.grade}
     ${optics.edges}
     ${optics.mirrors}
     ${fieldLighting.cones}
@@ -219,12 +222,13 @@ function makePipeline(){
       if(focus>0. && z>focus+1.9){
         float blur=smoothstep(focus+1.9,focus+16.,z)*.008/texel.y;
         vec3 sum=c;
-        for(int j=1;j<=16;j++){
+        const int samples=${touchMode?8:16};
+        for(int j=1;j<=samples;j++){
           float a=float(j)*2.39996;
-          vec2 tap=p+vec2(cos(a),sin(a))*sqrt(float(j)/16.)*blur*texel;
+          vec2 tap=p+vec2(cos(a),sin(a))*sqrt(float(j)/float(samples))*blur*texel;
           sum+=texture2D(frameMap,tap).rgb;
         }
-        c=mix(c,sum/17.,.94);
+        c=mix(c,sum/float(samples+1),.94);
         c=mix(c,vec3(.16,.205,.24)*(.25+luma(c)),.41*smoothstep(10.,48.,z));
       }
       float through=scenePixel.a>=8.?1.:exp2(-2.12*max(.0,scenePixel.a-1.));
@@ -248,35 +252,35 @@ function makePipeline(){
         mist+=dusk*layer*vec3(.018,.049,.092);
         c=mix(c,mist,through*scatter*(1.-smoothstep(73.,131.,z)));
       }
+      // Touch and top-down views use the four cardinal taps. Double
+      // their weight to keep the same light and shadow energy.
+      float energy=compact?2.:1.;
+      float aoRange=occlusion*(1.-smoothstep(62.,88.,z));
       for(int i=0;i<8;i++){
-        float a=float(i)*.785398;
+        if(compact && i>=4)continue;
+        float a=float(i%4)*1.570796+(i>=4?.785398:0.);
         vec2 ray=vec2(cos(a),sin(a));
-        glow+=texture2D(lightMapFx,p+ray*texel*7.).rgb;
-        if(occlusion>0.){
+        glow+=textureLod(lightMapFx,p+ray*texel*7.,0.).rgb*energy;
+        if(aoRange>0.){
           // Alternate two radii around the full circle. Keep the footprint
           // in world units so contact shadows survive a resolution change.
-          float radius=(i%2==0?.13:.39);
+          float radius=compact?.26:(i<4?.13:.39);
           float reach=clamp(radius*clipMap[1][1]/(2.*max(z,.1)*texel.y),2.,24.);
           float diff=(z-viewZ(p+ray*texel*reach))/radius;
           ao+=smoothstep(.55,1.6,diff)*(1.-smoothstep(4.,10.,diff));
         }
       }
-      c=c*(1.-.083*ao*occlusion)+glow*.053;
+      c=c*(1.-.083*ao*aoRange*energy)+glow*.053;
       if(airDepth>0. && z>9. && bloom.a>0.){
         float facing=max(.0,dot(normalize(mat3(toWorld)*viewRay(p)),skyDir));
         float scatter=.06+(.43+.32*warmth())*pow(facing,8.);
         float range=smoothstep(9.,32.,z)*(1.-.64*smoothstep(68.,206.,z));
         c+=through*skyKey*bloom.a*scatter*range;
       }
-      // Filmic highlight rolloff, gently cool shadows and a soft optical edge.
-      float dark=1.-smoothstep(.032,.29,luma(c));
-      c*=mix(vec3(1.094,1.054,1.017),vec3(.93,.998,1.092),dark)*(1.-.046*dusk);
-      c=max(vec3(0.),c*1.11-.009);
-      c=c*(1.0+c*.16)/(.90+c);
-      c=mix(vec3(luma(c)),c,1.012);
-      c+=vec3(.001,.0026,.0042)*(1.-clamp(luma(c)*3.,0.,1.));
-      c*=1.-.47*dot(v-.5,v-.5);
-      gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.45455)),1.);
+      c=film(c);
+      float corner=dot(v-.5,v-.5);
+      c*=1.-.55*corner*corner-.23*corner;
+      gl_FragColor=vec4(pow(c,vec3(.45455)),1.);
     }`);
   // Only the wet preview needs a mirrored scene render. The vehicle and
   // yard stand still here, so reuse one capture across animated weather frames.
@@ -332,6 +336,7 @@ function makePipeline(){
         target.samples=samples;
       }
       if(target.width!==w || target.height!==h)this.resize(w,h);
+      optics.palette();
       uniforms.snowLine.value=state.arena==='arctic'?1:snowCover.value*.65;
       uniforms.desert.value=state.arena==='canyon'?1:0;
       uniforms.settled.value=state.arena==='arctic' || state.arena==='canyon'?0:1;
@@ -348,14 +353,15 @@ function makePipeline(){
       uniforms.drift.value=settings.reducedShake || reducedMotion.matches?0:weatherClock.value;
       uniforms.focus.value=close?view.position.length():0;
       renderer.setRenderTarget(target);
-      sky.visible=true;
+      sky.visible=optics.hasHorizon(view);
+      uniforms.compact.value=touchMode || (!sky.visible && view.position.y>=20);
       try{renderer.render(scene,view);}
       finally{sky.visible=false;}
       renderer.setRenderTarget(bright);
       screen.material=threshold;
       renderer.render(screen,quadCamera);
       renderer.setRenderTarget(null);
-      uniforms.traceSteps.value=graphics.quality==='ultra'?18:12;
+      uniforms.traceSteps.value=graphics.quality==='ultra'?18:touchMode?9:12;
       uniforms.occlusion.value=close || graphics.quality==='ultra'?1:.78;
       screen.material=finish;
       renderer.render(screen,quadCamera);
@@ -411,7 +417,7 @@ function renderView(view){
     shotBatch.prepare(view);
     if(batch)fleet.prepare(view);
     if(pipeline)pipeline.draw(view);
-    else renderer.render(scene,view);
+    else optics.direct(view);
     gpuFX.present(view);
   }finally{
     shotBatch.restore();

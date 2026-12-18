@@ -6,6 +6,12 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 37 · Visual polish
+
+Choose **Trackside** on High and drive past the loading doors at Depot 07. Look for steadier edges on the gun barrel, railings and painted numbers. Try **Day cycle** to see the color balance follow the sky. Headlights stay warm against the blue shadows, and bright flashes leave the exposure steady.
+
+High and Ultra use the new color grading and edge filter on devices with HDR rendering. WebGPU FX starts with the same High image. Low and Medium keep native canvas antialiasing and add a lighter sky with clouds and distant ridges. Touch devices spend fewer samples on bloom, contact shadows and menu blur.
+
 ## Phase 36 · Combat realism
 
 Choose **Depot 07 → Night → Trackside** and hit a steel loading door. Sparks fan out from the impact, cool as they fall and skip off the pavement. A tank explosion throws shards through a rolling fireball. Watch the dust race along the road as the darker smoke rises.
@@ -649,6 +655,8 @@ node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tes
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 37 results](tests/phase37-results.md) compare camera motion, detail retention and frame times across presets.
 
 The [Phase 36 results](tests/phase36-results.md) cover combat effects, wrecks, demolition and frame times.
 
