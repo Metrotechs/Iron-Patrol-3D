@@ -2,9 +2,9 @@
 
 Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team up in **Co-op** or challenge friends in **1v1** and **2v2**, face Redwing in a base-building skirmish or drive solo through endless waves. Built with **WebGL + three.js**, with optional **WebGPU FX**.
 
-**[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 24-second Commander trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
+**[▶ Play in your browser](https://metrotechs.github.io/Iron-Patrol-3D/)** · [Watch the 30-second Dynamic Battlefields trailer](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
-[![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
+[![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
 ## Phase 30 · Dynamic battlefields
 
