@@ -12,13 +12,13 @@ let SQUAD_LIMIT=STANDARD_LIMIT;
 let ARENA=CLASSIC_RADIUS; // world half-size, chosen before building each map
 const TANK_R = 1.35;           // collision radius
 const mixChannels=['music','effects','engine','ambience'];
-const settings={music:75,effects:100,engine:70,ambience:60,reducedShake:false,bossShots:true};
+const settings={music:75,effects:100,engine:70,ambience:60,reducedShake:false,bossShots:true,openings:true};
 const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field',
   port:'Blackwater Port',ashfall:'Ashfall City',arctic:'Arctic Command',canyon:'Red Canyon',foundry:'Neon Foundry'};
 
 // ---------------- game state ----------------
 const state = {
-  mode: 'menu',                // menu | film | play | perk | dying | over
+  mode: 'menu',                // menu | opening | film | play | perk | dying | over
   duel:false,
   large:false,
   arena: 'depot',
@@ -85,6 +85,7 @@ function restorePreferences(){
   }
   settings.reducedShake=saved.reducedShake===true;
   settings.bossShots=saved.bossShots!==false;
+  settings.openings=saved.openings!==false;
   AU.muted=saved.muted===true;
   const map=readSave('map');
   if(validSeed(map.seed) && typeof map.arena==='string' && Object.hasOwn(arenaNames,map.arena)){

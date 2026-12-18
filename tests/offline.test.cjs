@@ -132,6 +132,9 @@ test('a nested installation updates between runs and can launch offline',async t
     assert.equal(notices[file],fs.readFileSync(path.join(root,file),'utf8'));
   }
   await offline.tap('#btnStart');
+  await offline.locator('#battlefieldOpening').waitFor();
+  assert.equal(await offline.locator('#openingTitle').textContent(),'Depot 07');
+  await offline.tap('#skipOpening');
   await offline.waitForFunction(()=>state.mode==='play' && enemies.length>0);
   await offline.evaluate(()=>{
     startGame();waveDelayT=0;startWave(9);
@@ -147,7 +150,7 @@ test('a nested installation updates between runs and can launch offline',async t
   await offline.evaluate(()=>returnToMenu());
   await offline.tap('input[value=commander]+span');
   await offline.tap('#btnStart');
-  await offline.waitForFunction(()=>squad.command && squad.units.length===3);
+  await offline.waitForFunction(()=>state.mode==='play' && squad.command && squad.units.length===3);
   await offline.tap('#squadRoster button:nth-child(2)');
   await offline.tap('#commandSwitch');
   assert.deepEqual(await offline.evaluate(()=>[squad.command,player.id,window.__errors]),[false,2,[]]);

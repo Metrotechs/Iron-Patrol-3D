@@ -18,7 +18,7 @@ function wakeGame(){
   queueFrame();
 }
 function sleepGame(){
-  if(state.mode==='play' && !state.paused)togglePause();
+  if(state.mode==='opening' || (state.mode==='play' && !state.paused))togglePause();
   else clearInput();
   if(MUS.mode==='menu'){
     musicPause(true);syncDeck();
@@ -68,7 +68,7 @@ function updateSolo(dt){
 function frame(timestamp){
   pendingFrame=null;
   if(document.hidden || !rotatePrompt.hidden)return;
-  const dt=Math.min(clock.getDelta(),.05);
+  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05);
   if(state.mode==='menu'){
     if(graphics.weather!=='clear' || (battlefields.active() && !settings.reducedShake && !reducedMotion.matches)){
       queueFrame();
@@ -76,6 +76,14 @@ function frame(timestamp){
       updateWeather(Math.min(menuTime||0,.08));menuTime=0;
     }
     drawMenu();
+    return;
+  }
+  if(state.mode==='opening'){
+    // A cold shader or a stalled frame should only advance one small step
+    // through the route. Always leave enough time to see and skip the shot.
+    battlefieldOpening.frame(Math.min(elapsed,.12));
+    renderView(camera);
+    queueFrame();
     return;
   }
   if(state.mode==='film'){

@@ -1,3 +1,49 @@
+/* A short deployment shot has its own title and a thumb-sized skip target. */
+body.opening > :not(#battlefieldOpening,#game,#rotatePrompt,#err){visibility:hidden!important}
+#battlefieldOpening{
+  position:fixed;
+  inset:0;
+  z-index:22;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  background:radial-gradient(ellipse at 50% 45%,transparent 51%,#0710162a 80%,#04080caf);
+}
+#battlefieldOpening > header, #battlefieldOpening > footer{
+  position:relative;
+  display:flex;
+  align-items:center;
+  padding-inline:calc(env(safe-area-inset-left,0px) + clamp(13px,4vw,70px)) calc(env(safe-area-inset-right,0px) + clamp(13px,4vw,70px));
+}
+#battlefieldOpening > header{
+  justify-content:flex-end;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);
+}
+#battlefieldOpening > footer{
+  min-height:clamp(54px,13vh,122px);
+  padding-block:8px calc(env(safe-area-inset-bottom,0px) + 9px);
+  background:#080f12eb;
+  border-top:1px solid #c0f15155;
+}
+#openingTitle{
+  color:var(--hud);
+  font-size:clamp(21px,5vh,52px);
+  font-style:italic;
+  line-height:1.1;
+}
+#skipOpening{min-width:74px;min-height:44px;touch-action:manipulation}
+#openingProgress{
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  height:2px;
+  background:var(--accent);
+  transform-origin:left;
+  transform:scaleX(0);
+}
+#openingFade{position:absolute;inset:0;background:#03090c;opacity:0;pointer-events:none}
+
 /* Scope the matte to the briefing, leaving rotation and startup errors above it. */
 body.filming > :not(#missionFilm,#game,#rotatePrompt,#err){visibility:hidden!important}
 #missionFilm{

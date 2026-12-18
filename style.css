@@ -574,12 +574,12 @@ body.touch :is(.ovl button,.ovl select,#arena span){touch-action:manipulation}
 @media (orientation:landscape) and (max-height:330px){
   body.touch .titleRow:has(#installGame:not([hidden])) ~ p:not(.storageWarning){display:none}
   body.touch #pausedTag .legend{display:none}
+  body.touch .pauseGrid section:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+  body.touch .pauseGrid section:last-child :is(h3,label:has(input[type=range])){grid-column:1/-1}
 }
 @media (orientation:landscape) and (max-height:300px){
   body.touch .titleRow:has(#installGame:not([hidden])) ~ .touchGuide{display:none}
   body.touch .titleRow:has(#installGame:not([hidden])) ~ form #btnStart{margin:4px 0 0}
-  body.touch .pauseGrid section:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
-  body.touch .pauseGrid section:last-child :is(h3,label:has(input[type=range])){grid-column:1/-1}
 }
 
 /* Reserve space for both thumb settings and Resume on short screens. */

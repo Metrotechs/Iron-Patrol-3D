@@ -198,6 +198,16 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke-width="6"/></svg>Repair
   </button>
 </div>
+<section id="battlefieldOpening" aria-labelledby="openingTitle" hidden>
+  <div id="openingFade" aria-hidden="true"></div>
+  <header>
+    <button class="btn" id="skipOpening" type="button" aria-label="Skip battlefield opening" aria-keyshortcuts="Escape Enter Space">Skip</button>
+  </header>
+  <footer>
+    <h2 id="openingTitle"></h2>
+    <div id="openingProgress" aria-hidden="true"></div>
+  </footer>
+</section>
 <section id="showdown" aria-label="Boss close-up" hidden>
   <button id="pauseBoss" type="button" aria-label="Pause and settings">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v16M15 2v16"/></svg>
@@ -238,6 +248,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         <label><input type="checkbox" id="quietMode"> Mute all audio</label>
         <label><input type="checkbox" id="lessShake"> Reduce camera shake</label>
         <label><input type="checkbox" id="bossShots"> Classic boss close-ups</label>
+        <label><input type="checkbox" id="openingShots"> Battlefield openings</label>
       </section>
     </div>
     <div class="graphicsControls">
@@ -508,6 +519,7 @@ if(!window.THREE){
 <script src="js/workshop.js"></script>
 <script src="js/base-ui.js"></script>
 <script src="js/fleet.js"></script>
+<script src="js/battlefield-opening.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/performance.js"></script>
 <script src="js/install.js"></script>

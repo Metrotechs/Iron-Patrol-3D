@@ -4,6 +4,7 @@
 // GAME FLOW
 // ================================================================
 function togglePause(){
+  if(battlefieldOpening.active)battlefieldOpening.skip();
   if(state.duel)return online.togglePause();
   setPause();
 }
@@ -37,7 +38,9 @@ restorePreferences();
 syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 document.getElementById('bossShots').checked=settings.bossShots;
+document.getElementById('openingShots').checked=settings.openings;
 function resetRun(commander=false,base=false,arena=null){
+  battlefieldOpening.stop();
   airWing.reset();
   tactics.reset();
   fieldLighting.reset();
@@ -115,7 +118,7 @@ function resetRun(commander=false,base=false,arena=null){
   wakeGame();
   state.dying=0;
 }
-function startGame(){
+function startGame(withOpening=false){
   const commander=commanderChosen();
   if(state.duel || online.pending || campaign.active || missionBoard.visible)return;
   resetRun(commander,strategyChosen());
@@ -129,11 +132,15 @@ function startGame(){
   }else startWaveAfterDelay();
   writeSave('map',{arena:state.arena,seed:state.seed});
   updateHUD();
+  musicStart();
+  if(withOpening && battlefieldOpening.start())return;
+  announceDeployment();
+}
+function announceDeployment(){
   if(rival.active)announce('DESTROY REDWING HQ',touchMode?'Tap Redwing to find the base':'Press End to find the base');
   else if(strategy.active)announce('DEFEND HQ','Build an extractor on cyan ore');
   else if(squad.command)announce('SQUAD READY',touchMode?'Tap ground to move · Double tap a tank to drive':'Click ground to move · Q to drive');
   else announce('DEPLOYING','wave 1 incoming');
-  musicStart();
 }
 const mapSeed=document.getElementById('mapSeed');
 const bestMap=document.getElementById('bestMap');
@@ -249,6 +256,7 @@ function finishRun(){
 }
 
 function gameOver(){
+  battlefieldOpening.stop();
   showdown.reset();
   state.mode='over';
   syncTouchControls();
@@ -275,7 +283,7 @@ function gameOver(){
 
 function deploy(){
   unlockAudio();
-  startGame();
+  startGame(true);
 }
 document.getElementById('deployment').addEventListener('submit',event=>{
   event.preventDefault();
@@ -291,6 +299,10 @@ document.getElementById('resume').addEventListener('click',togglePause);
 document.getElementById('quietMode').addEventListener('change',toggleMute);
 document.getElementById('lessShake').addEventListener('change',e=>{
   settings.reducedShake=e.target.checked;
+  saveSettings();
+});
+document.getElementById('openingShots').addEventListener('change',e=>{
+  settings.openings=e.target.checked;
   saveSettings();
 });
 document.getElementById('bossShots').addEventListener('change',e=>{

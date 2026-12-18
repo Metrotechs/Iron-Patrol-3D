@@ -25,7 +25,7 @@ async function deploy(t,width,height){
   await press('input[value=strategy]+span');
   await page.fill('#mapSeed','0000002A');
   await press('#btnStart');
-  await page.waitForFunction(()=>strategy.active && squad.command && !!strategy.hq);
+  await page.waitForFunction(()=>state.mode==='play' && strategy.active && squad.command && !!strategy.hq);
   assert.equal(await page.isVisible('#openBuild'),true);
   return page;
 }

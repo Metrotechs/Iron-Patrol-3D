@@ -12,6 +12,10 @@ Choose **Trackside** in the camera menu. The tank sits lower in the frame at res
 
 Trackside brings the sound of the treads forward. Nearby impacts have a sharp attack, while distant blasts arrive slightly later and sound softer. Stereo follows the view, and a nearby boss explosion briefly lowers the music. Use the separate Engine, Effects and Music controls to balance the mix.
 
+### Battlefield openings
+
+Deploy into any of the eight battlefields for a short view of its landmarks in the selected weather. Press **Esc**, **Enter** or **Space**, or tap **Skip**, to take control right away. You can turn off **Battlefield openings** in Pause under **Sound & motion**. Campaigns use their mission briefings and private matches launch directly.
+
 ## Phase 38 · Living Battlefields
 
 Drive off the pavement in **Random field** during snow or rain. The treads press grooves into the surface, build up ridges along the sides and flatten grass. Explosions leave dark craters and fragments visible after the smoke has cleared.
@@ -669,6 +673,8 @@ node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tes
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [battlefield opening results](tests/phase39-opening-results.md) cover all eight shots, keyboard and touch skip, the handoff, and offline play.
 
 The [Phase 39 results](tests/phase39-results.md) cover Trackside controls, rendered audio and frame times.
 

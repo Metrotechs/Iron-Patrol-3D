@@ -127,7 +127,7 @@ function syncTouchControls(){
   if(!touchControls.hidden)mouseAiming=false;
 }
 function pauseOnLeave(){
-  if(touchMode && state.mode==='play' && !state.paused)togglePause();
+  if(state.mode==='opening' || (touchMode && state.mode==='play' && !state.paused))togglePause();
   else clearInput();
 }
 function layoutTouch(){

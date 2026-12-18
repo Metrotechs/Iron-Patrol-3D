@@ -26,7 +26,7 @@ async function deploy(t,width=1280,height=720){
     if(touch)await p.tap(selector);
     else await p.click(selector);
   }
-  await p.waitForFunction(()=>state.large && squad.command && rival.active);
+  await p.waitForFunction(()=>state.mode==='play' && state.large && squad.command && rival.active);
   assert.equal(await p.evaluate(()=>squad.units.length),6);
   assert.equal(await p.evaluate(()=>{
     for(let z=75;z>=35 && squad.units.length<24;z-=5){

@@ -116,11 +116,13 @@ test('double click enters direct control, redeploy starts in command and Classic
   // Exercise the result screen without depending on how long opponents take to win.
   await p.evaluate(()=>gameOver());
   await p.click('#btnRestart');
+  await p.waitForFunction(()=>state.mode==='play');
   assert.deepEqual(await p.evaluate(()=>[squad.command,squad.units.length,state.wave]),[true,3,1]);
   await p.evaluate(()=>gameOver());
   await p.click('#backMenu');
   await p.click('input[name=patrolMode][value=classic] + span');
   await p.click('#btnStart');
+  await p.waitForFunction(()=>state.mode==='play');
   await p.keyboard.press('q');
   assert.equal(await p.isVisible('#commandSwitch'),false);
   assert.equal(await p.evaluate(()=>squad.active),false);
