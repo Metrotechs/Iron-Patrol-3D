@@ -19,8 +19,8 @@ const touchFull=document.getElementById('touchFull');
 // Distances are fractions of the pad diameter, independent of pixel density.
 // Original keeps the previous fixed center, linear throttle and immediate fire.
 const stickProfiles={
-  gentle:{dead:.095,reach:.37,curve:1.55,filter:19,straight:.12,fire:.215},
-  soft:{dead:.12,reach:.425,curve:1.85,filter:12,straight:.18,fire:.25},
+  gentle:{dead:.095,reach:.37,curve:1.55,filter:19,straight:.16,turnGain:1.1,fire:.215},
+  soft:{dead:.12,reach:.425,curve:1.85,filter:12,straight:.22,turnGain:.75,fire:.25},
   original:{dead:.31*.18,reach:.31,curve:1,filter:0,straight:0,fire:0}
 };
 const sensitivityControls=document.querySelectorAll('#stickOptions select');
@@ -101,18 +101,22 @@ function createStick(id,setting){
 const driveStick=createStick('driveStick','driveSensitivity');
 const aimStick=createStick('aimStick','aimSensitivity');
 
-// In Chase the target is relative to the hull on every frame. A small
-// sideways offset should hold a gentle curve instead of requesting a spin.
 function stickTurn(delta,step){
-  if(!step)return 0;
-  const {filter,straight}=driveStick.profile;
+  if(!step || !driveStick.power)return 0;
+  const {filter,straight,turnGain}=driveStick.profile;
   if(!filter)return clamp(delta/step,-1,1);
-  const limit=.18+.82*Math.sqrt(driveStick.power);
+  // A short sideways drag can request a 90-degree turn. Start the rate
+  // at zero at the dead zone and keep the full pivot at the outer ring.
+  const limit=driveStick.power**.85;
   if(cameraRig.mode==='chase'){
-    const bend=clamp((Math.abs(delta)-straight)/(.95-straight),0,1);
-    return Math.sign(delta)*limit*bend**1.35;
+    // The angle here is sustained steering, including while reversing.
+    const bend=clamp((Math.abs(delta)-straight)/(1.15-straight),0,1);
+    return Math.sign(delta)*limit*bend**1.75;
   }
-  const correction=delta*(1-Math.exp(-filter*.3*step));
+  // Fixed views point at a heading. Ease into small corrections without
+  // a heading dead zone that would keep the hull from lining up.
+  const gain=turnGain*(1+Math.min(1,Math.abs(delta)));
+  const correction=delta*(1-Math.exp(-gain*step));
   return clamp(correction/step,-limit,limit);
 }
 

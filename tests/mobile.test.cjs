@@ -182,13 +182,67 @@ test('resting thumbs stay neutral, light pressure aims without firing and the ou
   assert.deepEqual(await controls(),[0,0,false]);
 });
 
+test('small sideways nudges stay slow while aiming, with full lock still available',async t=>{
+  const p=await phone(t,844,390);
+  await deploy(p);
+  // Sample the actual hull turn from a fresh contact before it can align
+  // with the stick in fixed views. Keep the aim thumb below the fire ring.
+  const rate=()=>p.evaluate(()=>{
+    player.h=cameraRig.mode==='chase'?0:cameraRig.yaw;
+    const start=player.h;
+    updatePlayer(1/60);
+    return (player.h-start)*60*180/Math.PI;
+  });
+  for(const mode of ['overhead','action','trackside','chase']){
+    await p.evaluate(mode=>{setCameraMode(mode);resetCamera();},mode);
+    for(const side of [-1,1]){
+      const send=await thumbs(p);
+      await send('touchStart',[0,0],[0,0]);
+      await send('touchMove',[side*.12,0],[.17,0]);
+      const sign=mode==='chase'?-side:side;
+      const slow=sign*await rate();
+      assert.ok(slow>0 && slow<12,mode+' nudge: '+slow);
+      assert.ok(await p.evaluate(()=>aimStick.power>0 && !aimStick.trigger));
+      await send('touchMove',[side*.4,0],[.17,0]);
+      assert.ok(Math.abs(sign*await rate()-2.4*180/Math.PI)<.01,mode+' full turn');
+      await send('touchEnd');
+      assert.equal(await rate(),0);
+    }
+  }
+});
+
+test('small heading corrections ease in across frame rates and drive presets',async t=>{
+  const p=await phone(t,844,390);
+  await deploy(p);
+  const samples=await p.evaluate(()=>[30,60,120].map(hz=>{
+    driveStick.power=1;
+    const turns=['gentle','soft','original'].map(setting=>{
+      driveStick.profile=stickProfiles[setting];
+      const step=2.4/hz;
+      const initial=stickTurn(.18,step)*2.4;
+      let remaining=.18;
+      for(let i=0;i<hz;i++)remaining-=stickTurn(remaining,step)*step;
+      return {initial,remaining};
+    });
+    driveStick.power=0;
+    return turns;
+  }));
+  for(const [gentle,soft,original] of samples){
+    assert.ok(gentle.initial>.4 && gentle.initial<.6);
+    assert.ok(soft.initial>0 && soft.initial<gentle.initial);
+    assert.ok(gentle.remaining>=0 && gentle.remaining<.015);
+    assert.ok(soft.remaining>=0 && soft.remaining<.03);
+    assert.equal(original.initial,2.4);
+  }
+});
+
 test('Chase filters tiny drift and steers progressively at 30, 60 and 120 Hz',async t=>{
   const p=await phone(t,568,320);
   await p.selectOption('#menu [data-camera]','chase');
   await deploy(p);
   const send=await thumbs(p);
   await send('touchStart',[0,0]);
-  await send('touchMove',[.03,-.4]);
+  await send('touchMove',[.06,-.4]);
   await p.waitForFunction(()=>player.vel.z>2);
   assert.ok(Math.abs(await p.evaluate(()=>player.h))<.001);
   const curves=await p.evaluate(()=>{
@@ -199,7 +253,7 @@ test('Chase filters tiny drift and steers progressively at 30, 60 and 120 Hz',as
   });
   for(const [straight,slight,medium,full] of curves){
     assert.equal(straight,0);
-    assert.ok(slight>.1 && slight<.6 && medium>slight && medium<full);
+    assert.ok(slight>.04 && slight<.13 && medium>slight && medium<full);
     assert.ok(Math.abs(full-2.4)<.001);
   }
   await send('touchMove',[.37,-.21]);

@@ -257,7 +257,7 @@ Armor belongs to each tank. The squad shares its score, upgrades and a stored Re
 Open the game in your browser, turn your phone sideways and tap **Deploy**. When driving a tank, use both thumbs at once.
 
 - Drag **Drive** toward the direction you want to travel. A short drag moves slowly. The tank reverses for sharp changes of direction.
-- Rest your thumbs on the center knobs. On **Gentle** and **Extra gentle**, the sticks start from where your thumbs land. Push **Drive** to the outer ring for full speed. In Chase, slight sideways movements make gradual turns.
+- Rest your thumbs on the center knobs. On **Gentle** and **Extra gentle**, the sticks start from where your thumbs land. Push **Drive** to the outer ring for full speed. Nudge the left stick sideways to line up a shot, or push it fully sideways for a fast pivot. In Chase, a slight sideways drift while driving forward or backing up keeps the tank straight.
 - Drag **Aim & fire** a little to aim. Push farther until the knob lights up gold to fire. Release to stop.
 - Open **Pause** to change **Drive sensitivity** and **Aim sensitivity** separately. Both start on **Gentle**. Pick **Extra gentle** for finer control or **Original** for the old fixed center and immediate firing. The game remembers each choice on this device.
 - Tap the **camera** beside the right stick to switch views.
