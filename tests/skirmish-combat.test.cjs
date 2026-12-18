@@ -31,6 +31,8 @@ test('Skirmish projectiles respect ownership and splash reaches the edge of a ho
     updateBullets(.3);
     const hit=hq.maxHp-hq.hp;
     player.pos.set(hq.x,0,south+3);
+    // Face the sentry to test its base damage without a rear armor bonus.
+    player.h=Math.PI;
     player.graceT=0;
     const hp=player.hp;
     fireBullet(hq.x,south+4,Math.PI,24,20,true,{mortar:true});

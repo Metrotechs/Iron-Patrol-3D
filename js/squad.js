@@ -107,7 +107,8 @@ function takeControl(unit){
   if(!squad.active || !unit?.alive || state.mode!=='play' || state.paused)return;
   if(unit!==player)state.lastHit=null;
   player=unit;
-  unit.order=unit.assault=null;
+  unit.order=unit.assault=unit.task=unit.focus=null;
+  unit.silent=false;
   unit.cd=Math.min(unit.cd,unit.cdMax*unit.cdMul);
   squad.selected.clear();
   squad.selected.add(unit);
@@ -119,7 +120,7 @@ function toggleCommand(){
   else takeControl(squad.selected.values().next().value);
 }
 function loseUnit(unit){
-  unit.order=unit.assault=null;
+  unit.order=unit.assault=unit.task=unit.focus=null;
   squad.selected.delete(unit);
   leaveWreck({x:unit.pos.x,z:unit.pos.z,h:unit.h,scale:1});
   const next=squad.selected.values().next().value || squad.units.find(u=>u.alive);
@@ -142,14 +143,16 @@ function patrolTarget(e){
   for(const unit of squad.units){
     if(!unit.alive)continue;
     const {x,z}=unit.pos;
-    const cost=Math.hypot(e.x-x,e.z-z)+(losBlocked(e.x,e.z,x,z)?10:0)-(e.target===unit?2:0);
+    const lower=Math.hypot(e.x-x,e.z-z)-(e.target===unit?2:0);
+    if(lower>=rank)continue;
+    const cost=lower+(losBlocked(e.x,e.z,x,z)?10:0);
     if(cost<rank){rank=cost;best=unit;}
   }
   return best;
 }
 
 function setFormation(name){
-  if(!squad.command || !['line','column','wedge'].includes(name))return;
+  if(!squad.command || !(formationNames.includes(name) || (name==='ring' && tactics.enabled())))return;
   squad.formation=name;
   syncCommandControls();
 }
@@ -157,6 +160,10 @@ function setFormation(name){
 // Keep the footprint compact for large selections. Additional ranks of
 // six trail the lead rank, or form parallel files in column formation.
 function formationOffset(i,n,name){
+  if(name==='ring'){
+    const angle=i*TAU/n,r=n===1?0:Math.max(5,n*.68);
+    return {side:r*Math.sin(angle),forward:r*Math.cos(angle)};
+  }
   const ranks=Math.ceil(n/6),rank=Math.floor(i/6);
   const width=Math.min(6,n-rank*6),file=i%6-(width-1)/2;
   const row=(ranks-1)/2-rank;
@@ -274,7 +281,12 @@ function orderSquad(x,z){
   const units=Array.from(squad.selected);
   const edge=ARENA-TANK_R-.1;
   const slots=formationSlots(units,clamp(x,-edge,edge),clamp(z,-edge,edge));
-  return routeSquad(units,slots);
+  if(!routeSquad(units,slots))return false;
+  if(squad.formation==='ring'){
+    const cx=slots.reduce((s,p)=>s+p.x,0)/units.length,cz=slots.reduce((s,p)=>s+p.z,0)/units.length;
+    for(const u of units)u.task={op:'ring',h:Math.atan2(u.order.x-cx,u.order.z-cz)};
+  }
+  return true;
 }
 // Stop on open ground facing the structure. Coming from different sides of
 // cover, each tank needs a clear view and its own parking space.
@@ -306,6 +318,9 @@ function orderAssault(site){
   commandFeedback('No approach',units.length);
   return false;
 }
+function moveOrder(goal,route,version){
+  return {x:goal.x,z:goal.z,route,version,check:.32,best:Infinity,stalled:0,retries:0};
+}
 function routeSquad(units,slots,site=null){
   const goals=slots && assignSlots(units,slots);
   const paths=goals && units.map((u,i)=>patrolRoutes.plan(u.pos,goals[i]));
@@ -316,14 +331,17 @@ function routeSquad(units,slots,site=null){
   const version=patrolRoutes.version();
   for(const [i,unit] of units.entries()){
     unit.assault=site;
-    unit.order={...goals[i],route:paths[i],version,check:.32,best:Infinity,stalled:0,retries:0};
+    unit.task=null;
+    if(site){unit.silent=false;unit.focus=null;}
+    unit.order=moveOrder(goals[i],paths[i],version);
   }
   commandFeedback(site?.breakable?'Breaking cover':site?'Attacking '+strategy.plans[site.type].name:'Moving',units.length);
   return true;
 }
 function haltSquad(){
   if(state.duel)return online.units({op:'hold'},'Holding');
-  for(const unit of squad.selected)unit.order=unit.assault=null;
+  tactics.cancel();
+  for(const unit of squad.selected)unit.order=unit.assault=unit.task=unit.focus=null;
   commandFeedback('Holding',squad.selected.size);
 }
 // Steer around a stationary teammate or an oncoming unit at close range.
@@ -409,7 +427,7 @@ function nextPoint(unit,goal,dt){
     if(!updated && parked.length)updated=patrolRoutes.plan(p,goal);
   }
   if(!updated){
-    unit.order=unit.assault=null;
+    unit.order=unit.assault=unit.task=null;
     if(squad.command)commandFeedback('Route blocked',1);
     return null;
   }
@@ -426,7 +444,7 @@ function driveOrder(unit,dt){
     const step=dt*(state.perk==='handling'?5.6:4)*(fronts.ice(x,z)?.78:1);
     unit.h+=clamp(turn,-step,step);
     const remaining=Math.hypot(point.x-x,point.z-z);
-    speed=Math.min(7.4*speedBonus(unit),remaining*5)*Math.max(0,Math.cos(turn));
+    speed=Math.min(7.4*speedBonus(unit)*tactics.speed(unit),remaining*5)*Math.max(0,Math.cos(turn));
   }
   unit.vel.set(Math.sin(unit.h)*speed,0,Math.cos(unit.h)*speed);
   p.addScaledVector(unit.vel,dt);
@@ -450,6 +468,8 @@ function guardUnit(unit,dt){
   unit.mgT=Math.max(0,unit.mgT-dt);
   unit.mortarT=Math.max(0,unit.mortarT-dt);
   const {x,z}=unit.pos;
+  if(unit.silent)return;
+  if(unit.focus?.dead)unit.focus=null;
   let contact=null,range=20;
   for(const e of enemies){
     const distance=Math.hypot(e.x-x,e.z-z);
@@ -463,6 +483,8 @@ function guardUnit(unit,dt){
     else if(!contact)contact=rivalInRange(x,z,range);
     if(b && !b.alive)unit.assault=null;
   }
+  const focus=unit.focus;
+  if(focus && Math.hypot(focus.x-x,focus.z-z)<20 && !losBlocked(x,z,focus.x,focus.z))contact=focus;
   const heading=contact?Math.atan2(contact.x-x,contact.z-z):unit.h;
   unit.aimH=angLerp(unit.aimH,heading,dt*8);
   if(!contact || unit.cd>0 || Math.abs(angDiff(unit.aimH,heading))>.13)return;
@@ -470,7 +492,7 @@ function guardUnit(unit,dt){
   // systems are reserved for the driver's unit.
   const mx=x+Math.sin(unit.aimH)*2.3,mz=z+Math.cos(unit.aimH)*2.3;
   if(losBlocked(x,z,mx,mz,contact))return;
-  unit.cd=.82*unit.cdMul;
+  unit.cd=.82*unit.cdMul*(unit.crew>=3?.85:1);
   const power=(12+state.loadout.length*5)*unit.dmgMul;
   fireBullet(mx,mz,unit.aimH,34,power,true,{owner:unit,color:0xcfff74});
   battleWear.fire(unit);
@@ -491,6 +513,7 @@ function updateSquad(dt){
   if(driver)updatePlayer(dt);
   for(const unit of squad.units){
     if(!unit.alive || unit===driver)continue;
+    if(unit.task)tactics.step(unit,dt);
     driveOrder(unit,dt);
     for(const e of enemies)separateUnit(unit,e,TANK_R*(1+e.scale),.6);
   }

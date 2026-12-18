@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const mount='/Iron-Patrol-3D/';
 
 test('a nested installation updates between runs and can launch offline',async t=>{
-  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','designer.css','team.css','showdown.css','fields.css',
+  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','tactics.css','designer.css','team.css','showdown.css','fields.css',
     'fields/depot.webp','fields/yard.webp','fields/random.webp','fields/port.webp','fields/ashfall.webp','fields/arctic.webp','fields/canyon.webp','fields/foundry.webp',
     'sw.js','manifest.webmanifest','lib/three.min.js',
     'LICENSE','NOTICE.txt',

@@ -38,6 +38,7 @@ syncMute();
 document.getElementById('lessShake').checked=settings.reducedShake;
 document.getElementById('bossShots').checked=settings.bossShots;
 function resetRun(commander=false,base=false,arena=null){
+  tactics.reset();
   fieldLighting.reset();
   rival.reset();
   fleet.reset();

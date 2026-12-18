@@ -48,7 +48,10 @@ function updateSolo(dt){
     if(!player.alive || showdown.active)return;
   }
   if(waveDelayT>0){ waveDelayT-=dt; if(waveDelayT<=0) startWave(1); }
-  if(squad.active)updateSquad(dt);
+  if(squad.active){
+    tactics.update();
+    updateSquad(dt);
+  }
   else updatePlayer(dt);
   if(strategy.active)strategy.update(dt);
   if(rival.active)rival.update(dt);

@@ -1,0 +1,42 @@
+/* Keep the radio clear of the unit cards, including the paged roster. */
+body #commandDock #tacticButton{
+  position:absolute;bottom:calc(100% + 30px);left:0;min-height:44px;padding:5px 10px;
+  color:var(--accent);border-color:#bbf4578c;background:#0a191aee;gap:6px;
+  box-shadow:inset 3px 0 var(--accent),0 3px 12px #0005
+}
+body.touch:has(#touchRepair:not([hidden])) #commandDock #tacticButton{left:68px}
+#commandDock #tacticButton svg{width:20px;fill:currentColor}
+body #commandDock #tacticButton.armed{background:var(--accent);color:#091311}
+#tacticWheel{
+  --size:min(98vh,95vw,414px);margin:auto;padding:0;max-width:none;max-height:none;
+  color:var(--hud);background:transparent;border:0;overflow:visible;
+  font:700 14px var(--mono);touch-action:manipulation
+}
+#tacticWheel::backdrop{background:#020809a8}
+#tacticWheel .dial{
+  position:relative;width:var(--size);height:var(--size);border-radius:50%;
+  background:radial-gradient(circle,#0b181afa 0 23%,#baf55594 23.3% 23.7%,#0c1e22ed 24% 48%,transparent 48.5%),
+    repeating-conic-gradient(#b9eb7099 0 1deg,transparent 1deg 7.5deg);
+  box-shadow:0 0 0 1px #a6d3ce63,0 12px 32px #0006
+}
+.dialTitle,#tacticWheel button{position:absolute;translate:-50% -50%;text-align:center}
+.dialTitle{left:50%;top:50%;color:var(--accent);letter-spacing:.15em;font-size:clamp(14px,4vh,21px)}
+.dialTitle small{display:block;color:#d2e5e4;font:600 clamp(10px,3vh,13px) var(--mono);letter-spacing:0;margin-top:5px}
+#tacticWheel button{
+  --a:calc(var(--i)*45deg);left:calc(50% + sin(var(--a))*37%);top:calc(50% - cos(var(--a))*37%);
+  display:grid;place-items:center;align-content:center;gap:2px;width:25%;height:17%;min-height:44px;
+  color:#f4f8ed;background:linear-gradient(#233a40,#122428);border:1px solid #96bfc377;
+  padding:0;font:700 clamp(11px,3.4vh,14px) var(--mono);border-radius:7px;box-shadow:0 3px 8px #0008
+}
+#tacticWheel svg{width:clamp(18px,6vh,26px);fill:none;stroke:var(--accent);stroke-linejoin:round;stroke-width:2}
+#tacticWheel [data-order=close] svg{stroke:#ff967a}
+#tacticWheel button:disabled{opacity:.55}
+#tacticWheel button:enabled:is(:hover,:focus-visible,:active){border-color:var(--accent);background:#334735}
+body.touch:not(.duel) #stickOptions{grid-template-columns:1fr 1fr auto}
+#stickOptions #assistOption{order:1;display:flex;align-items:center;justify-content:center;gap:5px}
+#assistOption input{accent-color:var(--accent);width:18px;height:18px}
+@media(max-height:370px){
+  #tacticWheel button{width:25%;height:16%}
+  #stickOptions #assistOption{max-width:70px;line-height:1.1}
+  #assistOption input{flex:none}
+}

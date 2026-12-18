@@ -173,7 +173,10 @@ function baseApproach(e){
 }
 
 function updateEnemies(dt){
+  const tactical=tactics.enabled();
+  let index=-1;
   for(const e of enemies){
+    index++;
     if(e.dead) continue;
     const target=strategy.active?strategyTarget(e):squad.active?patrolTarget(e):player;
     const returning=!target;
@@ -183,15 +186,16 @@ function updateEnemies(dt){
       e.waypoint=null;
       e.routeT=e.visibleTime=0;
     }
-    const goal=returning?e.rally:target.pos;
+    if(tactical && target)battleAI.decide(e,target.pos,index,dt);
+    const goal=e.siege || (returning?e.rally:target.pos);
     const dx=goal.x-e.x, dz=goal.z-e.z;
     const dist=Math.hypot(dx,dz);
     const nx=dx/(dist||1), nz=dz/(dist||1);
     const rival=e.role==='rival', elite=e.role==='elite';
-    const blocked=returning || losBlocked(e.x,e.z,goal.x,goal.z,target);
+    const blocked=returning || losBlocked(e.x,e.z,goal.x,goal.z,e.siege || target);
     const atPost=returning && dist<=1.4;
     e.routeT-=dt;
-    if(atPost || (!blocked && (!squad.active || dist<=23)))e.waypoint=null;
+    if(e.siege || e.maneuver || atPost || (!blocked && (!squad.active || dist<=23)))e.waypoint=null;
     else if(e.routeT<=0 || (e.waypoint && Math.hypot(e.waypoint.x-e.x,e.waypoint.z-e.z)<.65)){
       if(target?.kind==='base')e.waypoint=baseApproach(e);
       else e.waypoint=squad.active?patrolRoutes.waypoint(e,goal):detour(e,goal);
@@ -203,10 +207,14 @@ function updateEnemies(dt){
       if(rival || Math.random()<.5) e.strafe*=-1;
     }
     let dirX=nx,dirZ=nz;
-    if(e.waypoint){
-      const wx=e.waypoint.x-e.x,wz=e.waypoint.z-e.z;
+    const regroup=e.regroupUntil>state.time;
+    const waypoint=e.maneuver || e.waypoint;
+    if(waypoint){
+      const wx=waypoint.x-e.x,wz=waypoint.z-e.z;
       const d=Math.hypot(wx,wz)||1;
       dirX=wx/d; dirZ=wz/d;
+    }else if(!regroup && e.rushUntil>state.time && dist>8){
+      dirX=nx;dirZ=nz;
     }else if(!blocked && dist<9){
       dirX=-nx; dirZ=-nz;
     }else if(!blocked && dist<=16){
@@ -220,7 +228,8 @@ function updateEnemies(dt){
     const escape=fronts.avoid(e);
     if(escape){dirX=escape.x;dirZ=escape.z;}
     e.wait=Math.max(0,e.wait-dt);
-    const holding=(atPost && !escape) || e.wait>0 || e.phase!=='pursuit';
+    const dugIn=regroup && (!waypoint || Math.hypot(e.x-waypoint.x,e.z-waypoint.z)<1.2);
+    const holding=((atPost || dugIn || (e.siege && !blocked)) && !escape) || e.wait>0 || e.phase!=='pursuit';
     const turn=angDiff(e.h,Math.atan2(dirX,dirZ));
     if(!holding) e.h+=clamp(turn,-e.turn*dt,e.turn*dt);
     // A squad can circle an expanded map faster than a straggler can follow.
@@ -229,8 +238,8 @@ function updateEnemies(dt){
     const distant=squad.active && dist>20 && !holding;
     e.travelT=distant?e.travelT+dt:0;
     const travel=e.travelT>12?Math.min(1,(e.travelT-12)/4)*Math.min(1,(dist-20)/9):0;
-    const pace=travel?lerp(e.speed,10.5,travel):e.speed;
-    const speed=holding?0:pace*(e.waypoint || returning || travel?Math.max(0,Math.cos(turn)):1);
+    const pace=(travel?lerp(e.speed,10.5,travel):e.speed)*tactics.speed(e);
+    const speed=holding?0:pace*(waypoint || returning || travel?Math.max(0,Math.cos(turn)):1);
     const response=dt*(e.waypoint || rival || holding?7:3)*(fronts.ice(e.x,e.z)?.74:1);
     e.vel.x=lerp(e.vel.x,Math.sin(e.h)*speed,response);
     e.vel.z=lerp(e.vel.z,Math.cos(e.h)*speed,response);
@@ -247,15 +256,15 @@ function updateEnemies(dt){
     // A squad can see nearby contacts even when the commander pans away.
     const spotted=squad.active?dist<23:inView;
     e.visibleTime=spotted && !blocked?e.visibleTime+dt:0;
-    const ready=!returning && player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
-      !losBlocked(e.x,e.z,goal.x,goal.z,target);
+    const ready=!returning && !regroup && player.alive && e.wait<=0 && e.visibleTime>=.35 && dist<34 &&
+      !losBlocked(e.x,e.z,goal.x,goal.z,e.siege || target);
     if(elite)eliteCycle(e,dt,ready);
     else if(ready && e.cd<=0 && Math.abs(angDiff(e.aimH,wantAim))<.5){
       e.cd=e.cdMax*rnd(.85,1.25);
-      const h=e.aimH+rnd(-.045,.045);
+      const h=e.siege?Math.atan2(dx,dz):e.aimH+rnd(-.045,.045);
       let mx=e.x+Math.sin(h)*2.4*e.scale, mz=e.z+Math.cos(h)*2.4*e.scale;
       // Start before close cover so even a thin wall absorbs the shot.
-      if(strategy.active && losBlocked(e.x,e.z,mx,mz)){mx=e.x;mz=e.z;}
+      if((strategy.active || e.siege) && losBlocked(e.x,e.z,mx,mz)){mx=e.x;mz=e.z;}
       fireBullet(mx,mz,h,24,e.dmg,false,{role:e.role});
       battleWear.fire(e);
       muzzleFlash(mx,mz,h);

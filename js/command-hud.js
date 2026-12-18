@@ -199,12 +199,14 @@ function resetGroups(){groupControls.reset();}
 const formationButton=document.getElementById('commandFormation');
 const formationNames=['line','column','wedge'];
 const formationIcons={
+  ring:'M12 0l5 6H7zM12 24l5-6H7zM0 12l6-5v10zM24 12l-6-5v10z',
   line:'M4 8l4 8-4-2-4 2zm8 0l4 8-4-2-4 2zm8 0l4 8-4-2-4 2z',
   column:'M12 0l5 8-5-2-5 2zm0 8l5 8-5-2-5 2zm0 8l5 8-5-2-5 2z',
   wedge:'M12 2l5 9-5-2-5 2zM5 12l5 9-5-2-5 2zm14 0l5 9-5-2-5 2z'
 };
 function cycleFormation(){
   if(!squad.command || state.mode!=='play' || state.paused)return;
+  tactics.cancel();
   const index=(formationNames.indexOf(squad.formation)+1)%formationNames.length;
   setFormation(formationNames[index]);
   feedbackUntil=state.time+1.5;
@@ -255,6 +257,7 @@ function hideSquadMarkers(){
   commandOverlay.hidden=commandDock.hidden=true;
 }
 function syncCommandControls(){
+  tactics.sync();
   syncUnitCards();
   groupControls.sync();
   const shown=squad.active && state.mode==='play' && !state.paused;
@@ -431,5 +434,6 @@ function updateCommandHUD(){
     hudText(hp,unit.alive?Math.ceil(unit.hp):'OUT');
     hudMeter(meter,unit.hp/unit.maxHp);
   }
+  tactics.draw(markers);
   if(state.duel && online.team)teamHUD.draw(markers);
 }

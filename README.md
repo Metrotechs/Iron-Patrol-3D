@@ -6,6 +6,28 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch Iron Patrol 3D — Dynamic Battlefields](media/iron-patrol-3d-dynamic-battlefields.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-dynamic-battlefields.mp4)
 
+## Phase 31 · Tactical squad orders
+
+In a solo **Commander**, **Strategy** or **Skirmish** battle, select your tanks and open **Orders** or press **X**. Frontline supports the same commands. The battle keeps running while you choose. Press **Esc** or tap **Orders** again to cancel a pending target.
+
+| Order | What happens |
+| --- | --- |
+| Patrol | Tap open ground. Each tank shuttles between its starting point and its assigned destination. |
+| Focus fire | Tap a visible enemy. Selected tanks prioritize it whenever they have a clear shot within range. Move them closer if needed. |
+| Hold fire | Stop automatic fire while moving or waiting. Choose **Fire at will** to resume. An explicit attack order also restores fire. |
+| Guard | Tap a friendly tank. The others follow it, including when you take the wheel. |
+| Perimeter | Tap the center of the area to defend. Tanks form a ring and turn their hulls outward. Use **G** or the formation button to return to Line. |
+| Smoke | The first selected tank drops a screen for seven seconds. It blocks distant sight and automatic fire in both directions. Shells can still pass through. One charge per squad, ready again after 24 seconds. |
+| Retreat | Head back to the deployment area. Once parked and free of damage for three seconds, each tank recovers five armor per second until full. |
+
+**Hold** stops movement and clears the current assignment and focus. It leaves your fire setting alone. Taking direct control clears the driver's orders.
+
+**Protect your rear.** A shell from behind deals 35% more damage and slows a tank by 45% for 2.5 seconds. Bosses resist both effects. Three direct shell kills make a crew veteran, shortening its main-gun reload by 15% for the rest of the run. A replacement starts fresh.
+
+Watch for a flanking tank when a second group approaches head-on. Wounded enemies can pull nearby allies into cover and counterattack together. At Blackwater Port, a raider watching the crossing can shoot the bridge support as you approach.
+
+Classic, story missions and private matches retain their existing combat rules. On a phone, **Pause → Aim assist** adds a gentle pull toward a visible enemy close to the direction of the right stick while driving solo. It starts off, saves on this device and never fires for you.
+
 ## Phase 30 · Dynamic battlefields
 
 Try **Blackwater Port** in **All 8 maps**. Drive toward the striped bridge support at either of the two off-centre crossings. Fire three stock shells into the support. The deck holds until the last tank drives off, then the water closes the route. Shots can still cross the gap. In command view, select a squad and click or tap a support to order the attack.
@@ -236,6 +258,7 @@ Select a tank or group, then point to open ground. The selected tanks move there
 | Select a tank | Click it or press **1–3** in Commander or **1–6** in standard Strategy and Skirmish | Tap a tank or its number |
 | Select a group | Drag a box, or Shift-click to toggle units | Hold a number to add or remove that tank |
 | Select everyone | **F** or **All** | **All** |
+| Open solo tactics | **X** or **Orders** | **Orders** |
 | Change formation for the next move | **G** or click the formation name | Tap the formation name |
 | Move the selection | Click or right-click the ground | Tap the ground |
 | Stop the selection | **H** or **Hold** | **Hold** |
@@ -500,6 +523,8 @@ js/
   fleet.js           WebGL instancing for distant Frontline vehicles
   navigation.js      A* routes around obstacles, cached by vehicle size
   recon.js           shared sight, fog of war and explored terrain
+  tactics.js         command wheel, ongoing orders, crew and armor effects
+  battle-ai.js       solo flanks, regrouping and bridge defense
   squad.js           roster, formations, movement orders, automatic defense and control handoff
   textures.js   procedural canvas textures
   install.js    offline status and browser install prompt
@@ -571,10 +596,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs tests/fronts.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/tactics.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs tests/fronts.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 31 results](tests/phase31-results.md) cover squad tactics, mobile controls and a 48-vehicle benchmark.
 
 The [Phase 30 results](tests/phase30-results.md) cover destructible terrain, battlefield hazards, multiplayer synchronization and frame times.
 

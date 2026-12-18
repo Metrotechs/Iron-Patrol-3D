@@ -192,6 +192,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(state.mode!=='play') return; // preserve native menu button activation
+  if(!state.paused && tactics.key(e))return;
   if(strategy.active && !state.paused && baseUI.key(e))return;
   if(e.code==='KeyP'||e.code==='Escape') return togglePause();
   if(state.paused) return;
@@ -226,6 +227,24 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('blur',pauseOnLeave);
 
 const aimOrigin=new THREE.Vector3(),mouseHit=new THREE.Vector3();
+// The thumb must already be pointing close to a visible target. A little
+// pull helps tracking without snapping to a new contact or triggering fire.
+const aimAssist=document.getElementById('aimAssist');
+aimAssist.checked=readSave('assist').on===true;
+aimAssist.addEventListener('change',()=>writeSave('assist',{on:aimAssist.checked}));
+function assistedHeading(heading){
+  if(!aimAssist.checked || state.duel)return heading;
+  const {x,z}=player.pos;
+  let best=.16,offset=0;
+  for(const e of enemies){
+    if(e.dead || !e.mesh.visible || (e.x-x)**2+(e.z-z)**2>30**2)continue;
+    const d=angDiff(heading,Math.atan2(e.x-x,e.z-z));
+    if(Math.abs(d)>=best || losBlocked(x,z,e.x,e.z) || !projectContact(e.x,1,e.z) ||
+       Math.abs(screenPos.x)>1 || Math.abs(screenPos.y)>1)continue;
+    best=Math.abs(d);offset=d;
+  }
+  return heading+offset*.72;
+}
 function computeAim(){
   const level=cameraRig.ground;
   if(!mouseAiming || aimStick.power){
@@ -237,10 +256,12 @@ function computeAim(){
       const dx=Math.sin(aimStick.angle),dy=Math.cos(aimStick.angle);
       aimOrigin.set(player.pos.x,1+level,player.pos.z).applyMatrix4(camera.matrixWorldInverse);
       const tilt=(camera.position.y-1-level)/-aimOrigin.z;
-      heading=cameraRig.yaw+Math.atan2(dx*tilt,dy);
+      heading=assistedHeading(cameraRig.yaw+Math.atan2(dx*tilt,dy));
       aimOrigin.applyMatrix4(camera.projectionMatrix);
-      setAimCursor((1+aimOrigin.x)*innerWidth/2+dx*innerHeight*.22,
-        (1-aimOrigin.y)*innerHeight/2+dy*innerHeight*.22);
+      const adjusted=heading-cameraRig.yaw;
+      const cursor=aimAssist.checked?Math.atan2(Math.sin(adjusted),Math.cos(adjusted)*tilt):aimStick.angle;
+      setAimCursor((1+aimOrigin.x)*innerWidth/2+Math.sin(cursor)*innerHeight*.22,
+        (1-aimOrigin.y)*innerHeight/2+Math.cos(cursor)*innerHeight*.22);
     }
     aimPoint.set(player.pos.x+10*Math.sin(heading),0,player.pos.z+10*Math.cos(heading));
     return;

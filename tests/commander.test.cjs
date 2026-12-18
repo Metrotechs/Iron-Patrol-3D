@@ -79,6 +79,7 @@ test('committed boss zones, projectiles and blasts hit the correct teammates aft
     const lock=[e.target.id,e.lockX,e.lockZ,patrolTarget(e).id];
     eliteCycle(e,e.boss.windup+.01,true);
     const frost=[a.hp===100-e.dmg,b.hp===100-e.dmg,c.hp===100];
+    // C faces +Z. This shell enters the rear armor after the driver switch.
     fireBullet(4,-8,0,24,12,false,{role:'standard'});
     for(let i=0;i<6;i++)updateBullets(1/60);
     const hit=c.hp;
@@ -86,7 +87,7 @@ test('committed boss zones, projectiles and blasts hit the correct teammates aft
     explode(-1.5,0,4,10);
     return [lock,frost,hit,a.hp<100-e.dmg,b.hp===a.hp,c.hp===hit,state.clean];
   });
-  assert.deepEqual(result,[[2,-3,0,2],[true,true,true],88,true,true,true,false]);
+  assert.deepEqual(result,[[2,-3,0,2],[true,true,true],100-12*1.35,true,true,true,false]);
 });
 
 test('off-focus losses, driver loss, final defeat and personal bests remain consistent',async t=>{

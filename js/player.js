@@ -69,7 +69,7 @@ function updatePlayer(dt){
   }
   player.h+=turn*2.4*handling*dt;
   const fx=Math.sin(player.h), fz=Math.cos(player.h);
-  const boost=speedBonus();
+  const boost=speedBonus()*tactics.speed(player);
   const accel=(thr>0?14:(thr<0?8:0))*boost;
   player.vel.x+=fx*accel*thr*dt;
   player.vel.z+=fz*accel*thr*dt;
@@ -103,6 +103,7 @@ function updatePlayer(dt){
   player.aimH=angLerp(player.aimH,want,response);
 
   // fire — main gun + unlocked armory systems
+  const veteran=player.crew>=3?.85:1;
   const trig=firing||keys.Space||(aimStick.trigger && Math.abs(angDiff(player.aimH,want))<.2);
   // Preserve the fraction of a frame past each deadline during continuous
   // fire. Never bank unused time while idle or emit a burst after a stall.
@@ -113,7 +114,7 @@ function updatePlayer(dt){
   const hasW=id=>state.loadout.indexOf(id)>=0;
   const h=player.aimH;
   if(trig && player.cd<=0){
-    player.cd=Math.max(0,player.cd+player.cdMax*player.cdMul);
+    player.cd=Math.max(0,player.cd+player.cdMax*player.cdMul*veteran);
     const fX=Math.sin(h), fZ=Math.cos(h);
     const rX=Math.sin(h+Math.PI/2), rZ=Math.cos(h+Math.PI/2);
     const heavy=hasW('heavy');

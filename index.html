@@ -22,6 +22,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <link rel="stylesheet" href="mission-board.css"/>
   <link rel="stylesheet" href="film.css"/>
   <link rel="stylesheet" href="groups.css"/>
+  <link rel="stylesheet" href="tactics.css"/>
   <link rel="stylesheet" href="designer.css"/>
   <link rel="stylesheet" href="team.css"/>
   <link rel="stylesheet" href="showdown.css"/>
@@ -35,7 +36,21 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <span><b id="targetName"></b><small id="targetHint"></small></span><i id="missionMeter"></i>
 </button>
 <canvas id="commandOverlay" aria-hidden="true" hidden></canvas>
+<dialog id="tacticWheel" aria-label="Tactical orders">
+  <div class="dial">
+    <div class="dialTitle">ORDERS<small id="tacticHelp"></small></div>
+    <button type="button" data-order="patrol" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-5-5m5 13H3l5 5"/></svg><span>Patrol</span></button>
+    <button type="button" data-order="focus" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6m0 8v6M2 12h6m8 0h6M12 4a8 8 0 1 1-.1 0"/></svg><span>Focus fire</span></button>
+    <button type="button" data-order="silence" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m10-16v16"/></svg><span>Hold fire</span></button>
+    <button type="button" data-order="guard" style="--i:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg><span>Guard</span></button>
+    <button type="button" data-order="ring" style="--i:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM12 9v6m-3-3h6"/></svg><span>Perimeter</span></button>
+    <button type="button" data-order="smoke" style="--i:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a4 4 0 0 1-1-8 5 5 0 0 1 9-4 5 5 0 0 1 6 7 3 3 0 0 1-2 5z"/></svg><span>Smoke</span></button>
+    <button type="button" data-order="repair" style="--i:6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><span>Retreat</span></button>
+    <button type="button" data-order="close" style="--i:7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg><span>Cancel</span></button>
+  </div>
+</dialog>
 <div id="commandDock" role="group" aria-label="Squad controls" hidden>
+  <button type="button" id="tacticButton" hidden aria-haspopup="dialog" aria-expanded="false" title="Tactical orders (X)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 8v8l10 6 10-6V8zM7 14l5-6 5 6-5-2z" fill-rule="evenodd"/></svg>Orders<kbd>X</kbd></button>
   <div id="orderHint" aria-live="polite"></div>
   <div id="squadRoster"></div>
   <button type="button" id="commandAll" title="Select the full squad (F)">All<kbd>F</kbd></button>
@@ -228,6 +243,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
         <option value="trackside">Trackside</option>
       </select></label>
       <div id="stickOptions">
+        <label id="assistOption"><input type="checkbox" id="aimAssist">Aim assist</label>
         <label>Drive sensitivity
           <select id="driveSensitivity">
             <option value="gentle">Gentle</option>
@@ -530,6 +546,8 @@ if(!window.THREE){
 <script src="js/field-picker.js"></script>
 <script src="js/fronts.js"></script>
 <script src="js/front-art.js"></script>
+<script src="js/tactics.js"></script>
+<script src="js/battle-ai.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

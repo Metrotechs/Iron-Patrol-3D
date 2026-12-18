@@ -77,7 +77,8 @@ function updateBullets(dt){
           if((b.x-e.x)*(b.x-e.x)+(b.z-e.z)*(b.z-e.z) < rr*rr){
             tracers.glance(b,b.x-e.x,b.z-e.z);
             const bonus=b.owner.kind!=='base' && b.owner.groundSpeed>=4 ? .12*perkLevels.momentum : 0;
-            damageEnemy(e,b.dmg*(1+bonus),b.source);
+            damageEnemy(e,b.dmg*(1+bonus)*tactics.armor(e,b),b.source);
+            if(e.dead)tactics.credit(b.owner);
             if(!e.dead)sfxImpact(b.x,b.z,true);
             if(b.mortar && !b.exploded){ b.exploded=true; explode(b.x,b.z,4.5,b.dmg*0.55,1.1,'self'); dead=true; break; }
             if(b.pierce>0){
@@ -94,7 +95,7 @@ function updateBullets(dt){
           const dx=b.x-unit.pos.x,dz=b.z-unit.pos.z;
           if(dx*dx+dz*dz<TANK_R*TANK_R){
             tracers.glance(b,dx,dz);
-            damagePlayer(b.dmg,b.source,unit);dead=true;
+            damagePlayer(b.dmg*tactics.armor(unit,b),b.source,unit);dead=true;
             break;
           }
         }

@@ -142,6 +142,11 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     const point=mapPosition(e);
     if(!point)return;
     if(teamHUD.armed)return teamHUD.send(point);
+    if(tactics.pending){
+      if(tactics.pending==='patrol')tactics.target(point);
+      else centerCommand(point.x,point.z);
+      return;
+    }
     if(!baseUI.open && (right || (hold && e.timeStamp-time>=420)))orderSquad(point.x,point.z);
     else centerCommand(point.x,point.z);
   });
@@ -212,6 +217,10 @@ const {centerCommand,resetCommandCamera,updateCommandCamera,clearCommandGesture,
     if(teamHUD.armed && (p.button===0 || p.button===2)){
       lastTap=null;
       return teamHUD.send(commandGround(e.clientX,e.clientY));
+    }
+    if(tactics.pending && (p.button===0 || p.button===2) && tactics.target(commandGround(e.clientX,e.clientY),p.unit)){
+      lastTap=null;
+      return;
     }
     if(strategy.active && (baseUI.open || !p.unit) &&
        baseUI.tap(commandGround(e.clientX,e.clientY),p.touch,p.button)){

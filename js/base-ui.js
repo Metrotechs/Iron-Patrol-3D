@@ -70,6 +70,7 @@ const baseUI=(()=>{
     if(panel.hidden)close();
   }
   function open(){
+    tactics.cancel();
     clearCommandGesture();
     document.body.classList.add('constructing');
     build.setAttribute('aria-expanded','true');
