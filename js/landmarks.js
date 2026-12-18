@@ -78,7 +78,27 @@ const landmarks=(()=>{
     box(iron,15,14,0,.33,5,.37);
     beam(iron,.24,15,12,0,15,16,3);box(orange,15,16.6,0,.44,.36,.44,0,0,0,3);
     details();
-    for(const s of sides)for(let i=-2;i<=2;i++)box(cyan,15+i,10.8,s*4.52,.79,.68,.1,0,0,0,.46);
+    // Rub rail, scuppers, deck stanchions and container ribs share the
+    // ship mesh, so the reflection and the swaying deck stay in sync.
+    for(const s of sides){
+      const z=s*5.12;
+      box(iron,0,1.58,z,45,.24,.26);
+      box(cream,0,4.62,z,44,.074,.074);
+      for(let i=-21;i<=21;i+=3){
+        box(cream,i,4.27,z,.09,.75,.09);
+        box(iron,i,3.12,s*5.01,.85,.38,.07);
+        box(ink,i,3.12,s*5.07,.64,.22,.08);
+      }
+      for(let i=-2;i<=2;i++){
+        box(cyan,15+i,10.8,s*4.52,.79,.68,.1,0,0,0,.46);
+        const x=6*i-4,h=i===1?2.39:4.89;
+        for(let j=-5;j<=5;j++)box(iron,x+j*.51,3.92+h*.5,s*4.21,.079,h,.09);
+        box(cream,x-1.9,5.49,s*4.29,1.4,.56,.08);
+        if(i!==1)box(iron,x,6.35,s*4.21,5.81,.14,.14);
+      }
+      for(let i=0;i<4;i++)box(teal,13+i*1.3,8.78,s*4.02,.78,.8,.11);
+      for(let i=0;i<6;i++)box(cream,-20.6,1.85+i*.22,z,.25+i%2*.28,.11,.08);
+    }
   }
   function ruin({box,beam,details},w,h,d,color){
     box(0x494448,0,.82,0,w,1.64,d);

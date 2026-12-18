@@ -111,6 +111,28 @@ function weatherRoof(material){
   return material;
 }
 
+// Shared, mipmapped aggregate. Each chip has an embedded shadow and a broken
+// light edge. Draw across tile boundaries so even long camera pans stay seamless.
+const stoneGrain=canvasTexture(512,(g,s)=>{
+  const rnd=seededVisuals(9081);
+  g.fillStyle='#808080';g.fillRect(0,0,s,s);
+  for(let i=0;i<8600;i++){
+    const x=rnd()*s,y=rnd()*s,r=.65+3.75*rnd()**4,angle=rnd()*Math.PI;
+    const depth=.31+rnd()*.58,lit=rnd()>.42;
+    for(const dx of [0,x<6?s:x>s-6?-s:null]){
+      if(dx===null)continue;
+      for(const dy of [0,y<6?s:y>s-6?-s:null]){
+        if(dy===null)continue;
+        g.globalAlpha=depth;
+        g.fillStyle='#141414';g.beginPath();
+        g.ellipse(x+dx,y+dy+r*.27,r,r*.7,angle,0,TAU);g.fill();
+        g.fillStyle=lit?'#ededed':'#626262';g.beginPath();
+        g.ellipse(x+dx,y+dy-r*.21,r*.89,r*.52,angle,0,TAU);g.fill();
+      }
+    }
+  }
+},1);
+stoneGrain.anisotropy=4;
 function terrainMaterial(map,meters,alphaTest=0){
   map.anisotropy=4;
   const field=map===groundTex;
@@ -121,8 +143,8 @@ function terrainMaterial(map,meters,alphaTest=0){
   material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest+'-'+canyon+'-'+arctic;
   material.onBeforeCompile=shader=>{
     yardLight.attach(shader);
-    Object.assign(shader.uniforms,{snowDrift:frontArt.snow,wetRoad,puddleImage,puddleProjection,puddleActive});
-    shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive,snowDrift;\n'+shader.fragmentShader
+    Object.assign(shader.uniforms,{chipsMap:{value:stoneGrain},snowDrift:frontArt.snow,wetRoad,puddleImage,puddleProjection,puddleActive});
+    shader.fragmentShader='uniform sampler2D chipsMap,puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive,snowDrift;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         ${arctic && !field?'vec3 slab=diffuseColor.rgb;':''}
@@ -130,22 +152,33 @@ function terrainMaterial(map,meters,alphaTest=0){
         vec3 earth=texture2D(noiseField,pos/41.).rgb-.5;
         vec3 grit=texture2D(noiseField,pos/10.7).rgb-.5;
         vec3 dust=texture2D(noiseField,pos/3.6).rgb-.5;
-        float height=earth.b+earth.r*.23+grit.b*.32+grit.r*.1;
+        float chip=0.;
+        if(cameraPosition.y<18.){
+          chip=(texture2D(chipsMap,pos/${field?'6.8':'3.7'}).r-.48)*
+            (1.-smoothstep(11.,18.,cameraPosition.y));
+        }
+        float height=earth.b+earth.r*.23+grit.b*.32+grit.r*.1+chip*.036;
         float pool=(1.-smoothstep(-.071,-.053,height))*wetRoad;
         float aggregate=grit.g+earth.g*.52+dust.g*.86;
         float patches=earth.r+grit.r*.54;
         float relief=aggregate*.62+grit.r*.45+dust.r*.4;
+        float loose=chip*(1.-pool)*(.69+smoothstep(-.1,.13,grit.b+earth.r)*.63);
         ${field?`
           // In exposed areas shorter grass gives way to sandy, tracked soil.
           float soil=smoothstep(.015,.21,patches+earth.b*.4);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.14,.086),soil*.92);
           diffuseColor.rgb*=vec3(.78,.85,.75);
           ${canyon?'diffuseColor.rgb=mix(vec3(.26,.088,.036),vec3(.62,.31,.119),soil);':''}
+          // Short folded patches between clumps give the blades a darker bed.
+          float thatch=smoothstep(-.09,.16,dust.r+grit.b+earth.r);
+          diffuseColor.rgb*=mix(vec3(.59,.69,.56),vec3(1.13,1.12,1.),max(soil,thatch));
+          loose*=.6+soil;
           pool*=.22;
           relief*=1.3;
         `:`
           // Older lanes lose small flakes of paint down to the asphalt.
           float paint=smoothstep(.31,.58,diffuseColor.r);
+          loose*=1.-paint*.77;
           float chips=smoothstep(.145,.265,grit.r+dust.g+earth.g*.35);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.058,.061),paint*chips*.82);
           diffuseColor.rgb*=mix(vec3(.68,.71,.76),vec3(1.),paint);
@@ -155,7 +188,10 @@ function terrainMaterial(map,meters,alphaTest=0){
           `:''}
         `}
         diffuseColor.rgb*=clamp(.98+patches*1.35+grit.b*1.42+relief*1.45,.27,1.85);
-        diffuseColor.rgb*=1.-wetRoad*.23-pool*.39;
+        relief+=loose*.39;
+        diffuseColor.rgb*=clamp(1.+loose*1.36,.35,1.7);
+        float rim=wetRoad*(1.-smoothstep(.005,.044,abs(height+.047)));
+        diffuseColor.rgb*=1.-wetRoad*.22-pool*.36-rim*.23;
         diffuseColor.rgb*=mix(vec3(1.),vec3(.71,.56,.41),smoothstep(.065,.18,earth.b+grit.r*.47));
         if(snowCover>.5){
           // Thin windblown slush on worn pavement, deeper drifts in the grass.
@@ -175,7 +211,7 @@ function terrainMaterial(map,meters,alphaTest=0){
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=mix(clamp(.83+patches*.6-.31*wetRoad,.36,.98),.16,pool);
+        roughnessFactor=mix(clamp(.83+patches*.6+loose*.25-.31*wetRoad-rim*.16,.29,.98),.13,pool);
       `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
@@ -193,8 +229,16 @@ function terrainMaterial(map,meters,alphaTest=0){
             vec2 jitter=texture2D(noiseField,(floor(cell)+.5)/64.).rg;
             float age=fract(weatherClock*1.38+jitter.r*17.);
             float radius=length(fract(cell)-.5-(jitter-.5)*.54);
-            ripple=(1.-smoothstep(.004,.047,abs(radius-age*.32)))*(1.-age);
-            reflectedSky+=ripple*mix(.25,.09,nightLight);
+            float ring=radius-age*.35;
+            ripple=((1.-smoothstep(.002,.034,abs(ring)))+
+              .52*(1.-smoothstep(.002,.021,abs(ring+.067))))*(1.-age);
+            // Dark troughs trail the bright rings. Small wind ripples
+            // also break up the sky on the direct WebGL path.
+            float trough=(1.-smoothstep(.002,.034,abs(ring+.034)))*(1.-age);
+            float wave=texture2D(noiseField,pos*vec2(.21,.91)+weatherClock*vec2(.036,-.15)).b-.5;
+            reflectedSky*=clamp(.97+wave*2.6-trough*.83,.36,1.46);
+            reflectedSky+=ripple*mix(.39,.13,nightLight);
+            normal=normalize(normal+vec3((ripple-trough)*.16,wave*.28,0.)*pool);
             // Mirror the bulbs in the road plane. The elongated highlights
             // persist when the real lamp is just outside the camera frustum.
             if(yardPower>0.){
@@ -495,12 +539,29 @@ function industrialDetail(){
       for(const offset of [-1,1])rust.push([x+side*3.12+offset*.33,3.55,z,.09,.09,13.8]);
       for(let i=0;i<8;i++)girder.push([x-side*2.97,.35+i*.4,8.57,.6,.08,.08]);
     }else{
+      // Kit out the scattered workshops with inset loading doors, eaves,
+      // lamp housings and louvres in the existing instanced steel batches.
+      for(const s of [-1,1]){
+        const front=z+s*hd;
+        girder.push([x,h-.11,front,hw*2,.18,.17],[x+s*hw,h-.11,z,.17,.18,hd*2]);
+        concrete.push([x+s*hw,.29,z,.08,.58,hd*2]);
+        rubber.push([x+s*(hw+.026),1.16,z,.09,2.32,hd*1.3],
+          [x,h*.64,front,hw*1.8,.57,.084]);
+        for(let j=0;j<10;j++)girder.push([x+s*(hw+.091),.15+j*.22,z,.073,.18,hd*1.24]);
+        for(const end of [-1,1]){
+          const bay=z+end*hd*.68;
+          rust.push([x+s*(hw+.068),1.22,bay,.13,2.44,.15]);
+          yellow.push([x+s*(hw+.14),.42,bay,.06,.82,.15]);
+          girder.push([x+s*(hw-.08),h*.49,z+end*hd,.17,h,.16]);
+        }
+        rust.push([x,h*.64-.32,front+s*.061,hw*1.82,.092,.17]);
+      }
       lamp(x,h+1,z,-1);
       concrete.push([x+.5,h+.34,z,.99,.46,1.35]);
       for(let i=-2;i<=2;i++)girder.push([x+.5,h+.58,z+i*.21,.8,.05,.11]);
       for(let i=-1;i<=1;i++){
-        glass.push([x+i*hw*.54,h*.64,z+hd+.01,hw*.35,.38,.04]);
-        girder.push([x+i*hw*.54,h*.64,z-hd-.01,hw*.35,.38,.04]);
+        glass.push([x+i*hw*.54,h*.64,z+hd+.057,hw*.35,.38,.04]);
+        girder.push([x+i*hw*.54,h*.64,z-hd-.057,hw*.35,.38,.04]);
       }
     }
   }

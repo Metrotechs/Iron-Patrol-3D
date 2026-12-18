@@ -39,6 +39,15 @@ const meadow=(()=>{
       const v=.8+rnd()*.4;
       colors.push(.11,.14,.06,.24,.29,.16,1.36*v,1.21*v,.87*v);
     }
+    // Lay a skirt of shorter, splayed leaves under each upright clump.
+    // Keep these last so Low can skip them without another instance buffer.
+    geo.userData.core=positions.length/3;
+    for(let i=0;i<10;i++){
+      const a=i*2.4,x=Math.cos(a),z=Math.sin(a),r=.22+rnd()*.58;
+      const h=.23+rnd()*.46,w=.068+rnd()*.048;
+      positions.push(x*r-z*w,-.08,z*r+x*w,x*r+z*w,-.08,z*r-x*w,x*(r+.39),h,z*(r+.39));
+      colors.push(.13,.16,.07,.26,.29,.14,1.28,1.15,.72);
+    }
     geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     return geo;
@@ -68,7 +77,23 @@ const meadow=(()=>{
   // Each tree and each shrub has five lobes. Reserve whole crowns for
   // every shadow, including the long verges on Frontline.
   const treePairs=52,shrubLimit=440;
-  const bushes=batch('Scrub and tree crowns',5*(treePairs*2+shrubLimit),new THREE.IcosahedronGeometry(1),
+  function crown(){
+    // Break the polygon silhouette with small sprays following the surface
+    // of each lobe. They share its wind, shade, frost and instance transform.
+    const geo=new THREE.IcosahedronGeometry(1),points=Array.from(geo.attributes.position.array);
+    geo.userData.core=points.length/3;
+    const rnd=seededVisuals(711);
+    for(let i=0;i<22;i++){
+      const a=i*2.4,x=Math.cos(a),z=Math.sin(a),y=rnd()*1.24-.45;
+      const r=.78*Math.sqrt(1-y*y),w=.13+rnd()*.14,tip=r+.21+rnd()*.27;
+      points.push(x*r-z*w,y-.15,z*r+x*w,x*r+z*w,y-.15,z*r-x*w,
+        x*tip,y+.17+rnd()*.34,z*tip);
+    }
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    geo.deleteAttribute('uv');geo.deleteAttribute('normal');geo.computeVertexNormals();
+    return geo;
+  }
+  const bushes=batch('Scrub and tree crowns',5*(treePairs*2+shrubLimit),crown(),
     vegetation(new THREE.MeshLambertMaterial({flatShading:true}),true,true));
   bushes.receiveShadow=true;
   const roots=batch('Underbrush shade',shrubLimit,new THREE.PlaneGeometry(1,1,2,2).rotateX(-Math.PI/2),
@@ -89,7 +114,7 @@ const meadow=(()=>{
       patch={x:ix*12+6,z:iz*12+6,matrices:[],colors:[]};
       patches.push(patch);grid.set(key,patch);
     }
-    const c=size*Math.cos(angle),s=size*Math.sin(angle);
+    const spread=size*1.39,c=spread*Math.cos(angle),s=spread*Math.sin(angle);
     patch.matrices.push(c,0,-s,0,0,size,0,0,s,0,c,0,x,landscape.at(x,z),z,1);
     tint.setHex(color).multiplyScalar(light);
     patch.colors.push(tint.r,tint.g,tint.b);
@@ -113,6 +138,11 @@ const meadow=(()=>{
     // to avoid streaming thousands of instances for every tiny yaw change.
     const bx=Math.round(basis[8]*8)/8,bz=Math.round(basis[10]*8)/8;
     const facing=view.position.y<9?bx*32+bz:512;
+    // Fine leaves and grass tips are subpixel in the high tactical view.
+    // Check altitude before reusing a patch, including straight zooms.
+    const coarse=q==='low' || view.position.y>18;
+    grass.geometry.setDrawRange(0,coarse?grass.geometry.userData.core:Infinity);
+    bushes.geometry.setDrawRange(0,coarse?bushes.geometry.userData.core:Infinity);
     if(lastX===x && lastZ===z && lastRange===r && lastFacing===facing)return;
     lastX=x;lastZ=z;lastRange=range.value=r;lastFacing=facing;
     const density=qualityLevels[q].density;

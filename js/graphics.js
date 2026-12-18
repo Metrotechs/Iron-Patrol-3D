@@ -39,6 +39,7 @@ function makePipeline(){
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
     skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:volumeLight.uniforms.beamDir,
+    peaks:{value:mountainProfile()},snowLine:{value:0},desert:{value:0},
     settled:{value:1},skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0},airDepth:{value:0},drift:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -59,7 +60,8 @@ function makePipeline(){
     varying vec2 v;
     uniform mat4 toWorld,toView;
     uniform vec3 skyFog,skyKey,skyDir;
-    uniform sampler2D fieldNoise,skyline;
+    uniform sampler2D fieldNoise,skyline,peaks;
+    uniform float snowLine,desert;
     uniform float clockSky,dusk,wet,focus,settled;
     // Sample sky in world space, so turning the camera reveals the same
     // horizon and cloud layers. Match the fog at the skyline.
@@ -92,19 +94,35 @@ function makePipeline(){
         (1.-.86*clouds)*(1.-.74*dusk);
       sky=mix(skyFog*1.42,sky,smoothstep(.01,.151,h));
       sky+=gold*skyKey*(rim*.75+pow(key,380.)*2.6+smoothstep(.9994,.9996,key)*9.);
-      // Two distant ridgelines sampled around a circle avoid a seam when
-      // the camera turns through north. Haze separates the overlapping hills.
+      // Fold the long ridges toward the valley. Slopes change brightness
+      // with the key light, while snow gathers on high, sheltered ledges.
       vec2 heading=ray.xz/max(.001,length(ray.xz));
-      vec3 ridge=texture2D(fieldNoise,heading*.72).rgb-.5;
+      float bearing=atan(heading.y,heading.x)/6.283185+.5;
+      vec3 ridge=texture2D(peaks,vec2(bearing,.5)).rgb;
       vec3 hill=texture2D(fieldNoise,heading*1.91).rgb-.5;
-      float high=.103+ridge.b*.31+ridge.r*.009+hill.b*.05;
-      float low=.061+hill.b*.144+ridge.r*.023+hill.g*.016;
+      float high=.031+ridge.r*(.237+snowLine*.063);
+      // A saddle above the west quarry leaves room for the sunset.
+      high*=1.-.54*desert*smoothstep(.65,.99,dot(heading,vec2(-.263,-.965)));
+      float low=.072+hill.b*.21+hill.r*.025+hill.g*.02;
       vec3 air=mix(skyFog,vec3(.42,.68,.93),.15*(1.-dusk));
-      vec3 distant=air*vec3(.54,.76,.96);
-      vec3 closeHill=air*vec3(.29,.49,.66);
-      float haze=wet*.34+.38*(1.-smoothstep(.0,.11,h));
-      sky=mix(sky,mix(distant,air,haze),1.-smoothstep(high-.008,high+.008,h));
-      sky=mix(sky,mix(closeHill,air,haze*.81),1.-smoothstep(low-.003,low+.003,h));
+      vec3 rock=texture2D(fieldNoise,heading*.34+h*vec2(.74,-.49)).rgb-.5;
+      float fold=max(0.,high-h);
+      vec3 face=texture2D(peaks,vec2(bearing+fold*(.064*rock.r+.013),.5)).rgb;
+      float slope=dot(face.gb-.5,vec2(1.47,.64))+rock.r;
+      float sunSide=dot(skyDir.xz,vec2(-heading.y,heading.x));
+      float light=smoothstep(-.42,.52,skyDir.y*.22-sunSide*slope+
+        rock.b*1.46+rock.r*.73-.48*abs(slope));
+      vec3 distant=air*mix(vec3(.33,.51,.71),vec3(.72,.42,.29),desert);
+      distant+=skyKey*(.17+.16*gold)*light*(1.-.94*dusk);
+      float cap=smoothstep(.198-.105*snowLine,.231-.105*snowLine,
+        h+rock.b*.31+rock.r*.084-.057*abs(slope));
+      vec3 snow=mix(air*vec3(.52,.73,.98),skyKey*.79+air*.35,light*(1.-dusk));
+      distant=mix(distant,snow,cap*(1.-desert));
+      vec3 closeHill=air*mix(vec3(.23,.41,.54),vec3(.52,.28,.22),desert);
+      closeHill*=1.+hill.r*.53+hill.b;
+      float haze=.13+wet*.32+.6*(1.-smoothstep(.025,.18,h));
+      sky=mix(sky,mix(distant,air,min(.93,haze)),1.-smoothstep(high-.0016,high+.0016,h));
+      sky=mix(sky,mix(closeHill,air,haze*.71),1.-smoothstep(low-.002,low+.002,h));
       // Intersect a cylinder beyond the largest arena so the near layer
       // moves relative to the mountains when the player crosses the map.
       vec3 eye=toWorld[3].xyz;
@@ -292,6 +310,8 @@ function makePipeline(){
         target.samples=samples;
       }
       if(target.width!==w || target.height!==h)this.resize(w,h);
+      uniforms.snowLine.value=state.arena==='arctic'?1:snowCover.value*.65;
+      uniforms.desert.value=state.arena==='canyon'?1:0;
       uniforms.settled.value=state.arena==='arctic' || state.arena==='canyon'?0:1;
       uniforms.toWorld.value.copy(view.matrixWorld);
       uniforms.toView.value.copy(view.projectionMatrixInverse);
@@ -320,7 +340,7 @@ function makePipeline(){
     },
     dispose(){
       sky.removeFromParent();sky.material.dispose();
-      uniforms.skyline.value.dispose();
+      uniforms.skyline.value.dispose();uniforms.peaks.value.dispose();
       reflection.dispose();target.dispose();bright.dispose();plane.dispose();threshold.dispose();finish.dispose();
     }
   };

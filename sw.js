@@ -1,6 +1,6 @@
 'use strict';
 // Bump RELEASE on every deployment that changes the game or its assets.
-const RELEASE='v33-1';
+const RELEASE='v34-1';
 const scope=self.registration.scope;
 const prefix='iron-patrol:'+scope+':';
 const snapshot=prefix+RELEASE;

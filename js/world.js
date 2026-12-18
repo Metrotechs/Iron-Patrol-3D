@@ -43,28 +43,60 @@ function agePanel(g,s,seed){
   g.fillStyle=shadow;g.fillRect(0,0,512,512);
   g.restore();
 }
-const concreteMap=canvasTexture(256,(g,s)=>{
-  g.fillStyle='#a9a59b';g.fillRect(0,0,s,s);
-  for(let x=0;x<s;x+=64){
-    g.fillStyle='#70695d';g.fillRect(x,0,2,s);
-    g.fillStyle='#c5c3b5';g.fillRect(x+2,0,2,s);
-    g.fillStyle='#56534c';
-    for(const y of [35,189])g.fillRect(x+9,y,4,6);
+const concreteMap=canvasTexture(512,(g,s)=>{
+  const rand=seededVisuals(83);
+  const rect=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  rect('#aaa99e',0,0,s,s);
+  for(let x=0;x<s;x+=256){
+    for(let y=0;y<s;y+=64){
+      rect(rand()<.5?'#65584c29':'#fffce414',x,y,256,64);
+      rect('#39383377',x,y,256,2);rect('#fff7d955',x,y+2,256,2);
+    }
+    rect('#393b39',x,0,5,s);rect('#e4dcca',x+5,0,3,s);
+    for(const u of [x+32,x+228])for(const y of [89,363]){
+      rect('#98401c49',u-3,y,6,30+rand()*74);
+      rect('#cdc8af',u-6,y-7,13,17);rect('#484a46',u-6,y-8,13,14);
+      rect('#232622',u-4,y-6,9,8);
+    }
+    // Worn ochre inspection stripe and paired registration marks.
+    rect('#393832cb',x,54,256,22);rect('#e0a54a',x+9,57,235,15);
+    for(const dx of [18,34])rect('#fce8bd',x+dx,134,10,40);
+    for(let i=0;i<220;i++){
+      rect('#6c5b46b5',x+rand()*256,51+rand()*23,rand()*5,rand()*6);
+    }
+    for(let i=0;i<36;i++)rect('#35432839',x+rand()*245,s-30-rand()*93,rand()*18,126);
   }
   agePanel(g,s,83);
 },1);
 concreteMap.encoding=THREE.sRGBEncoding;
-concreteMap.repeat.x=10;
 concreteMap.anisotropy=4;
+// Unlike the single panel used on vehicles, long caps repeat end to end.
+const capMap=wearMap.clone();
+capMap.wrapS=capMap.wrapT=THREE.RepeatWrapping;
+capMap.anisotropy=4;
 function buildWalls(){
-  const mat=new THREE.MeshStandardMaterial({map:concreteMap,roughness:.91});
-  const dark=weatherRoof(enamel(0x595950,.18,.83));
+  const mat=weatherRoof(new THREE.MeshStandardMaterial({map:concreteMap,roughness:.91,
+    bumpMap:concreteMap,bumpScale:.012}));
+  const dark=weatherRoof(new THREE.MeshStandardMaterial({map:capMap,color:0x595950,
+    metalness:.18,roughness:.83,bumpMap:capMap,bumpScale:.007}));
   const T=2.4, H=state.arena==='port'?.72:2.2, L=ARENA*2+T*2;
+  // Keep courses the same width from Classic through Frontline. Both
+  // axes matter on the cap, especially along the north/south quay.
+  function panel(w,h,d,span){
+    const geo=new THREE.BoxGeometry(w,h,d);
+    const {uv,normal}=geo.attributes;
+    for(let i=0;i<uv.count;i++){
+      uv.setX(i,uv.getX(i)*(Math.abs(normal.getX(i))>.5?d:w)/span);
+      if(Math.abs(normal.getY(i))>.5)uv.setY(i,uv.getY(i)*d/span);
+    }
+    return geo;
+  }
   const mk=(w,d,x,z)=>{
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mat);
+    const m=new THREE.Mesh(panel(w,H,d,6),mat);
+    m.name='Precast barrier';
     m.position.set(x,H/2,z); m.castShadow=m.receiveShadow=true; worldGroup.add(m);
     // Precast cap
-    const m2=new THREE.Mesh(new THREE.BoxGeometry(w*0.99,0.35,d*0.98),dark);
+    const m2=new THREE.Mesh(panel(w*.99,.35,d*.98,3),dark);
     m2.position.set(x,H+0.17,z); m2.receiveShadow=true; worldGroup.add(m2);
   };
   mk(L,T, 0,-(ARENA+T/2));
@@ -200,6 +232,19 @@ const yardMap = canvasTexture(2048,(g,s)=>{
     for(let z=-8;z<=8;z+=4) road([[side*4.5,z],[side*7.8,z]],.11,'#d6d6bb');
     g.save();g.translate(0,side*24);if(side===1)g.rotate(Math.PI);
     g.fillStyle='#c9c6ad';g.font='bold 1.3px monospace';g.textAlign='center';g.fillText('DEPOT 07',0,0);
+    g.restore();
+  }
+  // Cast drainage channels along the apron. Bake the slats and rust into
+  // the road, leaving both the driveable surface and the tread layer flat.
+  for(const side of [-1,1]){
+    g.save();g.scale(side,side);
+    for(let z=-9;z<9;z+=3){
+      g.fillStyle='#ada896';g.fillRect(4.32,z,.48,2.96);
+      g.fillStyle='#282a29';g.fillRect(4.37,z+.05,.39,2.86);
+      for(let j=0;j<20;j++){
+        g.fillStyle=j%5?'#75746b':'#986545';g.fillRect(4.37,z+.07+j*.14,.37,.065);
+      }
+    }
     g.restore();
   }
   // Confine grit to paved areas so the procedural grass remains visible.
@@ -395,6 +440,14 @@ function buildDepot(){
         }
         frames.push([edge+d*.17,2.54,z,.62,.08,3.54],[edge+d*.42,2.56,z,.11,.16,3.54]);
       }
+      // Electrical cabinets between the bays, with conduits and safety tags.
+      for(const z of [-3.67,3.67]){
+        frames.push([edge+d*.07,1.23,z,.16,.91,.65]);
+        pipes.push([edge+d*.16,1.23,z,.042,.81,.56]);
+        guards.push([edge+d*.19,1.39,z,.038,.18,.32]);
+        for(const off of [-.17,.17])pipes.push([edge+d*.064,2.41,z+off,.073,1.49,.07]);
+        for(let i=0;i<3;i++)frames.push([edge+d*.183,1+i*.074,z,.04,.031,.39]);
+      }
       // Two elevated steam pipes on the narrower service side of each roof.
       const px=x-side*2.77+d*.17;
       lines.push([px,3.63,0,.12,12.6,.12,Math.PI/2]);
@@ -414,6 +467,16 @@ function buildDepot(){
       for(const offset of [-1,1]){
         worldGroup.add(block(x+offset*1.1,3.9,sign*6.4,1.82,.14,1.82,[vent,vent,fan,vent,vent,vent]));
       }
+      // Recessed grille, louvres and hazard corners on the end shutters.
+      for(const d of [-1,1]){
+        const u=x+2.44*d;
+        frames.push([u,1.22,sign*8.59,.18,2.44,.17]);
+        guards.push([u,.61,sign*8.69,.19,1.22,.075]);
+        for(const y of [.35,.77,1.14])frames.push([u,y,sign*8.74,.2,.16,.05]);
+      }
+      for(let i=0;i<13;i++)pipes.push([x,.19+i*.17,sign*8.593,4.68,.041,.067]);
+      frames.push([x,1.63,sign*8.65,3.64,.43,.09]);
+      for(let i=-2;i<=2;i++)pipes.push([x+i*.71,1.63,sign*8.71,.58,.27,.05]);
       const chimney=new THREE.Mesh(duct,vent),band=new THREE.Mesh(cap,warning);
       chimney.position.set(x+side*3,4.1,sign*6.95);
       band.position.set(chimney.position.x,4.72,chimney.position.z);

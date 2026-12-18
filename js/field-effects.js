@@ -76,7 +76,8 @@ const fieldEffects=(()=>{
   }
   function sea(){
     const water=new THREE.ShaderMaterial({
-      uniforms:{grain,time,night:nightLight,fogColor:{value:scene.fog.color}},
+      uniforms:{grain,time,night:nightLight,fogColor:{value:scene.fog.color},
+        radius:{value:ARENA},lightDir:volumeLight.uniforms.beamDir,key:{value:sun.color}},
       transparent:true,depthWrite:false,
       vertexShader:`
         varying vec2 sea;
@@ -86,21 +87,39 @@ const fieldEffects=(()=>{
         }`,
       fragmentShader:`
         uniform sampler2D grain;
-        uniform float time,night;
-        uniform vec3 fogColor;
+        uniform float time,night,radius;
+        uniform vec3 fogColor,lightDir,key;
         varying vec2 sea;
         void main(){
-          vec2 u=sea*vec2(.031,.152);
-          float a=texture2D(grain,u+time*vec2(.014,-.04)).g;
-          float b=texture2D(grain,u*1.72-time*vec2(.018,.067)).r;
-          float crest=smoothstep(.53,.67,.7*a+.3*b);
-          vec3 eye=normalize(cameraPosition-vec3(sea.x,0.,sea.y));
-          float glint=pow(max(0.,dot(eye,normalize(vec3(.6,.19,-.36)))),9.);
-          float haze=smoothstep(48.,155.,distance(cameraPosition.xz,sea));
-          vec3 surface=mix(vec3(.008,.088,.128),vec3(.066,.34,.39),crest);
-          surface+=vec3(1.,.84,.52)*glint*crest*crest;
-          surface*=1.-.73*night;
-          gl_FragColor=vec4(mix(surface,fogColor,haze),mix(.66+.25*crest,1.,haze));
+          // Crossing swells break up the existing inverted hulls. Keep troughs
+          // translucent and catch the sky on the windward side of each crest.
+          vec2 uv=sea*vec2(.028,.114);
+          vec3 swell=texture2D(grain,uv+time*vec2(.012,-.042)).rgb-.5;
+          vec3 chop=texture2D(grain,sea.yx*vec2(.035,.091)+swell.bb*.21-time*vec2(.01,.036)).rgb-.5;
+          vec3 fine=texture2D(grain,uv*3.2+time*vec2(-.043,-.109)).rgb-.5;
+          vec2 slope=vec2(swell.r+chop.b*1.4,chop.r+swell.b*1.7)+fine.rb*.62;
+          vec3 n=normalize(vec3(slope.x,1.,slope.y));
+          vec3 eye=normalize(cameraPosition-vec3(sea.x,.03,sea.y));
+          float facing=clamp(dot(eye,n),0.,1.);
+          float sheen=pow(1.-facing,3.);
+          float sunDot=max(0.,dot(reflect(-eye,n),lightDir));
+          float haze=smoothstep(47.,149.,distance(cameraPosition.xz,sea));
+          float crest=smoothstep(-.07,.19,slope.y+.55*slope.x);
+          vec3 surface=mix(vec3(.005,.055,.083),vec3(.038,.263,.29),crest);
+          surface=mix(surface,fogColor*vec3(.76,.93,1.),sheen*.83);
+          // Resolve all four berths in the same local coordinates as the ship.
+          vec2 dock=abs(sea.y)>abs(sea.x)?sea:vec2(sea.y,-sea.x);
+          float offshore=abs(dock.y)-radius;
+          float along=dock.x*sign(-dock.y);
+          vec2 hull=abs(vec2(along-radius*.27,offshore-24.))-vec2(23.,5.1);
+          float shore=min(offshore-2.4,length(max(hull,0.)));
+          float wash=shore+1.9*swell.r+.17*sin(4.*along+time*2.);
+          float foam=(1.-smoothstep(.02,1.24,wash))*smoothstep(-.135,.12,fine.g+chop.r);
+          surface=mix(surface,vec3(.61,.84,.83),foam*.83);
+          surface*=1.-.76*night;
+          surface+=key*(pow(sunDot,160.)*2.2+.28*pow(sunDot,23.));
+          float opacity=clamp(.67+crest*.37+foam+fine.r*.74,.31,.99);
+          gl_FragColor=vec4(mix(surface,fogColor,haze),mix(opacity,1.,haze));
           #include <encodings_fragment>
         }`
     });

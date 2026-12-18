@@ -57,3 +57,30 @@ function makeSkyline(){
   map.wrapS=THREE.RepeatWrapping;
   return map;
 }
+
+// A circular height profile for distant peaks. Red holds the crest, green
+// and blue hold the slope at two scales. Use linear samples without mips
+// so the wrap in the camera's azimuth doesn't blur a strip at due west.
+function mountainProfile(){
+  const width=4096,rand=seededVisuals(991),heights=new Float32Array(width);
+  for(let span=256;span>=2;span/=2){
+    const knots=Array.from({length:width/span},()=>rand()-.5);
+    for(let x=0;x<width;x++){
+      const i=Math.floor(x/span),f=x/span-i;
+      heights[x]+=lerp(knots[i],knots[(i+1)%knots.length],f)*.49*(span/256)**.74;
+    }
+  }
+  const data=new Uint8Array(width*4);
+  for(let x=0;x<width;x++){
+    const rise=d=>heights[(x+d)%width]-heights[(x+width-d)%width];
+    data[4*x]=255*clamp(.53+heights[x],0,1);
+    data[4*x+1]=255*clamp(.5+rise(20)*3,0,1);
+    data[4*x+2]=255*clamp(.5+rise(5)*8,0,1);
+    data[4*x+3]=255;
+  }
+  const map=new THREE.DataTexture(data,width,1);
+  map.magFilter=map.minFilter=THREE.LinearFilter;
+  map.wrapS=THREE.RepeatWrapping;
+  map.needsUpdate=true;
+  return map;
+}
