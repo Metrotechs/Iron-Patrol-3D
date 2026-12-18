@@ -34,6 +34,21 @@ test('adaptive resolution ignores spikes, stays bounded and restores at the same
   assert.equal(result.error,0);
 });
 
+test('sustained 55 FPS lowers scale, a stable 60 Hz display recovers',async t=>{
+  const p=await game(t);
+  const trace=await p.evaluate(()=>{
+    startGame();let t=0;
+    sampleFrame(t);
+    function sample(hz,n){
+      for(let i=0;i<n;i++)sampleFrame(t+=1000/hz);
+      return pacing.scale;
+    }
+    const steps=[sample(55,56),sample(55,56),sample(59,400),sample(60,440)];
+    return steps;
+  });
+  assert.deepEqual(trace,[1,.9,.9,1]);
+});
+
 test('static views sleep, wake for weather, resize and resume without advancing paused time',async t=>{
   const p=await game(t);
   await p.evaluate(()=>{

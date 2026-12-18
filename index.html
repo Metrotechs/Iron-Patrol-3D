@@ -25,6 +25,7 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
   <link rel="stylesheet" href="designer.css"/>
   <link rel="stylesheet" href="team.css"/>
   <link rel="stylesheet" href="showdown.css"/>
+  <link rel="stylesheet" href="fields.css"/>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -291,9 +292,18 @@ See NOTICE.txt for creative works, branding, earlier MIT releases and Three.js.
     <p class="modeNote skirmishOnly">Protect your base. Destroy Redwing HQ to win.</p>
     <fieldset id="arena">
       <legend>Choose arena</legend>
+      <input hidden type="radio" name="arena" value="port">
+      <input hidden type="radio" name="arena" value="ashfall">
+      <input hidden type="radio" name="arena" value="arctic">
+      <input hidden type="radio" name="arena" value="canyon">
+      <input hidden type="radio" name="arena" value="foundry">
       <label><input type="radio" name="arena" value="depot" checked><span>Depot 07</span></label>
       <label><input type="radio" name="arena" value="yard"><span>Switchyard 12</span></label>
       <label><input type="radio" name="arena" value="random"><span>Random field</span></label>
+      <button id="allFields" type="button" aria-haspopup="dialog" aria-controls="fieldPicker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+        <b>All 8 maps</b>
+      </button>
     </fieldset>
     <div class="seedRow">
       <label class="frontlineOption" title="Expand to 224 × 224, start with six tanks and field up to 24">
@@ -509,6 +519,14 @@ if(!window.THREE){
 <script src="js/tracers.js"></script>
 <script src="js/thermal.js"></script>
 <script src="js/showdown.js"></script>
+<dialog id="fieldPicker" aria-labelledby="fieldsTitle">
+  <header><h2 id="fieldsTitle">Choose battlefield</h2><button type="button" aria-label="Close battlefield picker">×</button></header>
+  <div id="fieldGrid"></div>
+</dialog>
+<script src="js/battlefields.js"></script>
+<script src="js/field-effects.js"></script>
+<script src="js/landmarks.js"></script>
+<script src="js/field-picker.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

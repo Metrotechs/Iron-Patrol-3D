@@ -300,6 +300,8 @@ const outskirts=(()=>{
   add('Freight crane',crane,1,1);
   add('Crawler excavator',loader,1,-1);
   function prepare(view){
+    yard.visible=!battlefields.active();
+    if(!yard.visible)return;
     const coarse=graphics.quality==='low' || view.position.y>32;
     for(const mesh of yard.children){
       const {side,slot}=mesh.userData;

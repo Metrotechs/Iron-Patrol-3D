@@ -71,7 +71,9 @@ const landscape=(()=>{
       scratch[i]=data[4*i]*.5+(data[4*(i-1)]+data[4*(i+1)]+data[4*(i-side)]+data[4*(i+side)])*.125;
     }
     for(let i=0;i<profile.length;i++)if(data[4*i])data[4*i]=Math.round(scratch[i]);
-    const axis=i=>i===0?-150:i===n?150:2*(i-m);
+    // Stop the quay at its retaining wall. Leave the sea beyond it open.
+    const horizon=state.arena==='port'?ARENA+.5:150;
+    const axis=i=>i===0?-horizon:i===n?horizon:2*(i-m);
     for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
       const x=axis(i),z=axis(j),k=j*(n+1)+i;
       const y=i && i<n && j && j<n?data[4*((center+j-m)*side+center+i-m)]/255:0;

@@ -39,9 +39,10 @@ function setAtmosphere(){
   const night=weather==='night' || weather==='storm',wet=raining(),dust=weather==='dust';
   wetRoad.value=wet?1:0;
   // A change in snow cover replaces the surface beneath the old prints.
-  if(!!snowCover.value!==(weather==='snow'))resetTrails();
-  snowCover.value=weather==='snow'?1:0;
-  snowfall.visible=!!snowCover.value;
+  const snow=weather==='snow' || state.arena==='arctic';
+  if(!!snowCover.value!==snow)resetTrails();
+  snowCover.value=snow?1:0;
+  snowfall.visible=weather==='snow';
   snowfall.geometry.setDrawRange(0,Math.floor(flakeCount*scale));
   yardLights(night?1:weather==='sunset'?.29:0);
   cloudStrength.value=quality==='low' || night?0:wet || dust?.11:.25;

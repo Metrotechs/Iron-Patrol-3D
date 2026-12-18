@@ -27,7 +27,7 @@ test('timber stays off roads and obstacles, and rebuilds independently of gamepl
       timberProps.some(p=>!p.fence) && timberProps.length<=16 &&
       timberBatch.instanceMatrix===batch && timberBatch.count<=batch.count;
   }));
-  assert.deepEqual(checks,[true,true,true]);
+  assert.deepEqual(checks,Array(8).fill(true));
 });
 
 test('tank contact and explosions scatter timber once, without changing cover or collisions',async t=>{

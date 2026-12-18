@@ -56,7 +56,12 @@ function resetRun(commander=false,base=false,arena=null){
   clearSounds();
   musicStop();
   syncDeck();
+  const previousField=state.arena;
   state.arena=arena ?? (state.duel?online.room.arena:document.querySelector('input[name="arena"]:checked').value);
+  if(!campaign.active && previousField!==state.arena && (battlefields.active() || battlefields.maps[previousField])){
+    const sky=preferredSky();
+    if(graphics.weather!==sky || previousField==='arctic' || state.arena==='arctic')applyGraphics(graphics.quality,sky);
+  }else if(campaign.active && previousField==='arctic')setAtmosphere();
   resetUpgrades();
   state.perk=null; state.reserve=false; state.streak=0; state.clean=true; state.split=0;
   document.getElementById('perks').classList.remove('show');
@@ -193,8 +198,12 @@ for(const option of document.querySelectorAll('input[name="arena"]')){
   option.checked=option.value===state.arena;
   option.addEventListener('change',()=>{
     if(state.mode!=='menu' || !option.checked) return;
+    const previous=state.arena;
     state.arena=option.value;
+    if(battlefields.active() || battlefields.maps[previous])applyGraphics(graphics.quality,preferredSky());
+    fieldPicker.sync();
     previewMap(state.seed);
+    wakeGame();
   });
 }
 let waveDelayT=0;

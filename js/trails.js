@@ -12,6 +12,7 @@ function yardVerge(x,z){
   return Math.abs(x)>41 && Math.abs(x)<54 && Math.abs(z)>6 && Math.abs(z)<54;
 }
 function isPaved(x,z){
+  if(battlefields.active())return battlefields.paved(x,z);
   if(state.arena==='yard' && yardVerge(x,z))return false;
   if(ARENA>CLASSIC_RADIUS && Math.max(Math.abs(x),Math.abs(z))>=CLASSIC_RADIUS){
     if(Math.abs(x)>=ARENA || Math.abs(z)>=ARENA)return false;
@@ -26,7 +27,7 @@ function isPaved(x,z){
   return state.arena==='yard' && (Math.abs(z)<4.5 || !railLines.some(line=>Math.abs(x-line)<2.7));
 }
 function trailSurface(x,z){
-  if(graphics.weather==='snow')return 'snow';
+  if(graphics.weather==='snow' || (state.arena==='arctic' && !isPaved(x,z)))return 'snow';
   if(isPaved(x,z))return 'pavement';
   return raining()?'mud':'dirt';
 }

@@ -22,14 +22,18 @@ const root=path.resolve(process.env.GAME_DIR||'.');
       await p.waitForFunction(()=>gpuFX.active || gpuFX.status==='unavailable');
       assert.ok(await p.evaluate(()=>gpuFX.active),'WebGPU FX unavailable');
     }
-    await p.evaluate(({quality,weather,view,fixedStep})=>{
+    const arena=process.env.ARENA_ID||'depot';
+    await p.evaluate(({quality,weather,view,fixedStep,arena,adaptive})=>{
+      if(!Object.hasOwn(arenaNames,arena))throw Error('Unsupported ARENA_ID');
+      document.querySelector('input[name=arena][value='+arena+']').click();
+      weather=weather||graphics.weather;
       if(!Object.hasOwn(qualityLevels,quality) || !Object.hasOwn(conditions,weather)){
         throw new Error('Unsupported QUALITY or WEATHER');
       }
-      // Compare identical pixel counts, even when testing a slow GPU.
+      // Fix the buffer for comparisons unless explicitly profiling adaptation.
       if(!Object.hasOwn(cameraViews,view))throw Error('Unsupported CAMERA');
       setCameraMode(view);
-      adaptiveControl.checked=false;
+      adaptiveControl.checked=adaptive;
       // Hold the simulated route constant across GPUs. Frame intervals
       // below still use wall time. Record positions for comparison runs.
       if(fixedStep){
@@ -50,14 +54,23 @@ const root=path.resolve(process.env.GAME_DIR||'.');
       let seed=99;
       Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
       for(const [i,[x,z]] of [[5,10],[-6,-9],[18,6],[-19,2],[11,-13],[-12,13],[-2,17],[4,-17]].entries()){
-        spawnEnemy(30,['elite','rival','heavy','standard','standard','rival','heavy','standard'][i],{x,z});
+        let point={x,z};
+        if(arena!=='depot'){
+          // Snap scripted opponents out of cover on other battlefields.
+          for(let d=0;d<=16;d++){
+            point={x:Math.sign(x)*Math.max(0,Math.abs(x)-d),z};
+            if(openPoint(point.x,z,2.6))break;
+          }
+          if(!openPoint(point.x,z,2.6))throw Error('Blocked starting point');
+        }
+        spawnEnemy(30,['elite','rival','heavy','standard','standard','rival','heavy','standard'][i],point);
       }
       state.spawnQueue-=8;state.time=5;
       // Preserve a reproducible workload without removing the update loop.
       player.graceT=999;keys.KeyW=keys.KeyA=keys.Space=true;
       enemies.forEach(e=>e.hp=e.maxHp=1e8);
       el.ann.classList.remove('show');
-    },{quality:gpu?'high':process.env.QUALITY||'high',weather:process.env.WEATHER||'clear',
+    },{quality:gpu?'high':process.env.QUALITY||'high',weather:process.env.WEATHER,arena,adaptive:process.argv.includes('--adaptive'),
       view:process.env.CAMERA||'overhead',fixedStep});
     for(const width of (process.env.WIDTHS||'1280,1920,2560').split(',').map(Number)){
       await p.setViewportSize({width,height:width*9/16});
@@ -65,19 +78,20 @@ const root=path.resolve(process.env.GAME_DIR||'.');
         const next=()=>new Promise(requestAnimationFrame);
         for(let f=0;f<50;f++)await next();
         let last=performance.now();
-        const ms=[];
+        const ms=[],widths=new Set();
         for(let f=0;f<frames;f++){
           if(f%45===0)explode(player.pos.x+4,player.pos.z+5,4,0,1.1);
           await next();
-          const t=performance.now();ms.push(t-last);last=t;
+          const t=performance.now();ms.push(t-last);last=t;widths.add(canvas.width);
         }
         const mean=ms.reduce((s,v)=>s+v)/ms.length;
         const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
-        return {quality:gpuFX.active?'gpu':graphics.quality,camera:cameraRig.mode,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+        return {arena:state.arena,adaptive:adaptiveControl.checked,widths:[...widths],quality:gpuFX.active?'gpu':graphics.quality,camera:cameraRig.mode,weather:graphics.weather,width:innerWidth,buffer:gl.drawingBufferWidth,driver:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
           fps:Math.round(10000/mean)/10,mean:+mean.toFixed(2),p95:+ms.sort((a,b)=>a-b)[Math.ceil(frames*.95)-1].toFixed(2),max:+ms.at(-1).toFixed(2),enemies:enemies.length,
           memory:renderer.info.memory,route:window.driveTrace,glError:gl.getError()};
       },frames);
       console.log(JSON.stringify(report));
+      assert.equal(report.arena,arena);
       assert.equal(report.quality,process.env.QUALITY||'high');
       assert.equal(report.glError,0);
       assert.equal(report.enemies,8);

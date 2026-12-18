@@ -86,7 +86,7 @@ const campaign=(()=>{
     missionBoard.hide();
     if(index<0){
       previousSeed=state.seed;
-      previousWeather=graphics.weather;
+      previousWeather=battlefields.active()?preferredSky('depot'):graphics.weather;
     }
     resetObjectives();
     index=i;

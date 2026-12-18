@@ -9,12 +9,14 @@ const root=path.resolve(__dirname,'..');
 const mount='/Iron-Patrol-3D/';
 
 test('a nested installation updates between runs and can launch offline',async t=>{
-  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','designer.css','team.css','showdown.css','sw.js','manifest.webmanifest','lib/three.min.js',
+  const files=new Set(['index.html','style.css','lobby.css','campaign.css','mission-board.css','film.css','groups.css','designer.css','team.css','showdown.css','fields.css',
+    'fields/depot.webp','fields/yard.webp','fields/random.webp','fields/port.webp','fields/ashfall.webp','fields/arctic.webp','fields/canyon.webp','fields/foundry.webp',
+    'sw.js','manifest.webmanifest','lib/three.min.js',
     'LICENSE','NOTICE.txt',
     'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
     ...fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]);
   const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html',
-    '.png':'image/png','.webmanifest':'application/manifest+json',
+    '.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json',
     '.txt':'text/plain','':'application/octet-stream'};
   let release=1;
   const server=http.createServer((req,res)=>{
@@ -206,6 +208,15 @@ test('a nested installation updates between runs and can launch offline',async t
     state.large,ARENA,SQUAD_LIMIT,industry.living(),document.querySelector('#group1 span').textContent,
     !!scene.getObjectByName('Distant vehicles'),window.__errors
   ]),[true,112,24,6,'×6',true,[]]);
+  await offline.evaluate(()=>returnToMenu());
+  await offline.tap('#allFields');
+  await offline.waitForFunction(()=>document.querySelectorAll('#fieldGrid img').length===8 &&
+    [...document.querySelectorAll('#fieldGrid img')].every(image=>image.naturalWidth>0));
+  await offline.tap('[data-field=port]');
+  await offline.tap('#btnStart');
+  await offline.waitForFunction(()=>state.mode==='play' && state.time>0);
+  assert.deepEqual(await offline.evaluate(()=>[state.arena,graphics.weather,ARENA,
+    !!scene.getObjectByName('Blackwater tide'),renderer.getContext().getError()]),['port','rain',112,true,0]);
   await offline.evaluate(()=>returnToMenu());
   await offline.tap('#campaignPlay');
   await offline.tap('#launchMission');

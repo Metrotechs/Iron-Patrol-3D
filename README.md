@@ -6,6 +6,22 @@ Lead a squad through **Operation Night Relay** and **Operation Iron Dawn**, team
 
 [![Watch the Iron Patrol 3D Commander mode trailer](media/iron-patrol-3d-cover.jpg)](https://metrotechs.github.io/Iron-Patrol-3D/media/iron-patrol-3d-commander.mp4)
 
+## Five new battlefields
+
+Open **All 8 maps** on the deployment screen. Pick a picture to preview the field with your tank, then choose **Deploy**. On a new field, tap its name to reopen the picker. For a close look at the scenery, try **Trackside**.
+
+| Battlefield | First visit | Where to drive |
+|---|---|---|
+| **Blackwater Port** | Rain | Follow the container lanes to the low quay wall. Look for the ships and cranes reflected in the sea. |
+| **Ashfall City** | Sunset | Cut through the central crossroads, then use the broken apartment blocks for cover as embers drift past. |
+| **Arctic Command** | Night | Cross the frozen lake under the northern lights. The ice reflects your headlights and keeps normal traction. |
+| **Red Canyon** | Dust storm | Follow the winding haul roads past parked ore trucks. Use the rock cuts to break an enemy’s line of sight. |
+| **Neon Foundry** | Night | Follow the glowing furnace grates into the casting hall lanes. Tanks can cross the molten steel channels safely. |
+
+The five fields work in Classic, Commander, Strategy, Skirmish and private matches. Frontline extends each field. Campaign missions keep their original maps. In private games, everyone needs a version that includes the host’s battlefield.
+
+Change **Conditions** from the menu or during a pause. Each new field remembers its own weather on this device. The three original fields continue to share one weather preference. Choose **Night** on Arctic Command to bring back the northern lights.
+
 ## Cinematic combat
 
 Drive solo in **Classic** to meet the Foundry King on wave 5. Watch for his brass crown, read the attack tip, then steer clear of the red ring. Take him down to see the turret fly off and your points appear over the wreck. [Meet all four bosses](#gameplay-in-wave-modes).
@@ -48,7 +64,7 @@ Select **Strategy** or **Skirmish**, check **Frontline 24** beside the map seed 
 | Ore per second from each powered Extractor | 4 | 6 |
 | With Refining | 6 | 9 |
 
-Frontline expands all three arenas. Strategy starts with ten attackers in the first wave and builds to waves of 36, with up to 24 opponents active at once. In Skirmish, Redwing can send up to eight tanks on a raid. Frontline has separate solo records. Iron Dawn’s last mission uses Frontline. Night Relay, Classic and Commander keep their original rules.
+Frontline expands all eight arenas. Strategy starts with ten attackers in the first wave and builds to waves of 36, with up to 24 opponents active at once. In Skirmish, Redwing can send up to eight tanks on a raid. Frontline has separate solo records. Iron Dawn’s last mission uses Frontline. Night Relay, Classic and Commander keep their original rules.
 
 ### Split your force
 
@@ -360,14 +376,14 @@ The extra work can lower the frame rate. WebGL stays the default. If the browser
 
 Open **Pause** to change either setting. Both preferences are saved on this device.
 
-- **Adaptive resolution** starts on. After two sustained slow seconds below 50 FPS, the game lowers the rendering width and height in 10% steps, down to 70% of the preset size. Six smooth seconds near 60 FPS allow one step back up. Turning this off restores full resolution immediately. The controls, HUD, camera and selected graphics preset stay fixed.
+- **Adaptive resolution** starts on. After two sustained slow seconds below 58 FPS, the game lowers the rendering width and height in 10% steps, down to 70% of the preset size. Six smooth seconds near 60 FPS allow one step back up. Turning this off restores full resolution immediately. The controls, HUD, camera and selected graphics preset stay fixed.
 - **Show performance** displays FPS, average frame time, actual render resolution and WebGL draw calls above the reload bar. **GPU FX** indicates that the extra pass is active. The display updates once a second.
 
 The minimap samples motion at 15 Hz. Classic skips identical views between waves. Commander caches the terrain map and updates its exploration texture at most ten times per game second as the squad moves. The daylight menu, pause, perk and results screens stop continuous WebGL rendering. Hiding the tab pauses a live run. Return and press **Resume** to continue.
 
 ## Maps and personal bests
 
-Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. Use **New map** to shuffle the layout or enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
+Choose **Depot 07** for two warehouses and a loop road, **Switchyard 12** for staggered freight cars and open rail crossings, or **Random field** for a fully generated layout. On the five [new battlefields](#five-new-battlefields), the main cover stays in place as the seed changes. Opposing sides have matching cover and explosive barrels. **New map** changes barrel and prop positions. You can also enter an eight-character seed using 0–9 and A–F. The preview updates when the code is valid. **Redeploy** replays the same arena and seed. Choose **Change arena or map** to return to the menu.
 
 Each arena and mode tracks its own high score and most kills. Skirmish also tracks your fastest win. Classic, Commander and Strategy track your furthest wave. These can come from different runs. Select **Load best score map** to restore the terrain from that arena's highest score. Sharing the arena and seed reproduces the starting layout. Enemy behavior, effects and pickups can vary.
 
@@ -427,6 +443,8 @@ campaign.css    mission controls and HUD
 mission-board.css  mission selection and briefing
 film.css        cinematic titles, subtitles and controls
 showdown.css    Classic boss titles and skip controls
+fields.css      landscape and desktop battlefield chooser
+fields/         eight WebP previews captured from the game
 icons/          home-screen and browser icons
 manifest.webmanifest  standalone app metadata
 sw.js           scoped offline asset cache and update lifecycle
@@ -509,6 +527,10 @@ js/
   thermal.js    tailpipe exhaust and heat distortion
   demolition.js falling panels and their moving shadows
   showdown.js   Classic boss camera and turret animation
+  battlefields.js  layouts, pavement, chart and mirrored cover
+  landmarks.js     battlefield structures and distant scenery
+  field-effects.js water, fire, ice, aurora, dust and molten steel
+  field-picker.js  menu previews and map selection
   bullets.js    projectiles, explosions, damage handling
   pickups.js    repair / score pickups
   input.js      keyboard, mouse, dual thumbsticks and touch controls
@@ -536,10 +558,12 @@ The tests use Node.js 22+, Playwright and installed Google Chrome. Run these com
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1
-node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs
+node --test --test-concurrency=1 tests/phase1.test.cjs tests/phase2.test.cjs tests/phase3.test.cjs tests/phase4.test.cjs tests/phase5.test.cjs tests/phase6.test.cjs tests/mobile.test.cjs tests/camera.test.cjs tests/camera-mobile.test.cjs tests/hud-perf.test.cjs tests/performance.test.cjs tests/pooling.test.cjs tests/offline.test.cjs tests/trails.test.cjs tests/wreckage.test.cjs tests/props.test.cjs tests/environment.test.cjs tests/phase9.test.cjs tests/phase9-mobile.test.cjs tests/commander.test.cjs tests/commander-controls.test.cjs tests/battlefields.test.cjs tests/navigation.test.cjs tests/recon.test.cjs tests/tactical-controls.test.cjs tests/base-models.test.cjs tests/builders.test.cjs tests/strategy-combat.test.cjs tests/strategy-controls.test.cjs tests/strategy.test.cjs tests/industry.test.cjs tests/industry-controls.test.cjs tests/reinforcements.test.cjs tests/rival-art.test.cjs tests/rival.test.cjs tests/skirmish-combat.test.cjs tests/skirmish-controls.test.cjs tests/duel-sim.test.cjs tests/peer-link.test.cjs tests/online.test.cjs tests/campaign.test.cjs tests/fleet.test.cjs tests/frontline.test.cjs tests/frontline-controls.test.cjs tests/frontline-duel.test.cjs tests/design.test.cjs tests/design-controls.test.cjs tests/design-art.test.cjs tests/design-duel.test.cjs tests/team-ai.test.cjs tests/team-hud.test.cjs tests/team-lobby.test.cjs tests/team-online.test.cjs tests/dawn.test.cjs tests/dawn-art.test.cjs tests/dawn-board.test.cjs tests/dawn-film.test.cjs tests/dawn-livery.test.cjs tests/field-lighting.test.cjs tests/gpu-finish.test.cjs tests/webgpu.test.cjs tests/storm.test.cjs tests/realism.test.cjs tests/battle-wear.test.cjs tests/landscape.test.cjs tests/lighting.test.cjs tests/cinematic-combat.test.cjs tests/fields.test.cjs
 ```
 
 Set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge. Most tests open the local HTML file, exercise the real menu buttons, and use controlled gameplay states for wave transitions, restarts, resource counts and seeded opening simulations. Browser speaker output is muted during tests. The Phase 6 tests use Web Audio to render samples in memory and check channel balance, distance, peak level, weather transitions and silence. Run them separately with `node --test tests/phase6.test.cjs`.
+
+The [Phase 29 results](tests/phase29-results.md) cover map selection, seeded layouts, routes, performance, private play and offline launches.
 
 The [Phase 28 results](tests/phase28-results.md) cover boss controls, combat effects, match consistency, performance and offline upgrades.
 
@@ -584,6 +608,8 @@ The performance tests check scaling under simulated frame rates, idle rendering,
 ### Graphics benchmark
 
 The [Phase 8 results](tests/phase8-results.md) cover the new weather, breakable scenery, graphics performance and the offline upgrade from Phase 7. See the [Phase 7 results](tests/phase7-results.md) for the fixed-resolution comparison, restart and offline checks. The [Phase 5 results](tests/phase5-results.md) cover the original graphics presets.
+
+Set `ARENA_ID` to `port`, `ashfall`, `arctic`, `canyon` or `foundry` to profile one of the new battlefields. Leave `WEATHER` unset for its usual sky. Add `--adaptive` to exercise automatic resolution and report the actual drawing widths.
 
 Run `node tests/graphics-profile.cjs` separately from other tests. Adaptive resolution is disabled during this comparison. The benchmark drives through Depot 07 on wave 30 with eight active opponents, repeated explosions and player damage protection. It samples 180 animation frames after 50 warm-up frames at each width. The camera and action continue across samples. Results include the actual buffer width, FPS, mean, 95th percentile and longest frame time in milliseconds, and WebGL errors.
 

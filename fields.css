@@ -1,0 +1,59 @@
+/* Keep the three original shortcuts and a single entrance to all eight maps. */
+#menu #arena{grid-template-columns:1fr 1.25fr 1.15fr 1.26fr}
+#menu #arena span{gap:4px;padding-inline:2px;font-size:clamp(12px,1.05vw,14px);height:100%}
+#menu #allFields{
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:4px;
+  background:#19272c;color:#ffe9ae;border:1px solid #c69d55;line-height:1.12;
+  font-size:clamp(12px,1.05vw,14px);text-align:center
+}
+#menu #allFields svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+#menu #allFields.chosen{color:var(--accent);background:#253221e6;border-color:var(--accent)}
+#menu #allFields.chosen svg{display:none}
+#menu #allFields.chosen:after{content:'›';font-size:20px}
+#menu #allFields:hover{border-color:white}
+#fieldPicker{
+  position:fixed;box-sizing:border-box;width:min(1120px,95vw);max-width:none;
+  max-height:94dvh;margin:auto;padding:clamp(12px,2.4vw,30px);
+  border:1px solid #768d91;border-top:4px solid var(--accent);
+  background:linear-gradient(120deg,#1b2b33,#101921 65%);color:#f9f4df;
+  box-shadow:0 18px 80px #0009;overflow:auto;overscroll-behavior:contain;
+}
+#fieldPicker::backdrop{background:#02080ce0}
+#fieldPicker header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+#fieldPicker h2{font-size:clamp(21px,3.1vw,36px);letter-spacing:.015em;font-style:italic;line-height:1}
+#fieldPicker button{cursor:pointer;touch-action:manipulation;border:1px solid #51656d;color:inherit;background:#101c22}
+#fieldPicker header button{width:40px;height:40px;font-size:28px;line-height:1}
+#fieldGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(7px,1.1vw,14px)}
+#fieldGrid button{position:relative;overflow:hidden;text-align:left;min-width:0;padding:0 0 12px}
+#fieldGrid img{display:block;width:100%;aspect-ratio:2.02;object-fit:cover;border-bottom:1px solid #ffffff30}
+#fieldGrid strong,#fieldGrid small{display:block;padding:0 10px}
+#fieldGrid strong{margin-top:10px;font-size:clamp(14px,1.6vw,20px);line-height:1.1}
+#fieldGrid small{margin-top:6px;color:#b5caca;font:600 clamp(10px,1.08vw,13px) var(--mono);text-transform:uppercase;letter-spacing:.045em}
+#fieldPicker button:hover{border-color:#fff;background:#253b44}
+#fieldGrid [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#283228}
+#fieldGrid [aria-pressed=true]:after{content:'✓';position:absolute;top:0;right:0;background:var(--accent);color:#162125;font:bold 17px/1.4 sans-serif;padding:1px 8px}
+@media(max-width:930px),(pointer:coarse){
+  #menu #arena span:before{display:none}
+  #menu #arena span,#menu #allFields{font-size:clamp(10px,1.52vw,13px);line-height:1.15;text-align:center;justify-content:center}
+  #menu #allFields svg{display:none}
+  #menu #allFields{gap:2px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #fieldPicker{padding:8px 12px 12px;width:min(96vw,190vh)}
+  #fieldPicker header{margin-bottom:6px}
+  #fieldPicker header button{height:32px;width:40px;font-size:24px}
+  #fieldGrid{gap:6px}
+  #fieldGrid img{height:min(22vh,11vw)}
+  #fieldGrid strong{margin-top:5px;font-size:clamp(11px,1.82vw,16px)}
+  #fieldGrid strong,#fieldGrid small{padding:0 5px}
+  #fieldGrid small{margin-top:3px;font-size:clamp(9px,1.4vw,11px);letter-spacing:0}
+  #fieldGrid button{padding-bottom:6px}
+}
+@media(max-width:650px) and (orientation:portrait){
+  #menu #arena,#fieldGrid{grid-template-columns:1fr 1fr}
+  #fieldPicker header{margin-bottom:10px}
+  #fieldGrid img{height:clamp(56px,10vh,116px)}
+  #fieldGrid button{padding-bottom:7px}
+  #fieldGrid strong,#fieldGrid small{padding-inline:6px}
+  #fieldGrid strong{margin-top:6px}
+}

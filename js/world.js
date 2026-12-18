@@ -59,7 +59,7 @@ concreteMap.anisotropy=4;
 function buildWalls(){
   const mat=new THREE.MeshStandardMaterial({map:concreteMap,roughness:.91});
   const dark=weatherRoof(enamel(0x595950,.18,.83));
-  const T=2.4, H=2.2, L=ARENA*2+T*2;
+  const T=2.4, H=state.arena==='port'?.72:2.2, L=ARENA*2+T*2;
   const mk=(w,d,x,z)=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mat);
     m.position.set(x,H/2,z); m.castShadow=m.receiveShadow=true; worldGroup.add(m);
@@ -84,6 +84,8 @@ const roofMat = weatherRoof(enamel(0x5f646c,.22,.79));
 function placeClear(x,z,r){
   // Reserve the landing zone and first ore seam in Strategy's seeded field.
   if(strategy.active && Math.abs(x)<9+r && Math.abs(z)<20+r)return false;
+  if(battlefields.active() && (Math.min(Math.abs(x),Math.abs(z))<6+r ||
+      Math.max(Math.abs(x),Math.abs(z))>46-r))return false;
   if(state.arena==='yard'){
     // Keep the crossing, center road, tracks and outer spawn belt clear.
     if(Math.min(Math.abs(x),Math.abs(z))<6+r || Math.max(Math.abs(x),Math.abs(z))>46-r) return false;
@@ -709,8 +711,9 @@ function sectorMap(){
 function resetWorld(){
   // Barrels may already be detached. Both meshes use only shared assets.
   impacts.clear();
+  fieldEffects.reset();
   depotVapor.removeFromParent();
-  disposeObj(worldGroup,[lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
+  disposeObj(worldGroup,[outskirts.paint,lampGlass,glowPool,roofMat,barrelGeo,bandGeo,barrelMat,barrelBand]);
   worldGroup.clear();
   obstacles.length=0;
   buildWorld();
@@ -726,14 +729,18 @@ function buildWorld(){
   }
   buildGround();
   buildWalls();
-  if(state.arena==='depot') buildDepot();
-  else if(state.arena==='yard') buildRailYard();
-  else buildBuildings(range);
-  buildRocks(range);
-  buildBarrels(range);
-  if(ARENA>CLASSIC_RADIUS)buildOuterSectors();
+  if(battlefields.active())battlefields.build();
+  else{
+    if(state.arena==='depot') buildDepot();
+    else if(state.arena==='yard') buildRailYard();
+    else buildBuildings(range);
+    buildRocks(range);
+    buildBarrels(range);
+    if(ARENA>CLASSIC_RADIUS)buildOuterSectors();
+  }
   landscape.build();
   surfaceLight.bake();
-  industrialDetail();
+  if(battlefields.active())landmarks.build();
+  else industrialDetail();
   rebuildProps();
 }

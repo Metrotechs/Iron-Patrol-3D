@@ -147,6 +147,8 @@ const freightLine=(()=>{
   const pose=new THREE.Object3D(),clip=new THREE.Frustum(),matrix=new THREE.Matrix4();
   const bounds=new THREE.Box3();
   function prepare(view){
+    railway.visible=!battlefields.active();
+    if(!railway.visible)return;
     const coarse=graphics.quality==='low' || view.position.y>32;
     cars.setDrawRange(0,coarse?cars.userData.coarse:Infinity);
     bridge.geometry.setDrawRange(0,coarse?bridge.geometry.userData.coarse:Infinity);

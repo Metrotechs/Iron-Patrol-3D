@@ -57,8 +57,10 @@ function sampleFrame(timestamp){
       canvas.width+'×'+canvas.height+' · '+renderer.info.render.calls+' draws';
   }
   if(!adaptiveControl.checked)return;
-  pacing.slow=ms>20?pacing.slow+1:0;
-  pacing.fast=ms<17.6?pacing.fast+1:0;
+  // Leave room for display jitter on 60 Hz panels. Stay at the current
+  // scale between 58 and 59.5 FPS instead of flipping on every sample.
+  pacing.slow=ms>1000/58?pacing.slow+1:0;
+  pacing.fast=ms<1000/59.5?pacing.fast+1:0;
   const step=pacing.slow>=2?-1:pacing.fast>=6?1:0;
   const next=clamp(Math.round(pacing.scale*10)+step,7,10)/10;
   if(next===pacing.scale)return;

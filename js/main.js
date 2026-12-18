@@ -62,7 +62,7 @@ function frame(timestamp){
   if(document.hidden || !rotatePrompt.hidden)return;
   const dt=Math.min(clock.getDelta(),.05);
   if(state.mode==='menu'){
-    if(graphics.weather!=='clear'){
+    if(graphics.weather!=='clear' || (battlefields.active() && !settings.reducedShake && !reducedMotion.matches)){
       queueFrame();
       if(menuTime!==null && (menuTime+=dt)<1/24)return;
       updateWeather(Math.min(menuTime||0,.08));menuTime=0;

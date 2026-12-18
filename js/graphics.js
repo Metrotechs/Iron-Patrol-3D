@@ -39,7 +39,7 @@ function makePipeline(){
     toWorld:{value:new THREE.Matrix4()},toView:{value:new THREE.Matrix4()},
     clipMap:{value:new THREE.Matrix4()},viewUp:{value:new THREE.Vector3()},
     skyFog:{value:scene.fog.color},skyKey:{value:sun.color},skyDir:volumeLight.uniforms.beamDir,
-    skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0},airDepth:{value:0},drift:{value:0}
+    settled:{value:1},skyline:{value:makeSkyline()},fieldNoise:{value:terrainNoise},clockSky:weatherClock,dusk:nightLight,wet:wetRoad,mirrorRoad:{value:0},airDepth:{value:0},drift:{value:0}
   };
   const quadCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const plane=new THREE.PlaneGeometry(2,2);
@@ -60,7 +60,7 @@ function makePipeline(){
     uniform mat4 toWorld,toView;
     uniform vec3 skyFog,skyKey,skyDir;
     uniform sampler2D fieldNoise,skyline;
-    uniform float clockSky,dusk,wet,focus;
+    uniform float clockSky,dusk,wet,focus,settled;
     // Sample sky in world space, so turning the camera reveals the same
     // horizon and cloud layers. Match the fog at the skyline.
     float warmth(){return smoothstep(.08,.52,skyFog.r-skyFog.b);}
@@ -113,7 +113,7 @@ function makePipeline(){
       vec2 city=eye.xz+travel*heading;
       float elevation=(eye.y+travel*ray.y/max(.001,length(ray.xz)))/76.;
       vec2 coord=vec2(atan(city.y,city.x)/6.283185+.5,elevation);
-      vec4 mask=texture2D(skyline,coord)*smoothstep(-.04,.025,elevation);
+      vec4 mask=texture2D(skyline,coord)*settled*smoothstep(-.04,.025,elevation);
       vec3 horizon=mix(air*vec3(.18,.27,.37),air,.18*mask.b+.27*wet);
       horizon+=gold*vec3(.26,.085,.024)*rim;
       sky=mix(sky,horizon,mask.a*.86);
@@ -292,12 +292,13 @@ function makePipeline(){
         target.samples=samples;
       }
       if(target.width!==w || target.height!==h)this.resize(w,h);
+      uniforms.settled.value=state.arena==='arctic' || state.arena==='canyon'?0:1;
       uniforms.toWorld.value.copy(view.matrixWorld);
       uniforms.toView.value.copy(view.projectionMatrixInverse);
       uniforms.clipMap.value.copy(view.projectionMatrix);
       uniforms.viewUp.value.set(0,1,0).transformDirection(view.matrixWorldInverse);
       // Keep tactical views and unexplored ground out of the trace.
-      uniforms.mirrorRoad.value=wetRoad.value && !close && !squad.command &&
+      uniforms.mirrorRoad.value=(wetRoad.value || state.arena==='arctic') && !close && !squad.command &&
         view.position.y<12?1-THREE.MathUtils.smoothstep(view.position.y,7,12):0;
       uniforms.vehicleImage.value=!squad.command && Math.abs(view.position.x)<240?
         1-THREE.MathUtils.smoothstep(view.position.y,10,18):0;
@@ -346,14 +347,15 @@ function renderView(view){
   // The direct WebGL path uses the existing fog blend at no extra pass.
   if(!pipeline)scene.fog.near-=(near-14)*.68*airDepth(view);
   if(squad.active && view===camera)recon.prepare(view.position.y);
-  if(squad.command && view===camera){
-    const lift=Math.max(0,camera.position.y-40);
+  if((squad.command && view===camera) || battlefields.active()){
+    const lift=Math.max(0,view.position.y-(battlefields.active()?24:40));
     scene.fog.near+=lift;scene.fog.far+=lift;
   }
   const batch=state.large && squad.active && view===camera;
   try{
     view.updateMatrixWorld();
     landscape.prepare();
+    fieldEffects.prepare(view);
     meadow.prepare(view);
     outskirts.prepare(view);
     freightLine.prepare(view);
@@ -414,9 +416,20 @@ function applyGraphics(quality,weather){
   gpuFX.sync();
   for(const input of document.querySelectorAll('[data-graphics="weather"]'))input.value=weather;
 }
+// Original arenas retain their shared preference. Each new battlefield has
+// a first-visit sky and remembers explicit weather choices independently.
+function preferredSky(arena=state.arena){
+  const map=battlefields.maps[arena];
+  const choice=readSave(map?'sky.'+arena:'graphics').weather;
+  return typeof choice==='string' && Object.hasOwn(conditions,choice)?choice:map?.sky||'clear';
+}
 function saveGraphics(){
-  writeSave('graphics',{quality:gpuFX.active?'gpu':graphics.quality,
-    weather:campaign.active?campaign.menuWeather:graphics.weather});
+  let weather=campaign.active?campaign.menuWeather:graphics.weather;
+  if(battlefields.active()){
+    writeSave('sky.'+state.arena,{weather});
+    weather=preferredSky('depot');
+  }
+  writeSave('graphics',{quality:gpuFX.active?'gpu':graphics.quality,weather});
 }
 function initGraphics(){
   const saved=readSave('graphics');
@@ -442,6 +455,6 @@ function initGraphics(){
   }
   const quality=saved.quality==='gpu'?'high':saved.quality;
   applyGraphics(typeof quality==='string' && Object.hasOwn(qualityLevels,quality)?quality:touchMode?'medium':'high',
-    typeof saved.weather==='string' && Object.hasOwn(conditions,saved.weather)?saved.weather:'clear');
+    preferredSky());
   if(saved.quality==='gpu')gpuFX.start(true);
 }

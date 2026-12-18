@@ -117,13 +117,15 @@ function terrainMaterial(map,meters,alphaTest=0){
   // Match the Classic texture origin so puddles and snowpacks span both layers.
   const origin=field?0:CLASSIC_RADIUS-meters/2;
   const material=new THREE.MeshStandardMaterial({map,alphaTest,roughness:.88});
-  material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest;
+  const canyon=state.arena==='canyon',arctic=state.arena==='arctic';
+  material.customProgramCacheKey=()=> 'grit-'+meters+'-'+alphaTest+'-'+canyon+'-'+arctic;
   material.onBeforeCompile=shader=>{
     yardLight.attach(shader);
     Object.assign(shader.uniforms,{wetRoad,puddleImage,puddleProjection,puddleActive});
     shader.fragmentShader='uniform sampler2D puddleImage;uniform mat4 puddleProjection;uniform float wetRoad,puddleActive;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
+        ${arctic && !field?'vec3 slab=diffuseColor.rgb;':''}
         vec2 pos=vUv*${meters.toFixed(6)}+vec2(${origin.toFixed(6)});
         vec3 earth=texture2D(noiseField,pos/41.).rgb-.5;
         vec3 grit=texture2D(noiseField,pos/10.7).rgb-.5;
@@ -138,6 +140,7 @@ function terrainMaterial(map,meters,alphaTest=0){
           float soil=smoothstep(.015,.21,patches+earth.b*.4);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.14,.086),soil*.92);
           diffuseColor.rgb*=vec3(.78,.85,.75);
+          ${canyon?'diffuseColor.rgb=mix(vec3(.26,.088,.036),vec3(.62,.31,.119),soil);':''}
           pool*=.22;
           relief*=1.3;
         `:`
@@ -162,6 +165,13 @@ function terrainMaterial(map,meters,alphaTest=0){
           diffuseColor.rgb=mix(diffuseColor.rgb,powder,depth);
           relief*=.64;
         }
+        ${arctic && !field?`
+          // Clear ice interrupts the snow pack. Keep painted fractures visible.
+          float ice=1.-smoothstep(14.6,17.65,length(skyXZ));
+          ice=max(ice,1.-smoothstep(9.,10.8,min(length(skyXZ-vec2(42.,-13.)),length(skyXZ+vec2(42.,-13.)))));
+          diffuseColor.rgb=mix(diffuseColor.rgb,slab*vec3(.66,.92,1.08),ice);
+          pool=max(pool,.67*ice);relief*=1.-.88*ice;
+        `:''}
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
@@ -234,7 +244,7 @@ function terrainMaterial(map,meters,alphaTest=0){
     // The mirror preview already has its own projected image.
     if(!field)shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`
       #include <output_fragment>
-      gl_FragColor.a=1.-wetRoad*(1.-puddleActive)*clamp(.15+.7*pool+.33*sheen+.2*relief,.025,.95);
+      gl_FragColor.a=1.-${arctic?'max(wetRoad,ice)':'wetRoad'}*(1.-puddleActive)*clamp(.15+.7*pool+.33*sheen+.2*relief,.025,.95);
     `);
   };
   return material;

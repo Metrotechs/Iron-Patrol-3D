@@ -159,7 +159,7 @@ function updateSoundscape(dt){
   s.gear.rate.setTargetAtTime(.55+travel*.97,now,.085);
   level(s.gear,.009*travel+.007*turn);
   const paved=isPaved(player.pos.x,player.pos.z);
-  const wet=raining(),snow=graphics.weather==='snow';
+  const wet=raining(),snow=graphics.weather==='snow' || state.arena==='arctic';
   const trackGain=.033*Math.sqrt(travel);
   for(const channel of [s.steel,s.gravel,s.mud]){
     channel.rate.setTargetAtTime(.48+travel*1.26,now,.06);
@@ -176,8 +176,8 @@ function updateSoundscape(dt){
     level(s.wind,dust?.062:snow?.043:night?.023:.034,.4);
     s.wind.rate.setTargetAtTime(dust?1.43:snow?.78:night?.68:.95,now,.4);
     level(s.rain,wet?.039:0,.22);
-    level(s.depot,s.arena==='depot'?.02:0);
-    level(s.yard,s.arena==='yard'?.023:0);
+    level(s.depot,s.arena==='depot'?.02:s.arena==='port'?.014:s.arena==='ashfall'?.008:0);
+    level(s.yard,s.arena==='yard'?.023:s.arena==='foundry'?.026:s.arena==='canyon'?.012:0);
     level(s.field,s.arena==='random'&&!wet&&!dust&&!snow&&!night?.007:0);
     if(!wet && s.rumble){s.rumble.stop(now+.1);s.rumble=null;}
   }

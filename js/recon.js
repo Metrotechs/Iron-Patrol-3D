@@ -110,7 +110,8 @@ const recon=(()=>{
       g.beginPath();g.moveTo(x,z);g.lineTo(x2,z2);g.stroke();
     }
     const road='#3a5358';
-    if(state.arena==='depot'){
+    if(battlefields.active())battlefields.chart(g);
+    else if(state.arena==='depot'){
       g.lineWidth=6;g.strokeStyle=road;
       g.strokeRect(-67,-67,134,134);g.strokeRect(-21,-16,42,32);
       line(-67,0,67,0,6,road);line(0,-67,0,67,6,road);

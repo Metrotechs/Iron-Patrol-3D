@@ -31,7 +31,8 @@ const surfaceLight=(()=>{
     for(const o of obstacles){
       if(!['wall','building','rock','freight'].includes(o.kind))continue;
       const mat=o.mesh?.material;
-      if(o.kind==='rock')solid.setHex(0x777d84);
+      if(o.paint)solid.setHex(o.paint);
+      else if(o.kind==='rock')solid.setHex(0x777d84);
       else if(o.kind==='wall')solid.setHex(0x90908c);
       else if(o.kind==='freight'){
         const wagon=freightCars.find(([x,z])=>x===o.x && z===o.z);
@@ -69,7 +70,7 @@ const surfaceLight=(()=>{
     level.value=graphics.quality==='low'?0:!close || !pipeline?1:graphics.quality==='ultra'?3:2;
     if(level.value<2)return;
     const {east,west}=freightLine;
-    rail.set(east.position.x,west.position.x,ARENA+10);
+    rail.set(east.position.x,west.position.x,battlefields.active()?10000:ARENA+10);
     nearest.length=0;
     const x=view===preview?0:camTarget.x,z=view===preview?0:camTarget.z;
     for(const wall of walls){

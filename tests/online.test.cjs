@@ -16,7 +16,7 @@ after(async()=>{
   await first?.close();
 });
 
-async function client(t,browser,touch=false){
+async function client(t,browser,touch=false,arena=null){
   // browser.newPage creates a separate context with no shared storage.
   const page=await browser.newPage({
     viewport:touch?{width:844,height:390}:{width:1280,height:720},
@@ -30,7 +30,10 @@ async function client(t,browser,touch=false){
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   const press=selector=>touch?page.tap(selector):page.click(selector);
   await page.fill('#mapSeed',touch?'12345678':'0000002A');
-  if(touch)await press('input[value=yard]+span');
+  if(arena){
+    await press('#allFields');
+    await press('[data-field='+arena+']');
+  }else if(touch)await press('input[value=yard]+span');
   await press('#onlinePlay');
   await press('label[for=netLocal]');
   assert.equal(await page.isChecked('#netLocal'),true);
@@ -57,6 +60,31 @@ async function moveSquad(page,z,touch=false){
   else await page.mouse.click(x,y);
   await page.waitForFunction(()=>squad.units.every(u=>Math.abs(u.pos.z)<55));
 }
+
+test('a guest joins the host battlefield and returns to their own map and sky',async t=>{
+  const host=await client(t,first,false,'arctic');
+  const guest=await client(t,second,true,'port');
+  await relay(host,guest);
+  await guest.tap('#netSubmit');
+  await relay(guest,host);
+  await host.click('#netSubmit');
+  await host.click('#netReady');
+  await guest.tap('#netReady');
+  const both=fn=>Promise.all([host,guest].map(fn));
+  await both(page=>page.waitForFunction(()=>state.duel && online.phase==='playing' && state.time>0));
+  const layouts=await both(page=>page.evaluate(()=>[state.arena,graphics.weather,snowCover.value,
+    state.seed,obstacles.filter(o=>o.district || o.barrel).map(o=>[o.x,o.z,o.kind]),renderer.getContext().getError()]));
+  assert.deepEqual(layouts[0],layouts[1]);
+  assert.deepEqual(layouts[0].slice(0,4),['arctic','night',1,42]);
+  assert.ok(layouts[0][4].length>20);
+  assert.equal(layouts[0][5],0);
+  await host.close();
+  await guest.waitForFunction(()=>online.phase==='lost' && state.mode==='over');
+  await guest.tap('#backMenu');
+  await guest.waitForFunction(()=>state.mode==='menu');
+  assert.deepEqual(await guest.evaluate(()=>[state.arena,graphics.weather,snowCover.value,state.seed,
+    !!scene.getObjectByName('Blackwater tide')]),['port','rain',0,0x12345678,true]);
+});
 
 test('Private LAN match between desktop and landscape touch, rematch and return to solo',async t=>{
   const [host,guest]=await Promise.all([client(t,first),client(t,second,true)]);

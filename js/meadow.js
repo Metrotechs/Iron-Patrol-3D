@@ -95,6 +95,8 @@ const meadow=(()=>{
     patch.colors.push(tint.r,tint.g,tint.b);
   }
   function prepare(view){
+    group.visible=!battlefields.active();
+    if(!group.visible)return;
     const q=graphics.quality,r=radiusByQuality[q];
     motion.value=settings.reducedShake || reducedMotion.matches?0:1;
     wind.value=motion.value*weatherClock.value;

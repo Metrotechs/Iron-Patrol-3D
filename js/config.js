@@ -13,7 +13,8 @@ let ARENA=CLASSIC_RADIUS; // world half-size, chosen before building each map
 const TANK_R = 1.35;           // collision radius
 const mixChannels=['music','effects','engine','ambience'];
 const settings={music:75,effects:100,engine:70,ambience:60,reducedShake:false,bossShots:true};
-const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field'};
+const arenaNames={depot:'Depot 07',yard:'Switchyard 12',random:'Random field',
+  port:'Blackwater Port',ashfall:'Ashfall City',arctic:'Arctic Command',canyon:'Red Canyon',foundry:'Neon Foundry'};
 
 // ---------------- game state ----------------
 const state = {
